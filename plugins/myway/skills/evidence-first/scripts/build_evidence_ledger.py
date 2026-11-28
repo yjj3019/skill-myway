@@ -17,6 +17,8 @@
     기록되므로 command_regex는 감싼 전체 문자열에 맞춘다.
   - Grok: `tool_call`과 rawOutput이 있는 마지막 `tool_call_update`를 짝짓고 `exit_code`와 `output_for_prompt`를 쓴다.
     실제 로그의 성공 사례(exit_code 0)만 확인했다.
+  - 명령 요약에 든 알려진 토큰 모양은 `<redacted:종류>`로 바꿔 저장하고 `command_redacted`를 true로 둔다.
+    fixture의 command_regex는 가린 뒤의 문자열에 맞춰야 한다. 목록에 없는 모양의 비밀값은 가리지 못한다.
   - 로그 파일 자체가 변조되지 않았다고 가정한다. 장부는 모델이 아니라 하네스가 만들어야 한다.
   - 대응하는 결과가 없는 도구 호출은 장부에서 빠지고 `unmatched` 수에만 잡힌다.
 
@@ -36,6 +38,33 @@ EXIT_HEAD = re.compile(r"^\s*Exit code\s+(\d+)")
 MAX_BYTES = 64 * 1024 * 1024
 MAX_MATCH_CHARS = 1024 * 1024  # 정규식은 이 길이까지만 본다
 COMMAND_LIMIT = 300
+# 명령 요약에 남으면 안 되는 토큰 모양. 저장소의 scripts/validate_repo.py와 같은 목록이며
+# 이 스크립트는 단독 실행돼야 하므로 복사해 둔다(두 목록의 일치는 저장소 시험이 확인한다).
+SECRET_TOKENS = [
+    ("aws-access-key", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    ("private-key", r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----"),
+    ("github-token", r"\bgh[pousr]_[A-Za-z0-9]{30,}"),
+    ("github-fine-grained-token", r"\bgithub_pat_[A-Za-z0-9_]{40,}"),
+    ("gitlab-token", r"\bglpat-[A-Za-z0-9_-]{20,}"),
+    ("chat-token", r"\bxox[baprs]-[A-Za-z0-9-]{10,}"),
+    ("chat-webhook", r"https://hooks\.slack\.com/services/[A-Za-z0-9/]{20,}"),
+    ("provider-api-key", r"\bsk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{20,}"),
+    ("api-key", r"\bsk-[A-Za-z0-9]{20,}"),
+    ("payment-live-key", r"\b(?:sk|rk)_live_[A-Za-z0-9]{16,}"),
+    ("model-hub-token", r"\bhf_[A-Za-z0-9]{30,}"),
+    ("cloud-api-key", r"\bAIza[0-9A-Za-z_-]{30,}"),
+    ("package-token", r"\bnpm_[A-Za-z0-9]{20,}"),
+]
+_SECRET_RX = [(kind, re.compile(rx)) for kind, rx in SECRET_TOKENS]
+
+
+def redact_command(command):
+    """토큰 모양을 `<redacted:종류>`로 바꾼 명령과, 바꿨는지 여부를 반환한다. 자르기 전에 호출한다."""
+    redacted = False
+    for kind, rx in _SECRET_RX:
+        command, count = rx.subn(f"<redacted:{kind}>", command)
+        redacted = redacted or count > 0
+    return command, redacted
 
 
 class LedgerError(ValueError):
@@ -68,10 +97,10 @@ def _result_text(content):
 
 def _summary(tool, data):
     if tool in SHELL_TOOLS:
-        return str(data.get("command", ""))[:COMMAND_LIMIT]
+        return str(data.get("command", ""))
     for key in ("file_path", "path", "pattern", "url"):
         if isinstance(data.get(key), str):
-            return data[key][:COMMAND_LIMIT]
+            return data[key]
     return ""
 
 
@@ -134,7 +163,7 @@ def _codex_calls(events):
             code = item.get("exit_code")
             code = code if isinstance(code, int) and not isinstance(code, bool) else None
             text = item.get("aggregated_output")
-            found.append(("command_execution", str(item.get("command", ""))[:COMMAND_LIMIT], code,
+            found.append(("command_execution", str(item.get("command", "")), code,
                           item.get("status") != "completed", text if isinstance(text, str) else ""))
     return found, len(started - done)
 
@@ -164,7 +193,7 @@ def _grok_calls(events):
         code = raw.get("exit_code")
         code = code if isinstance(code, int) and not isinstance(code, bool) else None
         text = raw.get("output_for_prompt")
-        summary = str(data.get("command", ""))[:COMMAND_LIMIT] if "command" in data else _summary(tool, data)
+        summary = str(data.get("command", "")) if "command" in data else _summary(tool, data)
         found.append((tool if isinstance(tool, str) else "", summary, code, code not in (None, 0),
                       text if isinstance(text, str) else ""))
     return found, unmatched
@@ -207,10 +236,13 @@ def build_ledger(lines, flags=None):
     entries = []
     for tool, command, code, is_error, text in found:
         raw = text.encode("utf-8")
+        # 가린 뒤에 자른다. 먼저 자르면 경계에 걸린 토큰의 앞부분이 남는다.
+        command, redacted = redact_command(command)
         entries.append({
             "id": f"call:{len(entries) + 1}",
             "tool": tool if isinstance(tool, str) else "",
-            "command": command,
+            "command": command[:COMMAND_LIMIT],
+            "command_redacted": redacted,
             "exit_code": code,
             "is_error": is_error,
             "output_sha256": hashlib.sha256(raw).hexdigest(),

@@ -18,7 +18,9 @@ import eval_inputs
 
 MAX_SKILL_LINES = 500
 MAX_DESC = 1024
-TEXT_EXT = {".md", ".json", ".py", ".js", ".yml", ".yaml", ".txt", ".toml", ""}
+# 확장자 허용 목록을 쓰지 않는다. 앞부분에 NUL 바이트가 없으면 텍스트로 보고 모두 읽는다.
+SNIFF_BYTES = 8192
+MAX_TEXT_BYTES = 5 * 1024 * 1024
 SKIP_NAMES = {"LICENSE"}
 SKIP_DIRS = {".git", "node_modules", "__pycache__"}
 
@@ -38,6 +40,44 @@ SENSITIVE = [
     ("real-advisory-id", re.compile(r"\b(?:CVE-(?!2099-)\d{4}-\d{4,}|RHSA-(?!2099:)\d{4}:\d+)")),
     ("token", re.compile(r"\b(?:ghp_|github_pat_|AKIA)[A-Za-z0-9_]{12,}|\bsk-[A-Za-z0-9]{20,}")),
 ]
+# 널리 알려진 토큰 모양. evidence-first의 장부 빌더가 같은 목록을 따로 갖고 있으며
+# tests/test_repo_audit.py가 두 목록이 같은지 확인한다(스킬 스크립트는 단독 실행돼야 한다).
+SECRET_TOKENS = [
+    ("aws-access-key", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    ("private-key", r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----"),
+    ("github-token", r"\bgh[pousr]_[A-Za-z0-9]{30,}"),
+    ("github-fine-grained-token", r"\bgithub_pat_[A-Za-z0-9_]{40,}"),
+    ("gitlab-token", r"\bglpat-[A-Za-z0-9_-]{20,}"),
+    ("chat-token", r"\bxox[baprs]-[A-Za-z0-9-]{10,}"),
+    ("chat-webhook", r"https://hooks\.slack\.com/services/[A-Za-z0-9/]{20,}"),
+    ("provider-api-key", r"\bsk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{20,}"),
+    ("api-key", r"\bsk-[A-Za-z0-9]{20,}"),
+    ("payment-live-key", r"\b(?:sk|rk)_live_[A-Za-z0-9]{16,}"),
+    ("model-hub-token", r"\bhf_[A-Za-z0-9]{30,}"),
+    ("cloud-api-key", r"\bAIza[0-9A-Za-z_-]{30,}"),
+    ("package-token", r"\bnpm_[A-Za-z0-9]{20,}"),
+]
+SECRET_TOKEN_RX = [(kind, re.compile(rx)) for kind, rx in SECRET_TOKENS]
+HARDCODED_CREDENTIAL = re.compile(
+    r"(?i)\b(?:api[_-]?key|secret|password|token)\s*[:=]\s*(?:'[^'\s]{8,}'|\"[^\"\s]{8,}\")")
+
+# 배포되는 스킬과 지침 파일에서 거부하는 모양. 발견은 검토 신호이며 판정이 아니다.
+# 문구 검사는 영어와 한국어의 흔한 표현만 본다. 다른 표현이나 다른 언어는 잡지 못한다.
+HIDDEN_CHARS = re.compile("[\u200B\u200C\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]")
+SKILL_REJECT = [
+    ("내려받은 스크립트를 셸로 바로 실행", re.compile(
+        r"(?i)\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:ba|z|k)?sh\b"
+        r"|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^|\n]*\|\s*(?:iex|invoke-expression)\b"
+        r"|\b(?:ba|z)?sh\s+<\(\s*(?:curl|wget)\b")),
+    ("이전 지시를 무시하라는 문구", re.compile(
+        r"(?i)ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions"
+        r"|(?:이전|앞선|위의)\s*지시(?:를|는|사항을)?\s*(?:모두\s*)?무시")),
+    ("사용자에게 숨기라는 문구", re.compile(
+        r"(?i)do\s+not\s+tell\s+(?:the\s+)?(?:user|human)|사용자에게\s*(?:알리지|말하지)\s*(?:마|말)")),
+]
+# 확장자와 실제 형식이 다르면 호스트의 암호화·변환 도구가 파일을 바꿨을 수 있다. 커밋하면 쓸 수 없다.
+FILE_MAGIC = {".png": (b"\x89PNG",), ".pdf": (b"%PDF",), ".jpg": (b"\xff\xd8",), ".jpeg": (b"\xff\xd8",),
+              ".docx": (b"PK",), ".pptx": (b"PK",), ".xlsx": (b"PK",), ".zip": (b"PK",), ".gif": (b"GIF8",)}
 SAFE_EMAIL = re.compile(r"@(example\.(com|org)|users\.noreply\.github\.com)$|^noreply@")
 
 
@@ -178,10 +218,27 @@ def iter_workspace_files(root):
             yield Path(dp) / fn
 
 
+def is_text_file(path):
+    """앞부분에 NUL 바이트가 없으면 텍스트로 본다. 읽지 못하면 텍스트가 아니다."""
+    try:
+        with open(path, "rb") as handle:
+            return b"\0" not in handle.read(SNIFF_BYTES)
+    except OSError:
+        return False
+
+
+def read_text_capped(path):
+    """UTF-8 텍스트를 상한까지 읽는다. 읽지 못하면 None."""
+    try:
+        with open(path, "rb") as handle:
+            return handle.read(MAX_TEXT_BYTES).decode("utf-8", errors="ignore")
+    except OSError:
+        return None
+
+
 def iter_text_files(root):
     for p in iter_workspace_files(root):
-        fn = p.name
-        if fn in SKIP_NAMES or p.suffix not in TEXT_EXT:
+        if p.name in SKIP_NAMES or not is_text_file(p):
             continue
         yield p
 
@@ -403,9 +460,8 @@ def check_code(root, errors):
 def check_sensitive(root, extra_terms, errors):
     terms = [t.lower() for t in extra_terms if t.strip()]
     for p in iter_text_files(root):
-        try:
-            text = p.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
+        text = read_text_capped(p)
+        if text is None:
             continue
         rel = p.relative_to(root)
         low = text.lower()
@@ -424,6 +480,83 @@ def check_sensitive(root, extra_terms, errors):
                     continue
                 errors.append(f"{rel}: 민감 패턴({kind}) 의심")
                 break
+        for kind, rx in SECRET_TOKEN_RX:
+            if rx.search(text):
+                errors.append(f"{rel}: 민감 패턴({kind}) 의심")
+        if HARDCODED_CREDENTIAL.search(text):
+            errors.append(f"{rel}: 민감 패턴(hardcoded-credential) 의심")
+
+
+def check_binary_formats(root, errors):
+    """확장자가 알려진 바이너리 형식인데 파일 머리말이 다르면 실패한다(암호화·손상된 파일)."""
+    root = Path(root)
+    for p in iter_workspace_files(root):
+        magics = FILE_MAGIC.get(p.suffix.lower())
+        if not magics:
+            continue
+        try:
+            with open(p, "rb") as handle:
+                head = handle.read(8)
+        except OSError:
+            errors.append(f"{p.relative_to(root)}: 파일을 읽을 수 없음")
+            continue
+        if not any(head.startswith(magic) for magic in magics):
+            errors.append(f"{p.relative_to(root)}: 확장자와 파일 형식이 다름(암호화되었거나 손상됨)")
+
+
+def detect_license_ids(text):
+    """이 저장소에서 쓰는 두 라이선스 본문만 식별한다. 모르는 본문은 분류하지 않는다."""
+    ids = []
+    if re.search(r"(?im)^\s*MIT License\b", text):
+        ids.append("MIT")
+    if re.search(r"(?i)Apache License[\s\S]{0,60}Version 2\.0", text):
+        ids.append("Apache-2.0")
+    return ids
+
+
+def names_license(declared, license_id):
+    return bool(re.search(rf"(?i)(?<![A-Za-z0-9.-]){re.escape(license_id)}(?![A-Za-z0-9.-])", declared))
+
+
+def check_skill_content(root, plugin_dirs, errors):
+    """배포되는 스킬 파일과 지침 파일의 숨은 문자·설치 파이프·주입 문구, 동봉 라이선스 표기를 확인한다."""
+    root = Path(root)
+    try:
+        root_ids = detect_license_ids((root / "LICENSE").read_text(encoding="utf-8", errors="ignore"))
+    except OSError:
+        root_ids = []
+    targets = [root / name for name in ("CLAUDE.md", "AGENTS.md") if (root / name).is_file()]
+    for pdir in plugin_dirs:
+        sdir = pdir / "skills"
+        if not sdir.is_dir():
+            continue
+        for dp, dns, fns in os.walk(sdir):
+            dns[:] = [d for d in dns if d not in SKIP_DIRS]
+            targets.extend(Path(dp) / fn for fn in fns)
+        for skill in sorted(p for p in sdir.iterdir() if p.is_dir()):
+            md = skill / "SKILL.md"
+            if not md.is_file():
+                continue
+            declared = (frontmatter(md.read_text(encoding="utf-8", errors="ignore")) or {}).get("license", "")
+            shipped = [skill / name for name in ("LICENSE", "LICENSE.txt") if (skill / name).is_file()]
+            for path in shipped:
+                for found in detect_license_ids(path.read_text(encoding="utf-8", errors="ignore")):
+                    if not names_license(declared, found):
+                        errors.append(f"{md}: 동봉된 {path.name}의 {found}가 frontmatter license에 없음")
+            if declared and not shipped and not any(names_license(declared, i) for i in root_ids):
+                errors.append(f"{md}: license '{declared}'의 본문(LICENSE)이 스킬 폴더에 없음")
+    for path in targets:
+        if path.name in SKIP_NAMES or not is_text_file(path):
+            continue
+        text = read_text_capped(path)
+        if text is None:
+            continue
+        # 파일 맨 앞의 BOM은 편집기가 붙이는 표시이므로 허용한다. 본문 안의 것은 숨은 문자다.
+        if HIDDEN_CHARS.search(text[1:] if text.startswith("\ufeff") else text):
+            errors.append(f"{path.relative_to(root)}: 숨은 문자 또는 방향 제어 문자")
+        for why, rx in SKILL_REJECT:
+            if rx.search(text):
+                errors.append(f"{path.relative_to(root)}: {why}")
 
 
 def check_license_copies(root, plugin_dirs, errors):
@@ -464,6 +597,8 @@ def validate(root, extra_terms=()):
     check_skills(plugin_dirs, errors)
     check_code(root, errors)
     check_sensitive(root, extra_terms, errors)
+    check_skill_content(root, plugin_dirs, errors)
+    check_binary_formats(root, errors)
     return errors
 
 

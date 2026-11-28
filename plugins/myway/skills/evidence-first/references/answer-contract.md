@@ -61,6 +61,7 @@ python scripts/check_evidence_answer.py answer.json fixture.json --ledger ledger
 - 답변의 `evidence_ids`는 `call:N` 형식으로 쓴다. 모델이 자기 도구 호출 순번을 세어야 하므로 틀릴 수 있으며, 틀리면 위반으로 거부된다.
 - fixture의 규칙은 `{"expected_status": 판정, "required_conditions": [조건...]}`이다. 조건은 `tool`, `command_regex`, `exit_code`, `output_flags` 중 1개 이상의 키다. VERIFIED·CONTRADICTED 주장은 인용한 장부 항목 중 각 조건을 만족하는 항목이 있어야 한다.
 - 거부되는 것: 장부에 없는 ID, 인용한 항목이 조건을 만족하지 않는 판정. 조건이 느슨하면 사소한 명령으로도 통과하므로 명령·종료 코드·출력 플래그를 함께 걸어야 한다.
+- 명령에 든 알려진 토큰 모양은 `<redacted:종류>`로 바뀌어 저장되고 그 항목의 `command_redacted`가 true가 된다. `command_regex`는 가린 뒤의 문자열에 맞춘다. 목록에 없는 모양의 비밀값은 가리지 못하므로 장부를 공유하기 전에 `command`를 직접 확인한다.
 - 장부는 모델이 아니라 하네스가 만들어야 하며 로그 파일이 변조되지 않았다고 가정한다.
 
 ## 한계

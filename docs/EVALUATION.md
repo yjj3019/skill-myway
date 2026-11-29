@@ -49,7 +49,6 @@ python -m venv "$env:TEMP\skill-myway-test-env"
 & "$env:TEMP\skill-myway-test-env\Scripts\python.exe" -m pip install -r requirements-test.txt
 & "$env:TEMP\skill-myway-test-env\Scripts\python.exe" scripts/validate_repo.py
 & "$env:TEMP\skill-myway-test-env\Scripts\python.exe" scripts/run_tests.py
-& "$env:TEMP\skill-myway-test-env\Scripts\python.exe" -m unittest discover -s tests
 ```
 
 고정된 직접 의존성 이외의 하위 의존성까지 완전 고정하거나 OS·네트워크 환경을 격리한 절차는 아니다. 환경과 실패·skip을 기록한다.

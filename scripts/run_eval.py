@@ -368,6 +368,26 @@ def auto_checks_passed(checks):
                 and not checks.get("request_copied"))
 
 
+LEFTOVER_WORKDIRS = []
+
+
+def remove_workdir(workdir):
+    """평가 작업 폴더를 지우고, 지우지 못했으면 이름을 기록하고 경고한다. 남은 폴더를 조용히 넘기지 않는다.
+
+    Codex 샌드박스가 만든 파일은 현재 사용자가 지우지 못할 수 있다. 권한을 바꿔 강제로 지우지 않고
+    남은 사실만 보고한다. 정리는 사람이 확인한 뒤에 한다.
+    """
+    if workdir is None:
+        return True
+    shutil.rmtree(workdir, ignore_errors=True)
+    if not os.path.lexists(workdir):
+        return True
+    name = Path(workdir).name
+    LEFTOVER_WORKDIRS.append(name)
+    print(f"경고: 평가 작업 폴더를 지우지 못했습니다: {name} (권한 확인 후 직접 정리 필요)", file=sys.stderr)
+    return False
+
+
 def prepare_workdir(platform):
     """평가용 임시 작업 디렉터리를 만든다.
 
@@ -587,8 +607,14 @@ def installed_skill_record(platform, workdir, skill):
 
 def run_verify_replay(command, cwd, timeout):
     """verify_replay 오라클(셸 명령)을 실행해 (stdout, 오류)를 반환한다. 종료 코드가 0이 아니면 오류다."""
-    result = subprocess.run(command, shell=True, cwd=str(cwd), capture_output=True,
-                           text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    # 오라클의 시간 초과를 호출자에게 던지지 않는다. 던지면 모델 실행의 시간 초과로 잘못 분류되거나
+    # 시간 초과 처리 중에 다시 터져 요약 저장 전에 평가 전체가 끝난다.
+    try:
+        result = subprocess.run(command, shell=True, cwd=str(cwd), capture_output=True,
+                                text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        partial = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        return partial, f"verify_replay oracle timed out after {timeout}s"
     if result.returncode != 0:
         return result.stdout, f"verify_replay oracle failed with exit code {result.returncode}"
     return result.stdout, None
@@ -756,8 +782,7 @@ def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, time
             "process_timeout_seconds": timeout,
         }
     finally:
-        if workdir is not None:
-            shutil.rmtree(workdir, ignore_errors=True)
+        remove_workdir(workdir)
 
 
 def output_stem(case_id):
@@ -887,8 +912,6 @@ def main(argv=None):
         return 1
     cases = document["cases"]
     if args.auto_select and args.only:
-        if not args.only:
-            parser.error("--only에는 자동 선택 케이스 ID가 하나 이상 필요합니다")
         valid_ids = {case["id"] for case in cases}
         unknown_ids = set(args.only) - valid_ids
         if unknown_ids:
@@ -1179,6 +1202,7 @@ def main(argv=None):
                    "attempted_calls": attempted_calls,
                    "elapsed_seconds": round(time.monotonic() - started, 1)},
         "input_manifest": input_manifest,
+        "leftover_workdirs": list(LEFTOVER_WORKDIRS),
         "rerun_command": rerun_command(args),
         "original_command": invocation(args),
         "cases": summary,

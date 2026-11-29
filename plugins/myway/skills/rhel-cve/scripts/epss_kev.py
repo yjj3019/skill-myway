@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Retrieve public EPSS scores and CISA KEV membership for CVE identifiers."""
+"""Retrieve public EPSS scores and CISA KEV membership for CVE identifiers.
+
+EPSS comes from the FIRST.org API. A third-party CSV mirror can fill in identifiers the API
+did not return, but it is off by default: the mirror is an individual's repository that
+publishes no licence and is not operated by FIRST. Set MYWAY_EPSS_MIRROR=1 to allow it.
+Every result records the URL it came from.
+"""
 from __future__ import annotations
 
 import csv
@@ -7,6 +13,7 @@ import datetime as date_lib
 import io
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -218,6 +225,11 @@ def query_kev(deadline: float | None = None) -> tuple[dict | None, str | None]:
     return {"released": release, "index": index}, None
 
 
+def mirror_enabled(environ=None) -> bool:
+    value = (os.environ if environ is None else environ).get("MYWAY_EPSS_MIRROR", "")
+    return value.strip().lower() in ("1", "true", "yes")
+
+
 def lookup(values: list[str], max_seconds: float = DEFAULT_NETWORK_BUDGET_SECONDS) -> tuple[dict | None, int]:
     normalized, bad = check_arguments(values)
     if bad or not normalized:
@@ -233,11 +245,13 @@ def lookup(values: list[str], max_seconds: float = DEFAULT_NETWORK_BUDGET_SECOND
         result = epss.get(identifier)
         if result is None:
             api_error = epss_errors.get(identifier, "no_usable_record")
-            result = query_backup(identifier, year, deadline)
-            if result["error"] is None:
-                result["api_error"] = api_error
+            if mirror_enabled():
+                result = query_backup(identifier, year, deadline)
             else:
-                result["api_error"] = api_error
+                # 보조 자료를 쓰지 않으면 API의 오류를 그대로 남긴다. 0점으로 채우지 않는다.
+                result = {"source_url": EPSS_ENDPOINT, "epss_percent": None, "percentile_percent": None,
+                          "score_date": None, "error": api_error, "mirror": "disabled"}
+            result["api_error"] = api_error
         if catalog is None:
             kev_result = {"listed": None, "error": catalog_error}
         else:

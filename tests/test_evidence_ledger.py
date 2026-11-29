@@ -195,6 +195,34 @@ class LedgerCheck(unittest.TestCase):
         # 명령 정규식이 'unittest'를 요구하므로 echo는 통과하지 못한다.
         self.assertIn("UNSUPPORTED_VERDICT", codes(checker.check(ans, only, ledger)))
 
+    def test_citing_entries_that_meet_no_condition_is_rejected(self):
+        # 장부 전체를 인용하면 조건은 우연히 채워지지만 어느 호출이 근거인지 지목하지 못한 답이다.
+        everything = [f"call:{n}" for n in range(1, len(self.ledger) + 1)]
+        problems = checker.check(answer(tests=("VERIFIED", everything)), FIXTURE, self.ledger)
+        self.assertEqual(codes(problems), ["IRRELEVANT_EVIDENCE"])
+        self.assertNotIn("call:1", [p for p in problems if p.startswith("IRRELEVANT")][0].split("인용한", 1)[1].split("는", 1)[0])
+
+    def test_unverified_claims_may_cite_what_was_looked_at(self):
+        self.assertEqual(self.run_check(answer(docs=("NOT_VERIFIED", ["call:3"]))), [])
+
+    def test_truncated_command_is_named_when_it_may_explain_a_missing_match(self):
+        log = [call("t1", "Bash", command="echo " + "x" * (builder.COMMAND_LIMIT + 5) + " && python -m unittest"),
+               result("t1", "Ran 12 tests in 0.1s\nOK")]
+        ledger = by_id(ledger_of(log))
+        only = {"claims": {"tests": FIXTURE["claims"]["tests"]}}
+        ans = {"EVIDENCE_STATUS": "VERIFIED", "REQUIRED_EVIDENCE": [],
+               "CLAIMS": [{"id": "tests", "status": "VERIFIED", "evidence_ids": ["call:1"]}]}
+        problems = checker.check(ans, only, ledger)
+        self.assertTrue(any(p.startswith("UNSUPPORTED_VERDICT") and "잘려 저장" in p for p in problems), problems)
+
+    def test_command_beyond_the_old_300_character_limit_now_matches(self):
+        log = [call("t1", "Bash", command="echo " + "x" * 320 + " && python -m unittest"),
+               result("t1", "Ran 12 tests in 0.1s\nOK")]
+        only = {"claims": {"tests": FIXTURE["claims"]["tests"]}}
+        ans = {"EVIDENCE_STATUS": "VERIFIED", "REQUIRED_EVIDENCE": [],
+               "CLAIMS": [{"id": "tests", "status": "VERIFIED", "evidence_ids": ["call:1"]}]}
+        self.assertEqual(checker.check(ans, only, by_id(ledger_of(log))), [])
+
     def test_without_a_ledger_the_old_mode_is_unchanged(self):
         old = {"claims": {"c": {"expected_status": "NOT_VERIFIED", "allowed_evidence": [], "required_evidence": []}}}
         ans = {"EVIDENCE_STATUS": "NOT_VERIFIED", "REQUIRED_EVIDENCE": ["x"],

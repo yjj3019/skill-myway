@@ -28,7 +28,7 @@ node scripts/long-manual/fbuild.js "운영매뉴얼_v1.0.docx"
 
 - 의존성: `node`(docx 패키지), `libreoffice`(soffice), `poppler-utils`(pdftotext). 없으면 아래 "의존성 설치"의 명령을 쓴다.
 - 산출 위치: `OUT_DIR` 환경변수. 지정하지 않으면 현재 디렉터리. 권한이 있는 프로젝트 내부 경로를 지정한다.
-- 중간 파일과 LibreOffice 프로필은 산출 위치의 고유 `.rhelman-*` 디렉터리에 남는다. 자동 삭제하지 않으므로 내용을 확인한 뒤 필요한 경우 사용자가 정리한다.
+- 중간 파일과 LibreOffice 프로필은 산출 위치의 고유 `.rhelman-*` 디렉터리에 만든다. 빌드가 성공하면 이 디렉터리를 지우고, 실패하면 원인을 확인할 수 있게 남긴 뒤 경로를 출력한다. 성공해도 남기려면 `KEEP_BUILD_TMP=1`을 준다. 남은 디렉터리는 내용을 확인한 뒤 사용자가 정리한다.
 - LibreOffice 변환과 PDF 텍스트 추출은 각각 120초의 프로세스 대기 제한이 있다. 시간 초과는 실패이며 하위 프로세스 전체의 종료를 보장하는 경계는 아니다. Python 실행 파일은 필요하면 `PYTHON` 환경변수로 지정한다.
 - 강조색: `MANUAL_ACCENT=<HEX>` (기본 중립 블루). 조직 규격이 있으면 office-docs의 brand-profile primary 값을 넘긴다.
 - 목차가 2쪽 이상이면 `TOC_PAGES=<목차 쪽수>`로 보정한다(기본 1). 양의 정수가 아니거나 최종 렌더에서 실제 위치가 다르면 빌드가 실패한다.
@@ -64,7 +64,7 @@ node scripts/long-manual/fbuild.js "운영매뉴얼_v1.0.docx"
 | 3/4 | `gen_toc.py` 가 제목별 첫 등장 페이지 추출 | `toc.json` |
 | 4/4 | 정적 목차를 붙이고 최종 PDF의 제목 쪽을 재검증한 뒤 독점 생성 | `$OUT_DIR/<name>` |
 
-중간 파일은 `OUT_DIR` 아래 고유 디렉터리에 보존된다. 공유 임시 경로를 지우지 않는다.
+중간 파일은 `OUT_DIR` 아래 고유 디렉터리에 두고 성공하면 그 디렉터리만 지운다. 실패했거나 `KEEP_BUILD_TMP=1`이면 보존된다. 공유 임시 경로를 지우지 않는다.
 
 ### 의존성 설치 (미설치 환경일 때)
 ```bash

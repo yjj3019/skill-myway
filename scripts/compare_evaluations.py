@@ -6,6 +6,8 @@ import stat
 import sys
 from collections import Counter
 
+import contract_json
+
 MAX_BYTES = 1024 * 1024
 MAX_TRIALS = 10000
 CONTEXT_KEYS = ("cases", "rubric", "scorer", "environment")
@@ -94,15 +96,6 @@ def summarize(record):
             "note": "Counts summarize declarations only; evidence, independence and quality are not verified."}
 
 
-def _unique_members(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("duplicate JSON member")
-        result[key] = value
-    return result
-
-
 def read_record(path):
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
     fd = os.open(path, flags)
@@ -114,8 +107,7 @@ def read_record(path):
             data = file.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:
             raise ValueError("input too large")
-        return json.loads(data.decode("utf-8"), object_pairs_hook=_unique_members,
-                          parse_constant=lambda _: (_ for _ in ()).throw(ValueError("invalid number")))
+        return contract_json.loads(data.decode("utf-8"))
     finally:
         if fd != -1:
             os.close(fd)

@@ -10,6 +10,8 @@ import re
 import sys
 from pathlib import Path
 
+import contract_json
+
 MAX_BYTES = 1024 * 1024
 STATUSES = {"PASS", "FAIL", "NOT VERIFIED"}
 
@@ -26,18 +28,8 @@ def read_bounded(path):
     return data
 
 
-def _unique(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("duplicate JSON key")
-        result[key] = value
-    return result
-
-
 def _json(data):
-    return json.loads(data.decode("utf-8"), object_pairs_hook=_unique,
-                      parse_constant=lambda _: (_ for _ in ()).throw(ValueError("invalid number")))
+    return contract_json.loads(data.decode("utf-8"))
 
 
 def _label(value):

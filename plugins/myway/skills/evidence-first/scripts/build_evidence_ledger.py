@@ -17,8 +17,12 @@
     기록되므로 command_regex는 감싼 전체 문자열에 맞춘다.
   - Grok: `tool_call`과 rawOutput이 있는 마지막 `tool_call_update`를 짝짓고 `exit_code`와 `output_for_prompt`를 쓴다.
     실제 로그의 성공 사례(exit_code 0)만 확인했다.
-  - 명령 요약에 든 알려진 토큰 모양은 `<redacted:종류>`로 바꿔 저장하고 `command_redacted`를 true로 둔다.
-    fixture의 command_regex는 가린 뒤의 문자열에 맞춰야 한다. 목록에 없는 모양의 비밀값은 가리지 못한다.
+  - 명령 요약에 든 알려진 토큰 모양과 명령줄의 자격 증명 자리(Bearer·Basic 값, URL의 사용자:비밀번호,
+    이름에 password·secret·token·api-key가 든 대입과 `--옵션 값`, mysql 계열의 `-p값`)는 `<redacted:종류>`로
+    바꿔 저장하고 `command_redacted`를 true로 둔다. fixture의 command_regex는 가린 뒤의 문자열에 맞춰야 한다.
+    이 목록 밖의 모양(위치 인자로 넘긴 비밀번호, 6자 미만의 값 등)은 가리지 못한다.
+  - 명령 요약은 가린 뒤 COMMAND_LIMIT자까지 저장한다. 잘렸으면 `command_truncated`가 true이고,
+    잘린 뒤쪽에만 있는 문자열은 command_regex로 찾을 수 없다.
   - 로그 파일 자체가 변조되지 않았다고 가정한다. 장부는 모델이 아니라 하네스가 만들어야 한다.
   - 대응하는 결과가 없는 도구 호출은 장부에서 빠지고 `unmatched` 수에만 잡힌다.
 
@@ -37,7 +41,7 @@ SHELL_TOOLS = ("Bash", "PowerShell")
 EXIT_HEAD = re.compile(r"^\s*Exit code\s+(\d+)")
 MAX_BYTES = 64 * 1024 * 1024
 MAX_MATCH_CHARS = 1024 * 1024  # 정규식은 이 길이까지만 본다
-COMMAND_LIMIT = 300
+COMMAND_LIMIT = 4000
 # 명령 요약에 남으면 안 되는 토큰 모양. 저장소의 scripts/validate_repo.py와 같은 목록이며
 # 이 스크립트는 단독 실행돼야 하므로 복사해 둔다(두 목록의 일치는 저장소 시험이 확인한다).
 SECRET_TOKENS = [
@@ -56,13 +60,28 @@ SECRET_TOKENS = [
     ("package-token", r"\bnpm_[A-Za-z0-9]{20,}"),
 ]
 _SECRET_RX = [(kind, re.compile(rx)) for kind, rx in SECRET_TOKENS]
+# 명령줄에서만 의미가 있는 자격 증명 자리. 토큰 모양과 달리 값 자체에는 정해진 모양이 없으므로
+# 앞의 표지(첫 번째 그룹)를 남기고 값만 가린다. 저장소 검사 목록(SECRET_TOKENS)과는 따로 둔다.
+_VALUE = r"""(?!<redacted:)(?:'[^']*'|"[^"]*"|[^\s'"&|;<>]{6,})"""
+_NAME = r"(?:password|passwd|secret|api[_-]?key|access[_-]?key|token)"
+COMMAND_SECRETS = [
+    ("authorization-value", r"(?i)(\b(?:Bearer|Basic)\s+)(?!<redacted:)[A-Za-z0-9._~+/=-]{8,}"),
+    ("url-credential", r"(?i)(\b[a-z][a-z0-9+.-]*://[^\s/:@'\"]+:)(?!<redacted:)[^\s/@'\"]+(?=@)"),
+    ("named-credential", r"(?i)((?<![A-Za-z0-9])[A-Za-z0-9_.-]*" + _NAME + r"[A-Za-z0-9_-]*\s*[=:]\s*)" + _VALUE),
+    ("option-credential", r"(?i)((?<![A-Za-z0-9-])--?[A-Za-z0-9-]*" + _NAME + r"[A-Za-z0-9-]*\s+)" + _VALUE),
+    ("client-password", r"(?i)(\b(?:mysql|mariadb|mysqldump|mysqladmin)\b[^|;&\n]*?\s-p)(?!<redacted:)[^\s'\"-][^\s'\"]*"),
+]
+_COMMAND_RX = [(kind, re.compile(rx)) for kind, rx in COMMAND_SECRETS]
 
 
 def redact_command(command):
-    """토큰 모양을 `<redacted:종류>`로 바꾼 명령과, 바꿨는지 여부를 반환한다. 자르기 전에 호출한다."""
+    """비밀값 자리를 `<redacted:종류>`로 바꾼 명령과, 바꿨는지 여부를 반환한다. 자르기 전에 호출한다."""
     redacted = False
     for kind, rx in _SECRET_RX:
         command, count = rx.subn(f"<redacted:{kind}>", command)
+        redacted = redacted or count > 0
+    for kind, rx in _COMMAND_RX:
+        command, count = rx.subn(lambda match, kind=kind: f"{match.group(1)}<redacted:{kind}>", command)
         redacted = redacted or count > 0
     return command, redacted
 
@@ -243,6 +262,7 @@ def build_ledger(lines, flags=None):
             "tool": tool if isinstance(tool, str) else "",
             "command": command[:COMMAND_LIMIT],
             "command_redacted": redacted,
+            "command_truncated": len(command) > COMMAND_LIMIT,
             "exit_code": code,
             "is_error": is_error,
             "output_sha256": hashlib.sha256(raw).hexdigest(),

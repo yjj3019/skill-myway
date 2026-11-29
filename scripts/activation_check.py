@@ -303,7 +303,7 @@ def run_one(case, platform, timeout, isolated=False):
         return {"status": "completed", "stdout": result.stdout, "returncode": result.returncode,
                 "seconds": round(time.perf_counter() - started, 1)}
     finally:
-        shutil.rmtree(workdir, ignore_errors=True)
+        run_eval.remove_workdir(workdir)
 
 
 def judge_run(case, platform, run, arm):
@@ -376,6 +376,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.strict and (args.compare or args.arm != "with"):
         parser.error("--strict는 with 팔 실행에만 쓸 수 있다")
+    # 0이나 음수는 "제한 없음"으로 읽히면 안 된다. run_eval.py와 같은 기준으로 거부한다.
+    for name, value in (("--timeout", args.timeout), ("--max-calls", args.max_calls), ("--max-seconds", args.max_seconds)):
+        if value is not None and value <= 0:
+            parser.error(f"{name}는 양수여야 한다")
 
     if args.compare:
         try:
@@ -430,7 +434,7 @@ def main(argv=None):
         print("오류: MYWAY_SKILLS_DISABLE이 켜져 있어 with 팔을 실행할 수 없다", file=sys.stderr)
         return 2
 
-    deadline = time.monotonic() + args.max_seconds if args.max_seconds else None
+    deadline = time.monotonic() + args.max_seconds if args.max_seconds is not None else None
     rows, runs, calls = [], {}, 0
     for case in cases:
         if args.max_calls is not None and calls >= args.max_calls:

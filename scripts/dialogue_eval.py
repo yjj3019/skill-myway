@@ -250,8 +250,7 @@ def main(argv=None):
                       and case["skill"] in summary["turns"][0]["trace"].get("skills", [])):
                     summary["followup_status"] = "AUTO PASS"
     finally:
-        if workdir is not None:
-            shutil.rmtree(workdir, ignore_errors=True)
+        summary["workdir_removed"] = run_eval.remove_workdir(workdir)
         summary["elapsed_seconds"] = round(time.monotonic() - started, 3)
         try:
             save_summary(out / "summary.json", summary)

@@ -18,9 +18,11 @@ import eval_inputs
 
 MAX_SKILL_LINES = 500
 MAX_DESC = 1024
-# 확장자 허용 목록을 쓰지 않는다. 앞부분에 NUL 바이트가 없으면 텍스트로 보고 모두 읽는다.
+# 확장자 허용 목록을 쓰지 않는다. 앞부분으로 텍스트인지와 인코딩(UTF-8·UTF-16)을 판별해 끝까지 읽는다.
 SNIFF_BYTES = 8192
-MAX_TEXT_BYTES = 5 * 1024 * 1024
+# 큰 파일은 이 크기로 나눠 읽고, 경계에 걸친 값을 놓치지 않게 앞 조각의 끝을 겹쳐 본다.
+CHUNK_CHARS = 1024 * 1024
+CHUNK_OVERLAP = 4096
 SKIP_NAMES = {"LICENSE"}
 SKIP_DIRS = {".git", "node_modules", "__pycache__"}
 
@@ -60,6 +62,12 @@ SECRET_TOKENS = [
 SECRET_TOKEN_RX = [(kind, re.compile(rx)) for kind, rx in SECRET_TOKENS]
 HARDCODED_CREDENTIAL = re.compile(
     r"(?i)\b(?:api[_-]?key|secret|password|token)\s*[:=]\s*(?:'[^'\s]{8,}'|\"[^\"\s]{8,}\")")
+# 따옴표 없는 대입(.env, YAML, 셸 export). 오탐을 줄이려고 한 줄이 "이름 = 값"으로 끝나고
+# 값이 12자 이상이며 글자와 숫자가 섞인 경우만 본다. 짧은 값과 글자만·숫자만인 값은 잡지 못한다.
+UNQUOTED_CREDENTIAL = re.compile(
+    r"(?im)^[ \t]*(?:export[ \t]+|set[ \t]+)?[A-Za-z0-9_.-]*"
+    r"(?:password|passwd|secret|api[_-]?key|access[_-]?key|token)[A-Za-z0-9_-]*[ \t]*[:=][ \t]*"
+    r"(?=[A-Za-z0-9+/_-]*[A-Za-z])(?=[A-Za-z0-9+/_-]*[0-9])[A-Za-z0-9+/_-]{12,}[ \t]*\r?$")
 
 # 배포되는 스킬과 지침 파일에서 거부하는 모양. 발견은 검토 신호이며 판정이 아니다.
 # 문구 검사는 영어와 한국어의 흔한 표현만 본다. 다른 표현이나 다른 언어는 잡지 못한다.
@@ -218,22 +226,56 @@ def iter_workspace_files(root):
             yield Path(dp) / fn
 
 
-def is_text_file(path):
-    """앞부분에 NUL 바이트가 없으면 텍스트로 본다. 읽지 못하면 텍스트가 아니다."""
+def text_encoding(path):
+    """텍스트 파일의 인코딩 이름을 돌려준다. 바이너리이거나 읽지 못하면 None.
+
+    NUL 바이트가 없으면 UTF-8로 본다. UTF-16은 BOM이 있거나, BOM이 없어도 ASCII 위주여서 한쪽 자리의
+    바이트가 대부분 NUL이면 인정한다(Windows PowerShell의 `>`가 만드는 파일). BOM 없이 한글 위주인
+    UTF-16은 NUL이 드물어 바이너리와 구분하지 못한다.
+    """
     try:
         with open(path, "rb") as handle:
-            return b"\0" not in handle.read(SNIFF_BYTES)
-    except OSError:
-        return False
-
-
-def read_text_capped(path):
-    """UTF-8 텍스트를 상한까지 읽는다. 읽지 못하면 None."""
-    try:
-        with open(path, "rb") as handle:
-            return handle.read(MAX_TEXT_BYTES).decode("utf-8", errors="ignore")
+            head = handle.read(SNIFF_BYTES)
     except OSError:
         return None
+    if head.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return "utf-16"
+    if b"\0" not in head:
+        return "utf-8"
+    even, odd = head[0::2], head[1::2]
+    if len(head) >= 8 and even and odd:
+        even_nul, odd_nul = even.count(0) / len(even), odd.count(0) / len(odd)
+        if odd_nul > 0.6 and even_nul < 0.1:
+            return "utf-16-le"
+        if even_nul > 0.6 and odd_nul < 0.1:
+            return "utf-16-be"
+    return None
+
+
+def is_text_file(path):
+    return text_encoding(path) is not None
+
+
+def iter_text_chunks(path):
+    """텍스트 파일을 끝까지 조각으로 읽는다. 각 조각 앞에는 직전 조각의 끝 CHUNK_OVERLAP자가 붙는다.
+
+    파일 크기에 상한을 두지 않는다. 상한 뒤의 내용이 검사에서 빠지면 안 되기 때문이다.
+    읽지 못하는 바이트는 건너뛴다.
+    """
+    encoding = text_encoding(path)
+    if encoding is None:
+        return
+    try:
+        with open(path, encoding=encoding, errors="ignore", newline="") as handle:
+            tail = ""
+            while True:
+                block = handle.read(CHUNK_CHARS)
+                if not block:
+                    break
+                yield tail + block
+                tail = block[-CHUNK_OVERLAP:]
+    except (OSError, UnicodeError):
+        return
 
 
 def iter_text_files(root):
@@ -460,31 +502,36 @@ def check_code(root, errors):
 def check_sensitive(root, extra_terms, errors):
     terms = [t.lower() for t in extra_terms if t.strip()]
     for p in iter_text_files(root):
-        text = read_text_capped(p)
-        if text is None:
-            continue
         rel = p.relative_to(root)
-        low = text.lower()
-        for t in terms:
-            if t in low:
-                errors.append(f"{rel}: 금지어 포함")
-        for kind, rx in SENSITIVE:
-            # 실제 CVE/RHSA 값이 허용되는 자리: 평가 케이스 입력과 rhel-cve 스킬의 실사례·검사기 픽스처.
-            if kind == "real-advisory-id" and ("eval_cases" in rel.parts or "rhel-cve" in rel.parts):
-                continue
-            for m in rx.finditer(text):
-                val = m.group(0)
-                if kind == "ipv4" and (SAFE_IP.match(val) or any(int(x) > 255 for x in val.split("."))):
+        found = []  # 조각이 겹치므로 같은 발견은 파일당 한 번만 보고한다.
+
+        def report(message):
+            if message not in found:
+                found.append(message)
+
+        for text in iter_text_chunks(p):
+            low = text.lower()
+            for t in terms:
+                if t in low:
+                    report(f"{rel}: 금지어 포함")
+            for kind, rx in SENSITIVE:
+                # 실제 CVE/RHSA 값이 허용되는 자리: 평가 케이스 입력과 rhel-cve 스킬의 실사례·검사기 픽스처.
+                if kind == "real-advisory-id" and ("eval_cases" in rel.parts or "rhel-cve" in rel.parts):
                     continue
-                if kind == "email" and SAFE_EMAIL.search(val):
-                    continue
-                errors.append(f"{rel}: 민감 패턴({kind}) 의심")
-                break
-        for kind, rx in SECRET_TOKEN_RX:
-            if rx.search(text):
-                errors.append(f"{rel}: 민감 패턴({kind}) 의심")
-        if HARDCODED_CREDENTIAL.search(text):
-            errors.append(f"{rel}: 민감 패턴(hardcoded-credential) 의심")
+                for m in rx.finditer(text):
+                    val = m.group(0)
+                    if kind == "ipv4" and (SAFE_IP.match(val) or any(int(x) > 255 for x in val.split("."))):
+                        continue
+                    if kind == "email" and SAFE_EMAIL.search(val):
+                        continue
+                    report(f"{rel}: 민감 패턴({kind}) 의심")
+                    break
+            for kind, rx in SECRET_TOKEN_RX:
+                if rx.search(text):
+                    report(f"{rel}: 민감 패턴({kind}) 의심")
+            if HARDCODED_CREDENTIAL.search(text) or UNQUOTED_CREDENTIAL.search(text):
+                report(f"{rel}: 민감 패턴(hardcoded-credential) 의심")
+        errors.extend(found)
 
 
 def check_binary_formats(root, errors):
@@ -521,10 +568,6 @@ def names_license(declared, license_id):
 def check_skill_content(root, plugin_dirs, errors):
     """배포되는 스킬 파일과 지침 파일의 숨은 문자·설치 파이프·주입 문구, 동봉 라이선스 표기를 확인한다."""
     root = Path(root)
-    try:
-        root_ids = detect_license_ids((root / "LICENSE").read_text(encoding="utf-8", errors="ignore"))
-    except OSError:
-        root_ids = []
     targets = [root / name for name in ("CLAUDE.md", "AGENTS.md") if (root / name).is_file()]
     for pdir in plugin_dirs:
         sdir = pdir / "skills"
@@ -538,25 +581,33 @@ def check_skill_content(root, plugin_dirs, errors):
             if not md.is_file():
                 continue
             declared = (frontmatter(md.read_text(encoding="utf-8", errors="ignore")) or {}).get("license", "")
-            shipped = [skill / name for name in ("LICENSE", "LICENSE.txt") if (skill / name).is_file()]
-            for path in shipped:
-                for found in detect_license_ids(path.read_text(encoding="utf-8", errors="ignore")):
+            # 배포 도구(package_skill.py·install_skills.py)와 같은 규칙을 쓴다. 그 도구는 스킬 폴더의
+            # `LICENSE`만 읽고, license를 선언했는데 그 파일이 없으면 거부한다. 여기서 더 느슨하면
+            # 저장소 검사는 통과하고 배포에서 실패한다.
+            own = skill / "LICENSE"
+            for other in ("LICENSE.txt", "LICENSE.md", "COPYING"):
+                if (skill / other).exists():
+                    errors.append(f"{md}: 스킬의 라이선스 본문은 파일 이름이 LICENSE여야 함({other}는 배포 도구가 읽지 않음)")
+            if own.is_file():
+                for found in detect_license_ids(own.read_text(encoding="utf-8", errors="ignore")):
                     if not names_license(declared, found):
-                        errors.append(f"{md}: 동봉된 {path.name}의 {found}가 frontmatter license에 없음")
-            if declared and not shipped and not any(names_license(declared, i) for i in root_ids):
+                        errors.append(f"{md}: 동봉된 LICENSE의 {found}가 frontmatter license에 없음")
+            elif declared:
                 errors.append(f"{md}: license '{declared}'의 본문(LICENSE)이 스킬 폴더에 없음")
     for path in targets:
         if path.name in SKIP_NAMES or not is_text_file(path):
             continue
-        text = read_text_capped(path)
-        if text is None:
-            continue
-        # 파일 맨 앞의 BOM은 편집기가 붙이는 표시이므로 허용한다. 본문 안의 것은 숨은 문자다.
-        if HIDDEN_CHARS.search(text[1:] if text.startswith("\ufeff") else text):
-            errors.append(f"{path.relative_to(root)}: 숨은 문자 또는 방향 제어 문자")
-        for why, rx in SKILL_REJECT:
-            if rx.search(text):
-                errors.append(f"{path.relative_to(root)}: {why}")
+        found = []
+        for index, text in enumerate(iter_text_chunks(path)):
+            # 파일 맨 앞의 BOM은 편집기가 붙이는 표시이므로 허용한다. 본문 안의 것은 숨은 문자다.
+            if index == 0 and text.startswith("\ufeff"):
+                text = text[1:]
+            if HIDDEN_CHARS.search(text):
+                found.append(f"{path.relative_to(root)}: 숨은 문자 또는 방향 제어 문자")
+            for why, rx in SKILL_REJECT:
+                if rx.search(text):
+                    found.append(f"{path.relative_to(root)}: {why}")
+        errors.extend(dict.fromkeys(found))
 
 
 def check_license_copies(root, plugin_dirs, errors):

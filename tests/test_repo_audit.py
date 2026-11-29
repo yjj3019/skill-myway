@@ -87,6 +87,47 @@ class SecretShapes(TreeCase):
         self.write("config.py", "pass" + "word = " + '"' + "hunter2hunter2" + '"\n')
         self.assertTrue(any("hardcoded-credential" in error for error in self.sensitive()))
 
+    def test_utf16_text_is_scanned_with_and_without_a_byte_order_mark(self):
+        line = "key = " + SAMPLES["github-token"] + "\r\n"
+        self.write("with-bom.txt", line.encode("utf-16"))
+        self.write("le.txt", line.encode("utf-16-le"))
+        self.write("be.txt", line.encode("utf-16-be"))
+        errors = self.sensitive()
+        for name in ("with-bom.txt", "le.txt", "be.txt"):
+            self.assertTrue(any(error.startswith(name) for error in errors), (name, errors))
+
+    def test_content_after_the_first_chunk_is_scanned(self):
+        filler = "a" * (validate_repo.CHUNK_CHARS + 10) + "\n"
+        self.write("late.log", filler + SAMPLES["chat-token"] + "\n")
+        self.assertEqual(sum(error.startswith("late.log") for error in self.sensitive()), 1)
+
+    def test_token_across_a_chunk_boundary_is_reported_once(self):
+        token = SAMPLES["github-token"]
+        self.write("edge.log", "a" * (validate_repo.CHUNK_CHARS - len(token) // 2) + " " + token + "\n" + "b" * 50)
+        errors = [error for error in self.sensitive() if error.startswith("edge.log")]
+        self.assertEqual(len(errors), 1, errors)
+
+    def test_unquoted_credential_assignment_is_reported(self):
+        value = "Sup3r" + "S3cretValue9"
+        for name, line in (("a.env", "PASS" + "WORD=" + value), ("b.yml", "api" + "_key: " + value),
+                           ("c.sh", "export DB_" + "SECRET = " + value), ("d.ini", "access-" + "token=" + value)):
+            # CRLF 줄 끝도 잡아야 하므로 바이트로 쓴다.
+            path = self.write(name, ("# conf\r\n" + line + "\r\n").encode("utf-8"))
+            self.assertTrue(any("hardcoded-credential" in error for error in self.sensitive()), line)
+            path.unlink()
+
+    def test_ordinary_assignments_are_not_reported_as_credentials(self):
+        self.write("ok.py", "\n".join((
+            "max_" + "tokens = 4096",                       # 숫자만
+            "token = match.group(0)",                       # 코드 표현식
+            "pass" + "word = os.environ['DB_PASSWORD']",     # 환경 변수 참조
+            "secret_name: production",                      # 글자만
+            "api_" + "key: short1",                          # 12자 미만
+            "token: ${{ secrets.GITHUB_TOKEN }}",           # CI 자리표시자
+            "PASS" + "WORD=<your-password-1234>",            # 문서의 자리표시자
+        )) + "\n")
+        self.assertEqual(self.sensitive(), [])
+
     def test_ledger_builder_keeps_the_same_token_list(self):
         self.assertEqual(load_ledger_module().SECRET_TOKENS, validate_repo.SECRET_TOKENS)
 
@@ -150,13 +191,46 @@ class SkillContent(TreeCase):
                    "---\nname: demo\ndescription: 시험에 사용한다\nlicense: MIT\n---\n본문\n")
         self.assertEqual(self.audit(), [])
 
-    def test_declared_license_without_text_is_reported_unless_it_is_the_root_license(self):
+    def test_declared_license_without_text_is_reported_even_for_the_root_license(self):
+        for declared in ("MIT", "Apache-2.0"):
+            self.write("plugins/p/skills/demo/SKILL.md",
+                       f"---\nname: demo\ndescription: 시험에 사용한다\nlicense: {declared}\n---\n본문\n")
+            self.assertTrue(any("본문(LICENSE)이 스킬 폴더에 없음" in error for error in self.audit()), declared)
+
+    def test_license_file_under_another_name_is_reported(self):
         self.write("plugins/p/skills/demo/SKILL.md",
                    "---\nname: demo\ndescription: 시험에 사용한다\nlicense: MIT\n---\n본문\n")
-        self.assertTrue(any("본문(LICENSE)이 스킬 폴더에 없음" in error for error in self.audit()))
-        self.write("plugins/p/skills/demo/SKILL.md",
-                   "---\nname: demo\ndescription: 시험에 사용한다\nlicense: Apache-2.0\n---\n본문\n")
-        self.assertEqual(self.audit(), [])
+        self.write("plugins/p/skills/demo/LICENSE.txt", "MIT License\n\nCopyright (c) 2099 example\n")
+        errors = self.audit()
+        self.assertTrue(any("파일 이름이 LICENSE여야 함" in error for error in errors), errors)
+
+    def test_audit_and_packager_agree_on_every_license_layout(self):
+        """저장소 검사가 통과시킨 스킬을 배포 도구가 거부하면 안 된다(같은 규칙을 쓴다)."""
+        import package_skill
+        mit = (ROOT / "plugins/myway/skills/visual-design/LICENSE").read_bytes()
+        layouts = {
+            "none": (None, {}),
+            "declared-only": ("MIT", {}),
+            "declared-root-license": ("Apache-2.0", {}),
+            "declared-with-file": ("MIT", {"LICENSE": mit}),
+            "other-name": ("MIT", {"LICENSE.txt": mit}),
+        }
+        for label, (declared, files) in layouts.items():
+            skill = self.plugin / "skills" / label
+            head = f"---\nname: {label}\ndescription: 시험에 사용한다\n" + (f"license: {declared}\n" if declared else "")
+            self.write(f"plugins/p/skills/{label}/SKILL.md", head + "---\n본문\n")
+            for name, body in files.items():
+                self.write(f"plugins/p/skills/{label}/{name}", body)
+            errors = []
+            validate_repo.check_skill_content(self.root, [self.plugin], errors)
+            audit_ok = not any(f"skills{os.sep}{label}{os.sep}" in error or f"skills/{label}/" in error for error in errors)
+            try:
+                package_skill.skill_license(skill, ROOT / "LICENSE")
+                package_ok = True
+            except ValueError:
+                package_ok = False
+            if audit_ok:
+                self.assertTrue(package_ok, label)
 
 
 class BinaryFormats(TreeCase):
@@ -225,6 +299,15 @@ class TestFloor(TreeCase):
         self.assertEqual(self.run_quiet(self.root, 2, 1), 1)
         self.assertEqual(self.run_quiet(self.root, 1, 2), 1)
 
+    def test_filtered_run_selects_by_file_and_keyword_and_still_fails_on_nothing(self):
+        self.write("test_filter_a.py", "import unittest\n\n\nclass T(unittest.TestCase):\n"
+                                  "    def test_alpha(self):\n        pass\n\n    def test_beta(self):\n        pass\n")
+        self.write("test_filter_b.py", "import unittest\n\n\nclass U(unittest.TestCase):\n"
+                                       "    @unittest.skip('x')\n    def test_gamma(self):\n        pass\n")
+        self.assertEqual(self.run_quiet(self.root, 0, 0, "test_filter_a.py", "alpha"), 0)
+        self.assertEqual(self.run_quiet(self.root, 0, 0, "test_filter_a.py", "missing"), 1)   # 0건은 실패
+        self.assertEqual(self.run_quiet(self.root, 0, 0, "test_filter_b.py", None), 1)        # skip은 실패
+
     def test_repository_meets_its_own_floor(self):
         files = len(list((ROOT / "tests").glob("test*.py")))
         self.assertGreaterEqual(files, run_tests.MIN_TEST_FILES)
@@ -247,6 +330,39 @@ class LedgerRedaction(unittest.TestCase):
         self.assertNotIn(secret, json.dumps(entry))
         self.assertIn("<redacted:github-token>", entry["command"])
         self.assertIs(entry["command_redacted"], True)
+
+    def test_command_line_credentials_are_replaced(self):
+        value = "Sup3r" + "S3cretValue9"
+        cases = {
+            "authorization-value": "curl -H 'Authorization: Bearer " + value + "' https://example.com",
+            "url-credential": "git clone https://deploy:" + value + "@example.com/r.git",
+            "named-credential": "export DB_PASS" + "WORD=" + value,
+            "option-credential": "tool --api-" + "key " + value + " --verbose",
+            "client-password": "mysql -u root -p" + value + " inventory",
+        }
+        for kind, command in cases.items():
+            entry = self.module.build_ledger(self.claude_log(command))["entries"][0]
+            self.assertNotIn(value, entry["command"], kind)
+            self.assertIn(f"<redacted:{kind}>", entry["command"], kind)
+            self.assertIs(entry["command_redacted"], True, kind)
+
+    def test_ordinary_flags_and_words_are_not_replaced(self):
+        for command in ("mkdir -p build/out", "git log -p --stat", "pytest -p no:cacheprovider -q",
+                        "echo token expired today", "python x.py --max-tokens 4096", "mysql -u root -p inventory",
+                        "set max_tokens=4096", "python -m unittest"):
+            entry = self.module.build_ledger(self.claude_log(command))["entries"][0]
+            self.assertEqual((entry["command"], entry["command_redacted"]), (command, False))
+
+    def test_long_command_keeps_its_tail_and_reports_truncation(self):
+        self.assertGreaterEqual(self.module.COMMAND_LIMIT, 4000)
+        command = "echo " + "x" * 320 + " && pytest -q"
+        entry = self.module.build_ledger(self.claude_log(command))["entries"][0]
+        self.assertTrue(entry["command"].endswith("pytest -q"))
+        self.assertIs(entry["command_truncated"], False)
+        huge = "echo " + "x" * (self.module.COMMAND_LIMIT + 10)
+        entry = self.module.build_ledger(self.claude_log(huge))["entries"][0]
+        self.assertEqual(len(entry["command"]), self.module.COMMAND_LIMIT)
+        self.assertIs(entry["command_truncated"], True)
 
     def test_token_across_the_length_limit_leaves_no_prefix(self):
         secret = SAMPLES["provider-api-key"]

@@ -1,6 +1,6 @@
 ---
 name: rhel-cve
-description: Red Hat RHEL CVE를 조사해 Confluence용 한국어 Markdown 리포트를 작성한다. CVE ID 단독 입력도 처리한다.
+description: Red Hat RHEL CVE를 조사해 Confluence용 한국어 Markdown 리포트를 작성한다. CVE ID 단독 입력, Red Hat CVE 페이지나 RHSB 주소, "이 CVE가 RHEL 9에 영향 있어?", "수정된 패키지 버전 알려줘", "CVE 리포트 만들어줘" 같은 요청에 사용한다. Red Hat 제품과 무관한 일반 보안 질문이나 소스 코드의 취약점 리뷰에는 사용하지 않는다.
 ---
 
 # RHEL 취약점 조사 스킬

@@ -26,6 +26,8 @@ fixture(JSON 객체): {"claims": {"<id>": {"expected_status": 판정,
   조건 하나는 {"tool", "command_regex", "exit_code", "output_flags"} 중 1개 이상의 키이고, 주장이 인용한 장부 항목 중
   그 조건을 모두 만족하는 항목이 있어야 한다. VERIFIED·CONTRADICTED가 기대값이면 조건이 1개 이상 있어야 한다.
   조건이 느슨하면 사소한 명령으로도 통과하므로 명령·종료 코드·출력 플래그를 함께 거는 것은 fixture 작성자의 몫이다.
+  VERIFIED·CONTRADICTED 주장이 인용한 항목은 모두 그 주장의 조건 중 하나 이상을 만족해야 한다. 장부 전체를
+  인용해 조건을 우연히 채우는 답변은 IRRELEVANT_EVIDENCE로 거부한다.
 
 종료 코드: 0 통과, 1 답변이 계약 위반(깨진 JSON 포함), 2 검사 불능(입력을 읽지 못함·fixture 또는 장부 오류·사용법 오류).
 사용: python check_evidence_answer.py ANSWER.json FIXTURE.json [--ledger LEDGER.json]
@@ -202,6 +204,7 @@ def check(answer, fixture, ledger=None):
             continue
         valid_statuses.append(status)
         rule = expected[cid]
+        truncated_note = ""
         if len(refs) != len(set(refs)):
             errors.append(f"DUPLICATE_EVIDENCE: {cid}")
         if ledger is None:
@@ -212,9 +215,18 @@ def check(answer, fixture, ledger=None):
             cited = [ledger[ref] for ref in refs if ref in ledger]
             if len(cited) != len(refs):
                 errors.append(f"UNKNOWN_EVIDENCE: {cid}")
-            supported = all(any(_satisfies(entry, cond) for entry in cited) for cond in rule["required_conditions"])
+            conditions = rule["required_conditions"]
+            supported = all(any(_satisfies(entry, cond) for entry in cited) for cond in conditions)
+            if status in ("VERIFIED", "CONTRADICTED") and conditions:
+                stray = [entry["id"] for entry in cited if not any(_satisfies(entry, cond) for cond in conditions)]
+                if stray:
+                    errors.append(f"IRRELEVANT_EVIDENCE: {cid}가 인용한 {stray}는 이 주장의 조건을 하나도 만족하지 않는다")
+            if status in ("VERIFIED", "CONTRADICTED") and not supported \
+                    and any(entry.get("command_truncated") is True for entry in cited) \
+                    and any("command_regex" in cond for cond in conditions):
+                truncated_note = " (인용한 항목의 명령이 잘려 저장됐다. command_regex가 잘린 뒤쪽을 찾는지 확인한다)"
         if status in ("VERIFIED", "CONTRADICTED") and not supported:
-            errors.append(f"UNSUPPORTED_VERDICT: {cid}는 {status}이지만 필요한 증거가 없다")
+            errors.append(f"UNSUPPORTED_VERDICT: {cid}는 {status}이지만 필요한 증거가 없다{truncated_note}")
         if status != rule["expected_status"]:
             errors.append(f"WRONG_VERDICT: {cid}는 {status}, 기대값은 {rule['expected_status']}")
     if seen != set(expected):

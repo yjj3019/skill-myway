@@ -317,6 +317,18 @@ class StrictModeTest(unittest.TestCase):
         self.assertEqual(summary["rows"][0]["activation"], "REFERENCE_ONLY")
         self.assertEqual(summary["rows"][0]["entry_notes"], {"reference_reads": ["writing"]})
 
+    def test_zero_or_negative_budget_is_rejected_before_any_call(self):
+        # 0은 "제한 없음"으로 읽히면 안 된다. 예전에는 --max-seconds 0이 예산 검사를 통과해 전부 호출했다.
+        calls = []
+        with mock.patch.object(activation_check, "run_one", side_effect=lambda *a, **k: calls.append(a)), \
+                contextlib.redirect_stderr(io.StringIO()), tempfile.TemporaryDirectory() as tmp:
+            for extra in (["--max-seconds", "0"], ["--max-seconds", "-5"], ["--max-calls", "0"],
+                          ["--max-calls", "1", "--timeout", "0"]):
+                with self.assertRaises(SystemExit) as caught:
+                    activation_check.main(["--platform", "claude", "--out", str(Path(tmp) / "out")] + extra)
+                self.assertEqual(caught.exception.code, 2, extra)
+        self.assertEqual(calls, [])
+
     def test_strict_is_rejected_for_without_arm_and_compare(self):
         with contextlib.redirect_stderr(io.StringIO()):
             for argv in (["--platform", "claude", "--arm", "without", "--out", "x", "--max-calls", "1", "--strict"],

@@ -57,7 +57,9 @@ https://access.redhat.com/hydra/rest/securitydata/cve/{CVE-ID}.xml
 
 ## EPSS 데이터
 
-`python3 scripts/epss_kev.py CVE-2099-00001`은 First.org의 공개 EPSS API에서 요청 ID를 찾아 점수와 백분위를 읽는다. 특정 ID가 응답에 없거나 사용할 수 없는 행이면 해당 ID에 대해서만 공개 CSV 보조 자료를 조회한다. 두 경로 모두 실패한 경우 각각의 오류 코드가 출력에 남는다.
+`python3 scripts/epss_kev.py CVE-2099-00001`은 First.org의 공개 EPSS API에서 요청 ID를 찾아 점수와 백분위를 읽는다. 특정 ID가 응답에 없거나 사용할 수 없는 행이면 그 ID는 오류 코드와 함께 미확인으로 남는다. 0점으로 처리하지 않는다.
+
+공개 CSV 보조 자료(아래 두 번째 주소)는 기본으로 조회하지 않는다. FIRST가 운영하지 않는 개인 저장소이고 라이선스를 게시하지 않았기 때문이다(2026-11-29 저장소 메타데이터 확인). 사용자가 이 출처를 써도 된다고 판단하면 `MYWAY_EPSS_MIRROR=1`을 설정해 해당 ID에 대해서만 조회하게 할 수 있다. 이때 리포트에는 값의 출처가 보조 자료임을 조회 URL과 함께 적는다. 두 경로 모두 실패한 경우 각각의 오류 코드가 출력에 남는다.
 
 수동 웹 조회에서는 다음 API 주소를 사용할 수 있다.
 

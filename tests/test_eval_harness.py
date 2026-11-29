@@ -455,6 +455,50 @@ class RunEval(unittest.TestCase):
         self.assertIn("verify_replay oracle failed with exit code 3", result["artifact_error"])
         self.assertEqual(result["verify_replay_output"], "")
 
+    def test_verify_replay_timeout_is_an_oracle_error_not_a_model_timeout(self):
+        case = dict(sample_cases()["cases"][0], verify_replay="sleep 99")
+        process = subprocess.CompletedProcess([], 0, stdout="", stderr="")
+        expired = subprocess.TimeoutExpired("sleep 99", 5, output=b"partial")
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(run_eval.process_control, "run", return_value=process), \
+             mock.patch.object(run_eval.subprocess, "run", side_effect=expired), \
+             mock.patch.object(run_eval, "prepare_workdir", return_value=Path(tmp) / "work"):
+            result = run_eval.run_case(case, "grok", 5, artifact_dir=Path(tmp) / "artifacts")
+        self.assertNotIn("timed_out", result)
+        self.assertIn("verify_replay oracle timed out", result["artifact_error"])
+        self.assertEqual(result["verify_replay_output"], "partial")
+        self.assertEqual(result["exit_code"], 1)
+
+    def test_verify_replay_timeout_during_model_timeout_handling_does_not_escape(self):
+        case = dict(sample_cases()["cases"][0], verify_replay="sleep 99")
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(run_eval.process_control, "run",
+                               side_effect=subprocess.TimeoutExpired("model", 5, output="", stderr="")), \
+             mock.patch.object(run_eval.subprocess, "run", side_effect=subprocess.TimeoutExpired("sleep 99", 5)), \
+             mock.patch.object(run_eval, "prepare_workdir", return_value=Path(tmp) / "work"):
+            result = run_eval.run_case(case, "grok", 5, artifact_dir=Path(tmp) / "artifacts")
+        self.assertIs(result["timed_out"], True)
+        self.assertIn("verify_replay oracle timed out", result["artifact_error"])
+
+    def test_workdir_that_cannot_be_removed_is_reported_not_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stuck = Path(tmp) / "myway-eval-stuck"
+            stuck.mkdir()
+            gone = Path(tmp) / "myway-eval-gone"
+            gone.mkdir()
+            err = io.StringIO()
+            with mock.patch.object(run_eval, "LEFTOVER_WORKDIRS", []) as leftovers, \
+                 mock.patch.object(run_eval.shutil, "rmtree",
+                                   side_effect=lambda path, ignore_errors=False: None if Path(path) == stuck
+                                   else os.rmdir(path)), \
+                 contextlib.redirect_stderr(err):
+                self.assertIs(run_eval.remove_workdir(gone), True)
+                self.assertIs(run_eval.remove_workdir(stuck), False)
+                self.assertIs(run_eval.remove_workdir(None), True)
+                self.assertEqual(leftovers, ["myway-eval-stuck"])
+            self.assertIn("myway-eval-stuck", err.getvalue())
+            self.assertNotIn(tmp, err.getvalue())   # 이름만 남기고 전체 경로는 적지 않는다
+
     def test_verify_replay_success_records_output_without_error(self):
         case = dict(sample_cases()["cases"][0], verify_replay="echo replay-ok")
         process = subprocess.CompletedProcess([], 0, stdout="", stderr="")

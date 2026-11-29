@@ -31,7 +31,7 @@ class IdentifierInputs(unittest.TestCase):
         identifier = "CVE-2099-00001"
         backup = {"source_url": "csv", "epss_percent": 12.5, "percentile_percent": 40.0,
                   "score_date": "2099-08-10", "error": None}
-        with mock.patch.object(MODULE, "query_ep_first", return_value=({}, {identifier: "row_invalid"})) as first, mock.patch.object(MODULE, "query_backup", return_value=backup) as fallback, mock.patch.object(MODULE, "query_kev", return_value=({"released": "2099-08-10", "index": {}}, None)):
+        with mock.patch.dict(MODULE.os.environ, {"MYWAY_EPSS_MIRROR": "1"}), mock.patch.object(MODULE, "query_ep_first", return_value=({}, {identifier: "row_invalid"})) as first, mock.patch.object(MODULE, "query_backup", return_value=backup) as fallback, mock.patch.object(MODULE, "query_kev", return_value=({"released": "2099-08-10", "index": {}}, None)):
             document, code = MODULE.lookup([identifier])
         self.assertEqual(fallback.call_count, 1)
         self.assertEqual(fallback.call_args.args[:2], (identifier, "2099"))
@@ -39,6 +39,28 @@ class IdentifierInputs(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(document["results"][0]["epss"]["epss_percent"], 12.5)
         self.assertEqual(document["results"][0]["epss"]["api_error"], "row_invalid")
+
+
+    def test_mirror_is_not_contacted_unless_enabled(self):
+        identifier = "CVE-2099-00001"
+        environ = {key: value for key, value in MODULE.os.environ.items() if key != "MYWAY_EPSS_MIRROR"}
+        with mock.patch.dict(MODULE.os.environ, environ, clear=True), \
+             mock.patch.object(MODULE, "query_ep_first", return_value=({}, {identifier: "row_invalid"})), \
+             mock.patch.object(MODULE, "query_backup", side_effect=AssertionError("mirror called")), \
+             mock.patch.object(MODULE, "query_kev", return_value=({"released": "2099-08-10", "index": {}}, None)):
+            document, code = MODULE.lookup([identifier])
+        epss = document["results"][0]["epss"]
+        self.assertEqual(code, 1)
+        self.assertIsNone(epss["epss_percent"])                      # 0점으로 채우지 않는다
+        self.assertEqual(epss["error"], "row_invalid")
+        self.assertEqual(epss["mirror"], "disabled")
+        self.assertEqual(epss["api_error"], "row_invalid")
+        self.assertEqual(epss["source_url"], MODULE.EPSS_ENDPOINT)
+
+    def test_mirror_switch_accepts_only_explicit_values(self):
+        for value, expected in (("1", True), ("true", True), (" YES ", True), ("0", False), ("", False), ("on", False)):
+            self.assertIs(MODULE.mirror_enabled({"MYWAY_EPSS_MIRROR": value}), expected, value)
+        self.assertIs(MODULE.mirror_enabled({}), False)
 
 
 class FirstOrgResponse(unittest.TestCase):
@@ -159,7 +181,8 @@ class CombinedLookup(unittest.TestCase):
         self.assertEqual(result["results"][0]["kev"]["dateAdded"], "2099-08-01")
 
     def test_unknown_kev_and_missing_epss_return_partial_status(self):
-        with mock.patch.object(MODULE, "query_ep_first", return_value=({}, {"CVE-2099-00001": "row_invalid"})), \
+        with mock.patch.dict(MODULE.os.environ, {"MYWAY_EPSS_MIRROR": "1"}), \
+             mock.patch.object(MODULE, "query_ep_first", return_value=({}, {"CVE-2099-00001": "row_invalid"})), \
              mock.patch.object(MODULE, "query_kev", return_value=(None, "catalog_unavailable_or_invalid")), \
              mock.patch.object(MODULE, "fetch", side_effect=MODULE.urllib.error.HTTPError("test", 404, "missing", {}, None)):
             result, code = MODULE.lookup(["CVE-2099-00001"])
@@ -191,7 +214,9 @@ class CombinedLookup(unittest.TestCase):
         def slow_fetch(*args, **kwargs):
             clock[0] = 2.0
             return json.dumps({"data": []})
-        with mock.patch.object(MODULE.time, "monotonic", side_effect=lambda: clock[0]), \
+        # 보조 자료를 켠 경로: 예산이 끝난 뒤의 보조 조회도 요청 없이 budget_exhausted로 남는다.
+        with mock.patch.dict(MODULE.os.environ, {"MYWAY_EPSS_MIRROR": "1"}), \
+             mock.patch.object(MODULE.time, "monotonic", side_effect=lambda: clock[0]), \
              mock.patch.object(MODULE, "fetch", side_effect=slow_fetch) as fetch:
             result, code = MODULE.lookup(ids, max_seconds=1)
         self.assertEqual(fetch.call_count, 1)
@@ -199,6 +224,18 @@ class CombinedLookup(unittest.TestCase):
         self.assertEqual(len(result["results"]), 101)
         self.assertTrue(all(row["epss"]["error"] == "budget_exhausted" for row in result["results"]))
         self.assertTrue(all(row["kev"]["listed"] is None for row in result["results"]))
+        # 기본(보조 자료 끔): 요청은 여전히 한 번이고, 각 행은 API가 남긴 오류를 그대로 가진다.
+        clock[0] = 0.0
+        environ = {key: value for key, value in MODULE.os.environ.items() if key != "MYWAY_EPSS_MIRROR"}
+        with mock.patch.dict(MODULE.os.environ, environ, clear=True), \
+             mock.patch.object(MODULE.time, "monotonic", side_effect=lambda: clock[0]), \
+             mock.patch.object(MODULE, "fetch", side_effect=slow_fetch) as fetch:
+            result, code = MODULE.lookup(ids, max_seconds=1)
+        self.assertEqual((fetch.call_count, code, len(result["results"])), (1, 1, 101))
+        errors = [row["epss"]["error"] for row in result["results"]]
+        self.assertEqual(errors[:100], ["row_missing_or_ambiguous"] * 100)
+        self.assertEqual(errors[100], "budget_exhausted")
+        self.assertTrue(all(row["epss"]["epss_percent"] is None for row in result["results"]))
 
 
 if __name__ == "__main__":

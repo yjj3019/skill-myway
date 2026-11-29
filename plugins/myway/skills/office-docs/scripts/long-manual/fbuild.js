@@ -4,6 +4,8 @@
 //
 // 사용: node fbuild.js [출력파일명]
 // 산출물과 중간 파일: $OUT_DIR. OUT_DIR 미지정 시 현재 디렉터리.
+// 중간 파일 폴더(.rhelman-*)는 성공하면 지운다. 실패하면 원인을 볼 수 있게 남기고 경로를 출력한다.
+// 성공해도 남기려면 KEEP_BUILD_TMP=1.
 // 목차가 2페이지 이상이면 TOC_PAGES=<목차 페이지 수>로 지정한다(기본 1).
 
 const fs = require("fs");
@@ -62,6 +64,21 @@ async function save(doc, file) {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   // Keep intermediate files under the explicitly chosen output directory.
   const tmp = fs.mkdtempSync(path.join(OUT_DIR, ".rhelman-"));
+  try {
+    await build(tmp);
+  } catch (e) {
+    console.error(`중간 파일을 남겼습니다: ${tmp}`);
+    throw e;
+  }
+  if (process.env.KEEP_BUILD_TMP === "1") {
+    console.error(`중간 파일을 남겼습니다(KEEP_BUILD_TMP=1): ${tmp}`);
+  } else {
+    // 이 실행이 직접 만든 고유 폴더만 지운다. 다른 경로는 건드리지 않는다.
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+})().catch((e) => { console.error("BUILD FAILED:", e); process.exit(1); });
+
+async function build(tmp) {
 
   // Pass 1
   const p1docx = path.join(tmp, "pass1.docx");
@@ -93,4 +110,4 @@ async function save(doc, file) {
   }
   copyExclusive(candidate, finalPath);
   console.error(`[4/4] 최종 빌드 완료 → ${finalPath}`);
-})().catch((e) => { console.error("BUILD FAILED:", e); process.exit(1); });
+}

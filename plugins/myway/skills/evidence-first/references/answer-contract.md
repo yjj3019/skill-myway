@@ -59,9 +59,11 @@ python scripts/check_evidence_answer.py answer.json fixture.json --ledger ledger
 
 - 로그는 Claude Code `--output-format stream-json`, Codex `exec --json`, Grok `--output-format streaming-json` 중 하나이고 호스트는 자동 판별한다. Codex는 명령이 셸 래퍼째 기록되므로(예: `powershell.exe -Command 'echo x'`) `command_regex`를 래퍼를 포함한 문자열에 맞춘다. 장부 항목은 도구 호출 순서대로 `call:1`, `call:2`, ...이고 도구 이름, 명령 요약, 종료 코드(셸 도구만), 출력 SHA-256과 길이, `--flag`로 미리 정한 패턴의 일치 여부만 남긴다. 도구 결과 원문은 저장하지 않는다.
 - 답변의 `evidence_ids`는 `call:N` 형식으로 쓴다. 모델이 자기 도구 호출 순번을 세어야 하므로 틀릴 수 있으며, 틀리면 위반으로 거부된다.
+- VERIFIED·CONTRADICTED 주장에는 그 주장을 직접 뒷받침하는 호출만 인용한다. 실행한 호출을 전부 나열하지 않는다. 인용한 항목 중 그 주장의 조건을 하나도 만족하지 않는 것이 있으면 `IRRELEVANT_EVIDENCE`로 거부된다. NOT_VERIFIED·BLOCKED 주장은 확인하려고 본 호출을 인용해도 된다.
 - fixture의 규칙은 `{"expected_status": 판정, "required_conditions": [조건...]}`이다. 조건은 `tool`, `command_regex`, `exit_code`, `output_flags` 중 1개 이상의 키다. VERIFIED·CONTRADICTED 주장은 인용한 장부 항목 중 각 조건을 만족하는 항목이 있어야 한다.
-- 거부되는 것: 장부에 없는 ID, 인용한 항목이 조건을 만족하지 않는 판정. 조건이 느슨하면 사소한 명령으로도 통과하므로 명령·종료 코드·출력 플래그를 함께 걸어야 한다.
-- 명령에 든 알려진 토큰 모양은 `<redacted:종류>`로 바뀌어 저장되고 그 항목의 `command_redacted`가 true가 된다. `command_regex`는 가린 뒤의 문자열에 맞춘다. 목록에 없는 모양의 비밀값은 가리지 못하므로 장부를 공유하기 전에 `command`를 직접 확인한다.
+- 거부되는 것: 장부에 없는 ID, 인용한 항목이 조건을 만족하지 않는 판정, 조건과 무관한 항목의 인용. 조건이 느슨하면 사소한 명령으로도 통과하므로 명령·종료 코드·출력 플래그를 함께 걸어야 한다.
+- 명령에 든 알려진 토큰 모양과 명령줄의 자격 증명 자리(Bearer·Basic 값, URL의 `사용자:비밀번호@`, 이름에 password·secret·token·api-key가 든 대입과 `--옵션 값`, mysql 계열의 `-p값`)는 `<redacted:종류>`로 바뀌어 저장되고 그 항목의 `command_redacted`가 true가 된다. `command_regex`는 가린 뒤의 문자열에 맞춘다. 위치 인자로 넘긴 비밀번호나 6자 미만의 값처럼 이 목록 밖의 모양은 가리지 못하므로 장부를 공유하기 전에 `command`를 직접 확인한다.
+- 명령은 가린 뒤 4,000자까지 저장한다. 더 길면 `command_truncated`가 true가 되고, 잘린 뒤쪽에만 있는 문자열은 `command_regex`로 찾을 수 없다. 이 경우 검사기는 UNSUPPORTED_VERDICT 메시지에 명령이 잘렸다고 덧붙인다.
 - 장부는 모델이 아니라 하네스가 만들어야 하며 로그 파일이 변조되지 않았다고 가정한다.
 
 ## 한계

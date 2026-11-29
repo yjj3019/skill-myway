@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import contract_json  # noqa: E402
 import validate_repo  # noqa: E402
 
 DEFAULT_CASES = ROOT / "tests" / "eval_cases" / "cases.json"
@@ -32,18 +33,9 @@ def skill_names():
 
 
 def load_cases(path):
-    def unique_members(pairs):
-        result = {}
-        for key, value in pairs:
-            if key in result:
-                raise ValueError("중복 JSON 키")
-            result[key] = value
-        return result
-
     try:
-        return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique_members,
-                          parse_constant=lambda _: (_ for _ in ()).throw(ValueError("잘못된 JSON 숫자")))
-    except (OSError, ValueError) as exc:
+        return contract_json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError) as exc:
         raise ValueError(f"케이스 파일을 읽을 수 없습니다: {path} ({exc})") from exc
 
 

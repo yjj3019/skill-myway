@@ -27,6 +27,28 @@ class ProcessControl(unittest.TestCase):
         process.stderr.close.assert_called_once()
         process.wait.assert_called_once_with(timeout=1)
 
+    def kill_group_with(self, error, still_running):
+        process = mock.MagicMock()
+        process.pid = 4242
+        process.poll.return_value = None if still_running else 0
+        # Windows에는 killpg와 SIGKILL이 없으므로 없으면 만들어 넣는다.
+        with mock.patch.object(process_control.os, "killpg", side_effect=error, create=True) as kill, \
+                mock.patch.object(process_control.signal, "SIGKILL", 9, create=True):
+            process_control._kill_group(process)
+        kill.assert_called_once_with(4242, 9)
+
+    def test_kill_group_ignores_a_group_that_is_already_gone(self):
+        self.kill_group_with(ProcessLookupError(), still_running=False)
+        self.kill_group_with(ProcessLookupError(), still_running=True)
+
+    def test_kill_group_ignores_permission_error_once_the_child_has_exited(self):
+        # macOS는 그룹에 종료된 프로세스만 남으면 EPERM을 낸다. 시간 초과를 가리면 안 된다.
+        self.kill_group_with(PermissionError(1, "Operation not permitted"), still_running=False)
+
+    def test_kill_group_raises_permission_error_while_the_child_is_alive(self):
+        with self.assertRaises(PermissionError):
+            self.kill_group_with(PermissionError(1, "Operation not permitted"), still_running=True)
+
     def test_drain_after_kill_returns_completed_output(self):
         process = mock.MagicMock()
         process.communicate.return_value = ("done", "")

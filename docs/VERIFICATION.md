@@ -715,3 +715,12 @@ Windows에서 저장소 검사와 세 스킬의 형식 검사가 통과했다. �
 - 추가한 시험 5건: `icacls` 시간 초과, `node --check` 시간 초과, 변경 이력과 `VERSION`의 일치, 날짜 붙은 기록의 위치, (기존 시험 확장) `docs/` 하위 폴더까지의 로컬 경로 검사. 시간 초과 시험은 하위 실행을 흉내 낸 것이며 실제 멈춘 프로세스로 시험한 것이 아니다.
 - **NOT VERIFIED**: 접근이 거부된 평가 폴더 3개는 삭제를 시도했으나 "Permission denied"로 남아 있다. dependabot 설정은 GitHub에서 실제로 PR을 만드는지 확인하지 않았다. 브랜치 보호와 릴리스는 이 기록을 쓴 뒤에 수행하므로 결과는 커밋 기록과 GitHub 설정에서 확인한다.
 - 로컬 결과(Windows, Python 3.13, 위 변경을 모두 반영한 트리): `validate_repo.py` PASS, `run_tests.py` 525건 실행, 실패 0, skip 0, 종료 코드 0, 1,075초(하한 522). `simulate_eval.py`는 120건, 스킬 12개로 PASS다. `claude plugin validate .`와 `grok plugin validate ./plugins/myway`는 버전 1.35.0에서 통과했다(매니페스트 검증이며 설치·호출 확인이 아니다). 이 줄을 적은 뒤 `validate_repo.py`만 다시 돌렸다.
+
+## 1.35.0 배포 결과와 후속 수정 (2026-11-29, 1.35.1 작업 트리)
+
+- 1.35.0 기록의 갱신: `ae7df83` push에서 `validate`(OS 3종 × Python 3.11·3.12·3.13, LibreOffice 작업)와 `reproduce`가 모두 성공했다. 태그 `v1.35.0`은 그 커밋을 가리키고 릴리스에 스킬 ZIP 12개가 첨부됐다.
+- `main` 보호: 강제 푸시 금지와 삭제 금지를 설정하고 API로 다시 읽어 확인했다(필수 상태 검사 없음, 관리자 예외 켜짐). 설정 뒤에도 직접 푸시가 됐다. **NOT VERIFIED**: 강제 푸시가 실제로 거부되는지는 시험하지 않았다.
+- dependabot: 설정을 올린 직후 갱신 작업 4건이 실행돼 PR 4건이 열렸다(액션 3건, Pillow 1건). 병합하지 않았다.
+- 비공개 취약점 제보: `SECURITY.md`가 안내하는 기능이 저장소에서 꺼져 있다. 켜는 API 호출은 실행 환경의 권한 분류기가 거부해 수행하지 못했다. **저장소 설정에서 직접 켜야 한다.**
+- macOS 간헐 실패: PR #1과 #3에서 `test_timeout_stops_child_and_grandchild`가 `PermissionError`로 실패한 로그를 읽고 `process_control.py`를 고쳤다. 추가한 시험 3건은 `killpg`를 흉내 낸 것이다. **NOT VERIFIED**: 실제 macOS에서 그 실패가 사라졌는지(간헐적이라 CI 한 번의 통과로는 확정할 수 없다), 원인 가설(좀비만 남은 그룹의 EPERM).
+- 로컬 결과(Windows, Python 3.13, 위 변경을 반영한 트리): `validate_repo.py` PASS, `run_tests.py` 528건 실행, 실패 0, skip 0, 종료 코드 0, 1,002초(하한 525). `simulate_eval.py`는 120건, 스킬 12개로 PASS다. 이 줄을 적은 뒤 `validate_repo.py`만 다시 돌렸다.

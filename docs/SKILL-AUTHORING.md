@@ -34,7 +34,7 @@
 
 ## 5. 버전·기록
 
-- `VERSION`과 매니페스트 5곳을 함께 올린다(스킬 변경 시 minor 이상).
+- `VERSION`과 매니페스트 5곳을 함께 올린다(스킬 변경 시 minor 이상). `CHANGELOG.md` 맨 위에 그 버전의 항목을 적는다(테스트가 `VERSION`과 같은지 확인한다).
 - `docs/DECISIONS.md`에 설계 선택을, 재발 방지 교훈은 `docs/compound-log.md`에 적는다.
 - 출처·라이선스가 있으면 `docs/LICENSES.md`에 기록한다. 원문 복사는 금지하고 개념만 재작성한다.
 

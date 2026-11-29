@@ -724,3 +724,12 @@ Windows에서 저장소 검사와 세 스킬의 형식 검사가 통과했다. �
 - 비공개 취약점 제보: `SECURITY.md`가 안내하는 기능이 저장소에서 꺼져 있다. 켜는 API 호출은 실행 환경의 권한 분류기가 거부해 수행하지 못했다. **저장소 설정에서 직접 켜야 한다.**
 - macOS 간헐 실패: PR #1과 #3에서 `test_timeout_stops_child_and_grandchild`가 `PermissionError`로 실패한 로그를 읽고 `process_control.py`를 고쳤다. 추가한 시험 3건은 `killpg`를 흉내 낸 것이다. **NOT VERIFIED**: 실제 macOS에서 그 실패가 사라졌는지(간헐적이라 CI 한 번의 통과로는 확정할 수 없다), 원인 가설(좀비만 남은 그룹의 EPERM).
 - 로컬 결과(Windows, Python 3.13, 위 변경을 반영한 트리): `validate_repo.py` PASS, `run_tests.py` 528건 실행, 실패 0, skip 0, 종료 코드 0, 1,002초(하한 525). `simulate_eval.py`는 120건, 스킬 12개로 PASS다. 이 줄을 적은 뒤 `validate_repo.py`만 다시 돌렸다.
+
+## 개선 계획 0A단계 (2026-11-29, 1.35.2 작업 트리)
+
+- 계획서 대조: 외부에서 작성된 개선안(1판)의 주장을 `d07ecdd`의 파일과 검색·열람으로 대조했다. 모델 호출은 없었다. 결과는 `docs/IMPROVEMENT-PLAN.md`의 "1판에서 바뀐 것" 표에 있다.
+- 로컬 결과(Windows, Python 3.13, 이 변경을 모두 반영한 트리): `validate_repo.py` PASS, `run_tests.py` 537건 실행, 실패 0, skip 0, 종료 코드 0, `simulate_eval.py` PASS(120건, 12개 스킬). 테스트 실행 뒤 `git status`에 새로 생긴 미추적 파일은 없었다(계획서 파일 하나만 미추적).
+- 추가한 시험 9건: 실행 중 생긴 미추적 파일 4건(`test_reproduce_check.py`), 라이선스 표기 불일치 3건(`test_validate.py`), 시간 제한·반복 상한 2건(`test_eval_harness.py`, `test_dialogue_eval.py`). `test_activation_check.py`의 기존 예산 시험에 상한 입력 2개를 더했다.
+- G3-0: 검사기 13개마다 깨뜨린 입력을 거부하는 시험이 1건 이상 있음을 테스트 파일 검색으로 확인했다. **NOT VERIFIED**: 각 검사기의 규칙 하나하나가 시험으로 덮이는지(규칙 단위 뮤테이션 점수).
+- G5-0: P1 4건은 지침 문장으로 반영돼 있음을 확인했다. **NOT VERIFIED**: 현재 스킬 본문으로 같은 사례를 다시 실행한 결과.
+- **NOT VERIFIED**: `reproduce_check.py` 전체 실행(로컬에서는 하위 단계만 따로 돌렸다)과 Linux·macOS에서 테스트가 `.gitignore` 밖에 파일을 남기지 않는지. push 뒤 `reproduce` 작업의 결과로 확인한다. 계획서의 외부 근거(WCAG 2.2, ICD 203, Red Hat 자료, Notion 응답 코드)는 원문을 다시 열지 않았다. 계획의 0B 이후 단계는 착수하지 않았다.

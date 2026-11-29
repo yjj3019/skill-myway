@@ -5,6 +5,11 @@ import signal
 import subprocess
 import sys
 
+# 평가 도구가 받는 값의 상한. 하한만 있으면 자릿수를 잘못 넣은 값(예: 1e9초)이 "사실상 제한 없음"으로
+# 통과한다. 한 호출의 시간 제한은 1시간, 사례별 반복은 20회까지다.
+MAX_TIMEOUT_SECONDS = 3600
+MAX_REPEAT = 20
+
 
 def _drain_after_kill(process, original_timeout):
     """Bound pipe draining if an escaped process still holds a pipe open."""

@@ -854,6 +854,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.timeout <= 0 or args.repeat <= 0:
         parser.error("--timeout과 --repeat는 양수여야 합니다")
+    if args.timeout > process_control.MAX_TIMEOUT_SECONDS:
+        parser.error(f"--timeout은 {process_control.MAX_TIMEOUT_SECONDS}초 이하여야 합니다")
+    if args.repeat > process_control.MAX_REPEAT:
+        parser.error(f"--repeat는 {process_control.MAX_REPEAT} 이하여야 합니다")
     if args.max_calls is not None and args.max_calls <= 0:
         parser.error("--max-calls는 양수여야 합니다")
     if args.max_seconds is not None and args.max_seconds <= 0:

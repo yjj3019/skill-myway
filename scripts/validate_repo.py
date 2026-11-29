@@ -6,6 +6,7 @@
 종료 코드: 0 통과, 1 실패.
 """
 import argparse
+import json
 import os
 import re
 import shutil
@@ -653,6 +654,48 @@ def check_license_copies(root, plugin_dirs, errors):
             errors.append(f"{plugin}: LICENSE differs from root")
 
 
+LICENSE_MENTIONS = {
+    "Apache-2.0": re.compile(r"(?i)Apache(?:[ -]License)?,?[ -](?:Version )?2\.0"),
+    "MIT": re.compile(r"(?<![A-Za-z0-9])MIT(?![A-Za-z0-9])"),
+}
+MANIFEST_FILES = ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
+
+
+def check_license_declarations(root, plugin_dirs, errors):
+    """루트 LICENSE 본문, 매니페스트의 license, README의 표기가 같은 라이선스를 가리키는지 본다.
+
+    본문이 같은지는 check_license_copies가 본다. 여기서는 "무엇이라고 적었는가"만 대조한다. 본문은
+    Apache-2.0인데 매니페스트나 README가 다른 이름을 적으면 받는 사람이 조건을 잘못 안다. 권리 보유나
+    스킬별 예외의 타당성은 판정하지 않는다.
+    """
+    root = Path(root)
+    try:
+        found = detect_license_ids((root / "LICENSE").read_text(encoding="utf-8", errors="ignore"))
+    except OSError:
+        return
+    if len(found) != 1:
+        return
+    expected = found[0]
+    for plugin in plugin_dirs:
+        for name in MANIFEST_FILES:
+            path = plugin / name
+            if not path.is_file():
+                continue
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError, RecursionError):
+                continue
+            declared = data.get("license") if isinstance(data, dict) else None
+            if declared is not None and declared != expected:
+                errors.append(f"{path.relative_to(root).as_posix()}: license '{declared}'가 루트 LICENSE({expected})와 다름")
+    for name in ("README.md", "README.en.md"):
+        path = root / name
+        if not path.is_file():
+            continue
+        if not LICENSE_MENTIONS[expected].search(path.read_text(encoding="utf-8", errors="ignore")):
+            errors.append(f"{name}: 루트 LICENSE({expected})를 가리키는 표기가 없음")
+
+
 def validate(root, extra_terms=()):
     root = Path(root)
     errors = []
@@ -669,6 +712,7 @@ def validate(root, extra_terms=()):
         errors.append("평가 입력 기준표가 필요합니다")
     plugin_dirs = check_manifests(root, errors)
     check_license_copies(root, plugin_dirs, errors)
+    check_license_declarations(root, plugin_dirs, errors)
     check_skills(plugin_dirs, errors)
     # Git은 한 번만 부른다. 검사마다 부르면 느리고, 한 번이라도 실패하면 검사마다 대상이 달라진다.
     root_skips, skip_problem = workspace_skips(root)

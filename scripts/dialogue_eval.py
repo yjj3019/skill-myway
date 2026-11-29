@@ -181,6 +181,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if min(args.max_calls, args.max_seconds, args.timeout) <= 0:
         parser.error("budgets and timeout must be positive")
+    if args.timeout > process_control.MAX_TIMEOUT_SECONDS:
+        parser.error(f"timeout must be at most {process_control.MAX_TIMEOUT_SECONDS} seconds")
     try:
         cases = simulate_eval.load_cases(args.cases)
         if simulate_eval.validate(cases):

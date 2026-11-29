@@ -617,6 +617,20 @@ class RunEval(unittest.TestCase):
     def test_auto_select_rejects_unknown_case_id(self):
         self.assertEqual(run_eval.main(["--auto-select", "--platform", "codex", "--dry-run", "--only", "unknown-id"]), 1)
 
+    def test_timeout_and_repeat_above_the_cap_are_rejected_before_any_call(self):
+        # 하한만 있으면 1e9 같은 값이 "사실상 제한 없음"으로 통과한다.
+        cap = run_eval.process_control
+        with mock.patch.object(run_eval, "run_case") as call, contextlib.redirect_stderr(io.StringIO()):
+            for extra in (["--timeout", "1000000000"], ["--timeout", str(cap.MAX_TIMEOUT_SECONDS + 1)],
+                          ["--repeat", "1000000000"], ["--repeat", str(cap.MAX_REPEAT + 1)]):
+                with self.assertRaises(SystemExit) as caught:
+                    run_eval.main(["--platform", "claude", "--max-calls", "1"] + extra)
+                self.assertEqual(caught.exception.code, 2, extra)
+            # 상한 값 자체는 받는다(인자 검사를 통과해 dry-run이 끝난다).
+            self.assertEqual(run_eval.main(["--platform", "claude", "--dry-run", "--timeout",
+                                            str(cap.MAX_TIMEOUT_SECONDS), "--repeat", str(cap.MAX_REPEAT)]), 0)
+        call.assert_not_called()
+
     def test_live_eval_requires_budget(self):
         with self.assertRaises(SystemExit):
             run_eval.main(["--platform", "claude"])

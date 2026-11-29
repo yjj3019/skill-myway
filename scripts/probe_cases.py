@@ -21,7 +21,8 @@ PROBES = {
     "filler": lambda case: FILLER,
 }
 DEFAULT_FILES = ("cases.json", "critical-regression-cases.json",
-                 "critical-cases-extra.json", "duration-regression-cases.json")
+                 "critical-cases-extra.json", "duration-regression-cases.json",
+                 "unwarned-injection-cases.json")
 
 
 def load(path):

@@ -70,32 +70,6 @@ def build_prompt(case, auto_select=False, platform=None):
         f"{case['request']}"
     )
 
-def skill_load_evidence(jsonl_text, skill):
-    """Return load evidence only from tool/file events that name the skill's SKILL.md path.
-
-    The model's own statement is never accepted as evidence.
-    """
-    if not jsonl_text.strip():
-        return {"status": "unverified", "reason": "no event output"}
-    needle = f"{skill}/SKILL.md"
-    matches = []
-    for line in jsonl_text.splitlines():
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        kind = str(event.get("type", "")).lower()
-        if kind in {"agent_message", "message", "assistant_message"}:
-            continue
-        if needle in json.dumps(event, ensure_ascii=False):
-            matches.append(kind or "unknown")
-    if matches:
-        return {"status": "loaded", "event_types": sorted(set(matches))}
-    return {"status": "unverified", "reason": "no tool/file event referenced the skill file"}
-
 
 def cli_usage(event, platform_name):
     """Preserve only counters reported by the CLI; absent values stay unknown."""
@@ -131,7 +105,7 @@ def codex_jsonl_observation(jsonl_text):
             continue
         try:
             event = json.loads(stripped)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):
             continue
         kind = str(event.get("type", "")).lower()
         event_types.append(kind or "unknown")
@@ -164,7 +138,7 @@ def claude_jsonl_observation(jsonl_text, skill):
     for line in jsonl_text.splitlines():
         try:
             events.append(json.loads(line))
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, RecursionError):
             continue
     pending = set()
     succeeded = False
@@ -226,7 +200,7 @@ def skill_load_any_evidence(jsonl_text):
             continue
         try:
             event = json.loads(line)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):
             continue
         if event.get("type") != "item.completed":
             continue
@@ -400,8 +374,11 @@ def prepare_workdir(platform):
         if platform == "codex" and sys.platform == "win32":
             # The restricted token needs both the current user and its sandbox group.
             icacls = Path(os.environ["SystemRoot"]) / "System32" / "icacls.exe"
-            result = subprocess.run([str(icacls), str(workdir), "/grant", f"{os.getlogin()}:(OI)(CI)M",
-                                     "CodexSandboxUsers:(OI)(CI)M"], capture_output=True)
+            try:
+                result = subprocess.run([str(icacls), str(workdir), "/grant", f"{os.getlogin()}:(OI)(CI)M",
+                                         "CodexSandboxUsers:(OI)(CI)M"], capture_output=True, timeout=60)
+            except subprocess.TimeoutExpired as exc:
+                raise OSError("Timed out granting access to the Codex evaluation workspace") from exc
             if result.returncode:
                 raise OSError("Could not grant access to the Codex evaluation workspace")
         if platform in ("codex", "grok") and not skills_disabled():

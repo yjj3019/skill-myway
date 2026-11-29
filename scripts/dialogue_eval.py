@@ -25,7 +25,7 @@ def session_id(raw, platform):
     for line in raw.splitlines():
         try:
             event = json.loads(line)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, RecursionError):
             continue
         if not isinstance(event, dict):
             continue

@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 MIN_TEST_FILES = 28
-MIN_TESTS = 510
+MIN_TESTS = 517
 
 
 def _select(suite, keyword):

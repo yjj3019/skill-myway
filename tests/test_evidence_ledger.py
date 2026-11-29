@@ -117,6 +117,13 @@ def grok_update(call_id, raw):
     return json.dumps({"type": "tool_call_update", "toolCallId": call_id, "status": None, "rawOutput": raw})
 
 
+class UnreadableLines(unittest.TestCase):
+    def test_deeply_nested_line_is_skipped_like_any_unreadable_line(self):
+        deep = "[" * 100000 + "]" * 100000
+        ledger = builder.build_ledger([deep] + LOG)
+        self.assertEqual(ledger["entries"], builder.build_ledger(LOG)["entries"])
+
+
 class HostFormats(unittest.TestCase):
     """Codex·Grok 이벤트 모양은 실제 로그에서 옮긴 구조이며, 값은 가상이다."""
 

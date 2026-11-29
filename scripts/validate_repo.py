@@ -197,11 +197,20 @@ def check_skill_markdown_links(skill, errors):
                 errors.append(f"{p}: 앵커가 대상 제목과 다름 {match.group(1)}")
 
 
-def untracked_workspace_dirs(root):
-    """Exclude generated root directories only when Git proves none is tracked."""
+GIT_LIST_TIMEOUT = 60
+
+
+def workspace_skips(root):
+    """(건너뛸 루트 폴더 집합, 문제 설명 또는 None)을 돌려준다.
+
+    생성물 폴더는 Git이 "추적하지 않는다"고 확인해 준 경우에만 건너뛴다. Git을 실행하지 못하면
+    아무것도 건너뛰지 않고(추적 중인 폴더를 빼먹지 않기 위해서다), 그 때문에 검사 대상이 된
+    생성물 폴더가 있으면 그 사실을 문제 설명으로 돌려준다. 설명이 없으면 그 폴더의 발견이
+    원인 모를 실패로 보인다.
+    """
     root = Path(root)
     if not (root / ".git").exists():
-        return set()
+        return set(), None
     candidates = {".manual-eval", ".test-tmp", ".test-deps", ".test-venv", ".myway-tmp"}
     candidates.update(p.name for p in root.iterdir() if p.name.startswith("eval-results"))
     try:
@@ -209,17 +218,28 @@ def untracked_workspace_dirs(root):
                if key not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR")}
         env["GIT_OPTIONAL_LOCKS"] = "0"
         result = subprocess.run(["git", "-C", str(root), "ls-files", "-z"],
-                                capture_output=True, check=True, timeout=20,
+                                capture_output=True, check=True, timeout=GIT_LIST_TIMEOUT,
                                 env=env)
         tracked_roots = {name.split("/", 1)[0] for name in result.stdout.decode("utf-8").split("\0") if name}
-    except (OSError, UnicodeError, subprocess.SubprocessError):
-        return set()
-    return candidates - tracked_roots
+    except (OSError, UnicodeError, subprocess.SubprocessError) as exc:
+        present = sorted(name for name in candidates if (root / name).exists())
+        if not present:
+            return set(), None
+        return set(), (f"git ls-files를 실행하지 못해({type(exc).__name__}) 생성물 폴더 {', '.join(present)}까지 "
+                       "검사했습니다. 그 폴더에서 나온 항목은 Git을 다시 실행할 수 있을 때 재확인하세요")
+    return candidates - tracked_roots, None
 
 
-def iter_workspace_files(root):
+def untracked_workspace_dirs(root):
+    """Exclude generated root directories only when Git proves none is tracked."""
+    return workspace_skips(root)[0]
+
+
+def iter_workspace_files(root, root_skips=None):
+    """root_skips를 주면 Git을 다시 부르지 않는다. validate()는 한 번만 구해 모든 검사에 넘긴다."""
     root = Path(root)
-    root_skips = untracked_workspace_dirs(root)
+    if root_skips is None:
+        root_skips = untracked_workspace_dirs(root)
     for dp, dns, fns in os.walk(root):
         dns[:] = [d for d in dns if d not in SKIP_DIRS and not (Path(dp) == root and d in root_skips)]
         for fn in fns:
@@ -278,8 +298,8 @@ def iter_text_chunks(path):
         return
 
 
-def iter_text_files(root):
-    for p in iter_workspace_files(root):
+def iter_text_files(root, root_skips=None):
+    for p in iter_workspace_files(root, root_skips):
         if p.name in SKIP_NAMES or not is_text_file(p):
             continue
         yield p
@@ -485,23 +505,27 @@ def check_skills(plugin_dirs, errors):
             check_skill_markdown_links(skill, errors)
 
 
-def check_code(root, errors):
+def check_code(root, errors, root_skips=None):
     node = shutil.which("node")
-    for p in iter_workspace_files(root):
+    for p in iter_workspace_files(root, root_skips):
         if p.suffix == ".py":
             try:
                 compile(p.read_bytes(), str(p), "exec")
             except (OSError, SyntaxError, ValueError) as e:
                 errors.append(f"{p}: Python 문법 오류 {e}")
         elif p.suffix == ".js" and node:
-            r = subprocess.run([node, "--check", str(p)], capture_output=True, text=True)
+            try:
+                r = subprocess.run([node, "--check", str(p)], capture_output=True, text=True, timeout=60)
+            except (OSError, subprocess.SubprocessError) as e:
+                errors.append(f"{p}: JS 문법 검사를 실행하지 못함 ({type(e).__name__})")
+                continue
             if r.returncode:
                 errors.append(f"{p}: JS 문법 오류 {r.stderr.strip().splitlines()[-1] if r.stderr else ''}")
 
 
-def check_sensitive(root, extra_terms, errors):
+def check_sensitive(root, extra_terms, errors, root_skips=None):
     terms = [t.lower() for t in extra_terms if t.strip()]
-    for p in iter_text_files(root):
+    for p in iter_text_files(root, root_skips):
         rel = p.relative_to(root)
         found = []  # 조각이 겹치므로 같은 발견은 파일당 한 번만 보고한다.
 
@@ -534,10 +558,10 @@ def check_sensitive(root, extra_terms, errors):
         errors.extend(found)
 
 
-def check_binary_formats(root, errors):
+def check_binary_formats(root, errors, root_skips=None):
     """확장자가 알려진 바이너리 형식인데 파일 머리말이 다르면 실패한다(암호화·손상된 파일)."""
     root = Path(root)
-    for p in iter_workspace_files(root):
+    for p in iter_workspace_files(root, root_skips):
         magics = FILE_MAGIC.get(p.suffix.lower())
         if not magics:
             continue
@@ -646,10 +670,14 @@ def validate(root, extra_terms=()):
     plugin_dirs = check_manifests(root, errors)
     check_license_copies(root, plugin_dirs, errors)
     check_skills(plugin_dirs, errors)
-    check_code(root, errors)
-    check_sensitive(root, extra_terms, errors)
+    # Git은 한 번만 부른다. 검사마다 부르면 느리고, 한 번이라도 실패하면 검사마다 대상이 달라진다.
+    root_skips, skip_problem = workspace_skips(root)
+    check_code(root, errors, root_skips)
+    check_sensitive(root, extra_terms, errors, root_skips)
     check_skill_content(root, plugin_dirs, errors)
-    check_binary_formats(root, errors)
+    check_binary_formats(root, errors, root_skips)
+    if skip_problem and errors:
+        errors.append(skip_problem)
     return errors
 
 
@@ -663,7 +691,11 @@ def main(argv=None):
     terms = []
     path = args.terms or os.environ.get("MYWAY_BANNED_TERMS_FILE")
     if path:
-        terms = Path(path).read_text(encoding="utf-8").splitlines()
+        try:
+            terms = Path(path).read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeError) as exc:
+            print(f"FAIL 금지어 파일을 읽을 수 없음 ({type(exc).__name__})")
+            return 1
     errors = validate(args.root, terms)
     if errors:
         print(f"FAIL {len(errors)}건")

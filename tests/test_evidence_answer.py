@@ -167,6 +167,17 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("INVALID_JSON", out)
 
+    def test_deeply_nested_json_is_classified_not_crashed(self):
+        deep = "[" * 100000 + "]" * 100000
+        code, out, err = self.run_cli(deep)
+        self.assertEqual(code, 1, err)
+        self.assertIn("INVALID_JSON", out)
+        self.assertNotIn("Traceback", err)
+        code, _, err = self.run_cli(json.dumps(GOOD), deep)
+        self.assertEqual(code, 2)
+        self.assertIn("CHECKER_ERROR", err)
+        self.assertNotIn("Traceback", err)
+
     def test_duplicate_json_keys_in_the_answer_are_rejected(self):
         text = json.dumps(GOOD).replace('"EVIDENCE_STATUS": "CONTRADICTED"',
                                         '"EVIDENCE_STATUS": "VERIFIED", "EVIDENCE_STATUS": "CONTRADICTED"')

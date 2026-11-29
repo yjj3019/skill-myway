@@ -78,7 +78,7 @@ https://raw.githubusercontent.com/lucacapacci/epss/main/data_single/{YYYY}/{CVE-
 https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
 ```
 
-카탈로그 자체를 읽지 못했거나 구조가 예상과 다르면 등재 여부는 `unknown`이다. 읽기에 성공한 카탈로그에 항목이 없을 때만 미등재로 표현한다. 등재 자료가 있으면 등록일, 기한, 이름 등 확인 가능한 필드와 카탈로그 개정일을 보존한다.
+카탈로그 자체를 읽지 못했거나 구조가 예상과 다르면 등재 여부는 알 수 없음이다(스크립트 출력에서는 `listed`가 `null`이고 `error`에 사유가 남는다). 읽기에 성공한 카탈로그에 항목이 없을 때만 미등재로 표현한다. 등재 자료가 있으면 등록일, 기한, 이름 등 확인 가능한 필드와 카탈로그 개정일을 보존한다.
 
 KEV 기록은 알려진 악용 목록에 존재한다는 근거다. 그것만으로 Red Hat 제품이 영향을 받는다고 결론내리지 않는다. KEV 항목의 공급자·제품이 다른 경우에는 Red Hat 패키지와 구현체가 연결되는지 확인한다.
 

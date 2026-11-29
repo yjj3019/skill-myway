@@ -20,7 +20,9 @@
   - 명령 요약에 든 알려진 토큰 모양과 명령줄의 자격 증명 자리(Bearer·Basic 값, URL의 사용자:비밀번호,
     이름에 password·secret·token·api-key가 든 대입과 `--옵션 값`, mysql 계열의 `-p값`)는 `<redacted:종류>`로
     바꿔 저장하고 `command_redacted`를 true로 둔다. fixture의 command_regex는 가린 뒤의 문자열에 맞춰야 한다.
-    이 목록 밖의 모양(위치 인자로 넘긴 비밀번호, 6자 미만의 값 등)은 가리지 못한다.
+    이 목록 밖의 모양(위치 인자로 넘긴 비밀번호, 6자 미만의 값 등)은 가리지 못한다. 이름이 `tokens`이거나
+    `-file`·`-path`·`-limit`처럼 위치·개수를 뜻하는 접미사로 끝나면 비밀값이 아니라고 보고 가리지 않는다.
+    반대로 `token: 설명`처럼 표지 뒤에 온 평범한 낱말은 가려질 수 있다(가리는 쪽으로 틀린다).
   - 명령 요약은 가린 뒤 COMMAND_LIMIT자까지 저장한다. 잘렸으면 `command_truncated`가 true이고,
     잘린 뒤쪽에만 있는 문자열은 command_regex로 찾을 수 없다.
   - 로그 파일 자체가 변조되지 않았다고 가정한다. 장부는 모델이 아니라 하네스가 만들어야 한다.
@@ -64,11 +66,17 @@ _SECRET_RX = [(kind, re.compile(rx)) for kind, rx in SECRET_TOKENS]
 # 앞의 표지(첫 번째 그룹)를 남기고 값만 가린다. 저장소 검사 목록(SECRET_TOKENS)과는 따로 둔다.
 _VALUE = r"""(?!<redacted:)(?:'[^']*'|"[^"]*"|[^\s'"&|;<>]{6,})"""
 _NAME = r"(?:password|passwd|secret|api[_-]?key|access[_-]?key|token)"
+# 이름에 표지가 들어 있어도 값이 비밀이 아닌 자리: 개수·한도(`--max-tokens 100000`)와 위치(`--token-file 경로`).
+# 가리면 무해한 명령이 바뀌어 command_regex가 어긋나므로 제외한다.
+_NOT_SECRET = (r"(?![A-Za-z0-9_.-]*(?:tokens|" + _NAME
+               + r"s?[_-](?:file|path|dir|name|type|url|env|limit|budget|count|length|size))(?![A-Za-z0-9_-]))")
 COMMAND_SECRETS = [
     ("authorization-value", r"(?i)(\b(?:Bearer|Basic)\s+)(?!<redacted:)[A-Za-z0-9._~+/=-]{8,}"),
     ("url-credential", r"(?i)(\b[a-z][a-z0-9+.-]*://[^\s/:@'\"]+:)(?!<redacted:)[^\s/@'\"]+(?=@)"),
-    ("named-credential", r"(?i)((?<![A-Za-z0-9])[A-Za-z0-9_.-]*" + _NAME + r"[A-Za-z0-9_-]*\s*[=:]\s*)" + _VALUE),
-    ("option-credential", r"(?i)((?<![A-Za-z0-9-])--?[A-Za-z0-9-]*" + _NAME + r"[A-Za-z0-9-]*\s+)" + _VALUE),
+    ("named-credential", r"(?i)((?<![A-Za-z0-9])" + _NOT_SECRET + r"[A-Za-z0-9_.-]*" + _NAME
+     + r"[A-Za-z0-9_-]*\s*[=:]\s*)" + _VALUE),
+    ("option-credential", r"(?i)((?<![A-Za-z0-9-])--?" + _NOT_SECRET + r"[A-Za-z0-9-]*" + _NAME
+     + r"[A-Za-z0-9-]*\s+)" + _VALUE),
     ("client-password", r"(?i)(\b(?:mysql|mariadb|mysqldump|mysqladmin)\b[^|;&\n]*?\s-p)(?!<redacted:)[^\s'\"-][^\s'\"]*"),
 ]
 _COMMAND_RX = [(kind, re.compile(rx)) for kind, rx in COMMAND_SECRETS]
@@ -245,7 +253,7 @@ def build_ledger(lines, flags=None):
     for line in lines:
         try:
             event = json.loads(line)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, RecursionError):  # 지나치게 깊은 줄도 읽지 못하는 줄로 본다
             continue
         if isinstance(event, dict):
             events.append(event)

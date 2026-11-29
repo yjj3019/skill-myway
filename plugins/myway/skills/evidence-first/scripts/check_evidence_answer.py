@@ -268,13 +268,13 @@ def main(argv=None):
         fixture = loads(_read(args.fixture))
         validate_fixture(fixture, ledger_mode=args.ledger is not None)
         ledger = validate_ledger(loads(_read(args.ledger))) if args.ledger is not None else None
-    except (OSError, UnicodeDecodeError, ValueError) as exc:
-        print(f"CHECKER_ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
+    except (OSError, UnicodeDecodeError, ValueError, RecursionError) as exc:
+        print(f"CHECKER_ERROR: {type(exc).__name__}: {str(exc)[:200]}", file=sys.stderr)
         return 2
     try:
         answer = loads(answer_text)
-    except ValueError as exc:
-        print(f"위반 INVALID_JSON: {exc}")
+    except (ValueError, RecursionError) as exc:  # 지나치게 깊은 중첩도 깨진 JSON으로 본다
+        print(f"위반 INVALID_JSON: {type(exc).__name__}: {str(exc)[:200]}")
         print("EVIDENCE-ANSWER: FAIL (1)")
         return 1
     violations = check(answer, fixture, ledger)

@@ -252,7 +252,7 @@ class PackageAllSkills(unittest.TestCase):
                 self.assertEqual(archive.read("example/LICENSE"), b"specific license")
 
     def test_every_skill_builds_with_frontmatter(self):
-        self.assertGreaterEqual(len(skills()), 6)
+        self.assertGreaterEqual(len(skills()), 12)
         with tempfile.TemporaryDirectory() as d:
             for skill in skills():
                 dest, count, digest = package_skill.build(skill, Path(d), VERSION)
@@ -625,6 +625,9 @@ class Manifests(unittest.TestCase):
         openai = portable["extensions"]["com.openai"]["interface"]
         self.assertLessEqual(len(openai["shortDescription"]), 30)
         self.assertLessEqual(len(openai["displayName"]), 30)
+        # 두 매니페스트가 같은 항목을 따로 적는다. 한쪽만 고치면 설치 화면의 설명이 호스트마다 달라진다.
+        for key in sorted(set(interface) & set(openai)):
+            self.assertEqual(openai[key], interface[key], key)
 
     def test_marketplace_entries_resolve(self):
         market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
@@ -721,10 +724,14 @@ class SkillAssets(unittest.TestCase):
             self.assertIn(rel, text)
 
     def test_docs_have_no_local_absolute_paths(self):
-        docs = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+        docs = [ROOT / "README.md", ROOT / "README.en.md", *sorted((ROOT / "docs").glob("*.md"))]
+        self.assertGreater(len(docs), 10)
+        # 이전 패턴은 역슬래시 두 개를 요구해서 `C:\dir` 같은 보통의 경로를 잡지 못했다.
+        pattern = re.compile(r"\b[A-Za-z]:\\[A-Za-z]")
+        self.assertIsNotNone(pattern.search("예: D:" + "\\work\\notes"))
         for path in docs:
             text = path.read_text(encoding="utf-8")
-            self.assertIsNone(re.search(r"[A-Za-z]:\\\\", text), path.name)
+            self.assertIsNone(pattern.search(text), path.name)
             self.assertIsNone(re.search(r"/home/[a-z][\w.-]*/", text), path.name)
 
     def test_gitattributes_forces_lf(self):

@@ -12,7 +12,8 @@
 ## 2. 파일
 
 - `plugins/myway/skills/<이름>/SKILL.md` — 이름은 디렉터리와 같게, 소문자·하이픈.
-- frontmatter: `name`, `description`(트리거 키워드를 앞쪽에, 1024자 이하).
+- frontmatter: `name`, `description`(트리거 키워드를 앞쪽에, 1024자 이하). 허용 키는 `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`뿐이다. description에는 "사용한다"·"적용한다"·"작성한다"처럼 쓰는 때를 알리는 서술어가 하나 이상 있어야 하고, 따옴표 없이 `: `나 ` #`를 넣지 않는다(`validate_repo.py`가 검사한다).
+- `license`를 선언하면 스킬 폴더에 그 본문을 `LICENSE`라는 이름으로 둔다. 선언과 본문이 다르거나 본문이 없으면 검사와 패키징이 실패한다.
 - 본문 500줄 이하. 상세 내용은 `references/`로 보낸다.
 - `agents/openai.yaml`에 `display_name`, `short_description`.
 - 실행 코드는 `scripts/`, 예시는 `references/examples.md` 등으로 분리한다.

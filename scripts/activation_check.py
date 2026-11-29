@@ -135,7 +135,7 @@ def entry_diagnostics(platform, stdout):
     for line in stdout.splitlines():
         try:
             event = json.loads(line)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, RecursionError):
             continue
         if isinstance(event, dict):
             events.append(event)

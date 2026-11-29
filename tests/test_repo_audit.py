@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -130,6 +131,55 @@ class SecretShapes(TreeCase):
 
     def test_ledger_builder_keeps_the_same_token_list(self):
         self.assertEqual(load_ledger_module().SECRET_TOKENS, validate_repo.SECRET_TOKENS)
+
+
+class WorkspaceSkips(TreeCase):
+    """Git이 실패하면 생성물 폴더까지 검사한다. 그때 나온 발견에는 이유가 붙어야 한다."""
+
+    def tree(self):
+        (self.root / ".git").mkdir()
+        self.write(".myway-tmp/dep.txt", "contact: someone@" + "real-domain.io\n")
+        self.write("README.md", "# t\n")
+
+    def fake_git(self, calls, fail):
+        def run(command, **kwargs):
+            calls.append(command)
+            if fail:
+                raise subprocess.TimeoutExpired(command, kwargs.get("timeout"))
+            return subprocess.CompletedProcess(command, 0, b"README.md\0", b"")
+        return run
+
+    def test_git_failure_is_named_next_to_the_findings_it_causes(self):
+        self.tree()
+        calls = []
+        with unittest.mock.patch.object(validate_repo.subprocess, "run", self.fake_git(calls, fail=True)):
+            skips, problem = validate_repo.workspace_skips(self.root)
+        self.assertEqual(skips, set())
+        self.assertIn(".myway-tmp", problem)
+        self.assertIn("TimeoutExpired", problem)
+
+    def test_git_failure_without_generated_folders_reports_nothing(self):
+        (self.root / ".git").mkdir()
+        with unittest.mock.patch.object(validate_repo.subprocess, "run", self.fake_git([], fail=True)):
+            self.assertEqual(validate_repo.workspace_skips(self.root), (set(), None))
+
+    def test_checks_reuse_one_git_listing(self):
+        self.tree()
+        calls = []
+        with unittest.mock.patch.object(validate_repo.subprocess, "run", self.fake_git(calls, fail=False)):
+            skips, problem = validate_repo.workspace_skips(self.root)
+            errors = []
+            validate_repo.check_sensitive(self.root, (), errors, skips)
+            validate_repo.check_binary_formats(self.root, errors, skips)
+        self.assertIn(".myway-tmp", skips)
+        self.assertEqual((problem, errors, len(calls)), (None, [], 1))
+
+    def test_validate_appends_the_reason_only_when_there_are_findings(self):
+        self.tree()
+        with unittest.mock.patch.object(validate_repo.subprocess, "run", self.fake_git([], fail=True)):
+            errors = validate_repo.validate(self.root)
+        self.assertTrue(any("민감 패턴(email)" in item and ".myway-tmp" in item for item in errors), errors)
+        self.assertIn("git ls-files", errors[-1])
 
 
 class SkillContent(TreeCase):
@@ -352,6 +402,17 @@ class LedgerRedaction(unittest.TestCase):
                         "set max_tokens=4096", "python -m unittest"):
             entry = self.module.build_ledger(self.claude_log(command))["entries"][0]
             self.assertEqual((entry["command"], entry["command_redacted"]), (command, False))
+
+    def test_counts_and_locations_are_not_treated_as_secret_values(self):
+        for command in ("claude -p hi --max-tokens 100000", "python run.py --token-file /etc/app/token.txt",
+                        "tool --password-file=/run/secrets/db", "export TOKEN_LIMIT=200000abc",
+                        "run --api-key-path /srv/keys/main.pem"):
+            entry = self.module.build_ledger(self.claude_log(command))["entries"][0]
+            self.assertEqual((entry["command"], entry["command_redacted"]), (command, False))
+        value = "Zx9" + "Qw7Lm2Rt"
+        for command in (f"tool --token {value}", f"tool --tokens-secret {value}", f"export TOKEN_FILE_PASSWORD={value}"):
+            entry = self.module.build_ledger(self.claude_log(command))["entries"][0]
+            self.assertNotIn(value, entry["command"], command)
 
     def test_long_command_keeps_its_tail_and_reports_truncation(self):
         self.assertGreaterEqual(self.module.COMMAND_LIMIT, 4000)

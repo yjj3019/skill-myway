@@ -99,7 +99,7 @@ Full requirements and unverified items are in [platform support status](docs/PLA
 
 ## RHEL CVE Reports
 
-`rhel-cve` accepts one CVE ID or Red Hat CVE URL for a single Markdown report, and integrates multiple CVEs or an RHSB into one report. It preserves explicit batch-summary requests and answers simple impact questions without creating a file. `scripts/check_report.py` checks report title, filename, fixed sections, and package-table structure. It does not verify the truth of Red Hat data or citations.
+`rhel-cve` accepts one CVE ID or Red Hat CVE URL for a single Markdown report, and integrates multiple CVEs or an RHSB into one report. It preserves explicit batch-summary requests and answers simple impact questions without creating a file. The skill's own `scripts/check_report.py` (under `plugins/myway/skills/rhel-cve/`) checks report title, filename, fixed sections, and package-table structure. It does not verify the truth of Red Hat data or citations.
 
 Examples and test inputs use reserved fictional identifiers. Current Red Hat, EPSS, and CISA KEV values must be checked against live sources for each real request. Report blocked sources, fallback data, reduced scope, and unknown fields explicitly.
 

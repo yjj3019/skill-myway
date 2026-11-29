@@ -55,14 +55,13 @@ class ActivationCasesTest(unittest.TestCase):
     def test_request_naming_a_skill_is_rejected(self):
         bad = {"cases": [{"id": "x", "expected_skill": "writing", "request": "writing 스킬로 해줘",
                           "required": [["a"]]}]}
-        path = ROOT / ".myway-tmp" / "bad-activation.json"
-        path.parent.mkdir(exist_ok=True)
-        path.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
-        try:
-            with self.assertRaises(ValueError):
+        # 저장소 안이 아니라 임시 폴더에 쓴다. 시험이 중단돼도 작업 트리에 파일이 남지 않는다.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad-activation.json"
+            path.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
+            with self.assertRaises(ValueError) as caught:
                 activation_check.load_cases(path)
-        finally:
-            path.unlink(missing_ok=True)
+        self.assertIn("스킬 이름", str(caught.exception))
 
 
 class IsolatedCommandTest(unittest.TestCase):

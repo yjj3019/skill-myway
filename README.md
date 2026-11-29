@@ -50,7 +50,7 @@ grok plugin marketplace add yjj3019/skill-myway
 grok plugin install myway@skill-myway --trust
 ```
 
-로컬 폴더를 마켓플레이스로 추가하면 마켓플레이스 이름이 폴더명이 된다. 이때는 `grok plugin install myway --trust`처럼 이름을 생략하거나 `myway@<폴더명>`을 쓴다. 갱신은 `grok plugin update`다.
+로컬 폴더를 마켓플레이스로 추가하면 마켓플레이스 이름이 폴더명이 됩니다. 이때는 `grok plugin install myway --trust`처럼 이름을 생략하거나 `myway@<폴더명>`을 씁니다. 갱신은 `grok plugin update`입니다.
 
 플러그인 없이 스킬만 쓰려면 아래 설치 스크립트로 `~/.grok/skills`에 복사합니다.
 
@@ -99,7 +99,7 @@ python3 scripts/install_skills.py --dest <경로>         # 원하는 위치
 
 ## RHEL CVE 리포트
 
-`rhel-cve`는 CVE ID 하나 또는 Red Hat CVE URL로 단건 Markdown 리포트를 만들고, 여러 CVE/RHSB는 한 파일로 통합합니다. 사용자가 요약 목록을 명시하면 다건 요약 모드를, 단순 영향 질문이면 파일 없는 대화 답변 모드를 유지합니다. 단건·통합 리포트는 `scripts/check_report.py`로 제목·파일명·고정 섹션·패키지 표 구조를 검사합니다. 검사는 Red Hat 사실이나 출처의 진위를 확인하지 않습니다.
+`rhel-cve`는 CVE ID 하나 또는 Red Hat CVE URL로 단건 Markdown 리포트를 만들고, 여러 CVE/RHSB는 한 파일로 통합합니다. 사용자가 요약 목록을 명시하면 다건 요약 모드를, 단순 영향 질문이면 파일 없는 대화 답변 모드를 유지합니다. 단건·통합 리포트는 스킬에 든 `scripts/check_report.py`(`plugins/myway/skills/rhel-cve/` 아래)로 제목·파일명·고정 섹션·패키지 표 구조를 검사합니다. 검사는 Red Hat 사실이나 출처의 진위를 확인하지 않습니다.
 
 예시와 테스트 입력은 예약된 가상 식별자를 사용합니다. 외부 Red Hat·EPSS·CISA KEV 조회 결과의 최신성은 실제 요청 때 별도로 확인해야 합니다. HTTP 접근 실패·대체 소스·범위 축소·미확인은 리포트에 밝혀야 합니다.
 

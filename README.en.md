@@ -15,7 +15,7 @@ A personal collection of skills for Korean writing, office documents, security a
 | `rhel-cve` | Red Hat-based RHEL CVE analysis and Confluence-ready Korean Markdown reports: single-CVE, multi-CVE/RHSB integration, explicit batch summary, and file-free validation answers |
 | `devlog` | Logs development history to Notion. Falls back to `SESSION_LOG.md` when not connected |
 | `incident-rca` | Incident and error RCA: separates timeline, hypotheses, and evidence, then regression-prevention actions |
-| `code-review` | Code change review: severity, evidence, Validation Gap, weakening tests |
+| `code-review` | Code change review and weakened-test checks; feature work and bug fixes in existing code with call-path verification |
 | `prompt-engineering` | Prompt structuring, review, and evaluation-case design |
 | `product-management` | Product problem framing, requirements, prioritization, assumptions, and verification |
 | `research-brief` | Research briefs that state source grades and reference dates |
@@ -107,7 +107,7 @@ Examples and test inputs use reserved fictional identifiers. Current Red Hat, EP
 
 `python3 scripts/run_eval.py --help` shows evaluation options. Every live model evaluation requires a call or time budget. Codex `workspace-write` requests a workspace write boundary; it does not prove OS/VM isolation or network blocking. If the summary has no skill-load event, skill selection remains unverified.
 
-The [cross-format production and evaluation guide](docs/GROWTH-WORKFLOW-2026-11-11.md) records the scope and limits of the proposed workflow; external orchestration and automatic recovery are not implied.
+The [cross-format production and evaluation guide](docs/archive/GROWTH-WORKFLOW-2026-11-11.md) records the scope and limits of the proposed workflow; external orchestration and automatic recovery are not implied.
 
 Install test dependencies with `python -m pip install -r requirements-test.txt`. Grok evaluation uses `--trust` only for the runner's own temporary workspace; this is not a sandbox. Claude and Codex traces and partial timeout artifacts can contain sensitive data, so protect the results directory.
 
@@ -133,7 +133,7 @@ python3 scripts/package_skill.py --skill all            # upload ZIPs
 
 The validator checks manifests, version consistency, skill guidance and reference files, script syntax, and sensitive patterns. Terms that cannot live in the repository are passed with `--terms <file>` or the `MYWAY_BANNED_TERMS_FILE` environment variable and are never committed.
 
-The current repository assessment is in [improvement review](docs/IMPROVEMENT-REVIEW-2026-11-08.md). Quality criteria are in [quality bar](docs/QUALITY-BAR.md) and the skill authoring process in [skill authoring guide](docs/SKILL-AUTHORING.md). Review severity and evidence criteria are in [review contract](docs/REVIEW-CONTRACT.md), and quality comparisons for skill changes in [skill evaluation](docs/EVALUATION.md). Run blind comparison packets with `python3 scripts/blind_review.py --help`; simulated and real evaluations with `python3 scripts/simulate_eval.py` and `python3 scripts/run_eval.py --help`. See [verification status](docs/VERIFICATION.md) for verified scope and remaining unverified items. Historical execution results are in [evaluation results](docs/EVALUATION-RESULTS-2026-11-01.md).
+The current repository assessment is in [improvement review](docs/archive/IMPROVEMENT-REVIEW-2026-11-08.md). Quality criteria are in [quality bar](docs/QUALITY-BAR.md) and the skill authoring process in [skill authoring guide](docs/SKILL-AUTHORING.md). Review severity and evidence criteria are in [review contract](docs/REVIEW-CONTRACT.md), and quality comparisons for skill changes in [skill evaluation](docs/EVALUATION.md). Run blind comparison packets with `python3 scripts/blind_review.py --help`; simulated and real evaluations with `python3 scripts/simulate_eval.py` and `python3 scripts/run_eval.py --help`. See [verification status](docs/VERIFICATION.md) for verified scope and remaining unverified items. Historical execution results are in [evaluation results](docs/archive/EVALUATION-RESULTS-2026-11-01.md).
 
 When changing a skill, bump `VERSION` and the version in every platform manifest. Verified and unverified items are recorded in [verification status](docs/VERIFICATION.md).
 

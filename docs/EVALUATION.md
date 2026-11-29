@@ -1,6 +1,6 @@
 # 스킬 평가
 
-최고 성과를 비교·입증할 수 있는 조건과 남은 준비물은 `docs/MEASUREMENT-READINESS-2026-11-14.md`에 정리한다. 문서 준비는 실제 독립 평가나 최고 성과 달성을 뜻하지 않는다.
+최고 성과를 비교·입증할 수 있는 조건과 남은 준비물은 `docs/archive/MEASUREMENT-READINESS-2026-11-14.md`에 정리한다. 문서 준비는 실제 독립 평가나 최고 성과 달성을 뜻하지 않는다.
 
 전체 12개 스킬의 공개 개발용 실측 입력, 쌍별 미실행 장부와 실행·개선 절차는 `docs/ALL-SKILL-MEASUREMENT-PLAN.md`를 따른다. 이 자료의 준비는 모델 호출이나 품질 향상 검증을 뜻하지 않는다.
 
@@ -38,7 +38,7 @@ python scripts/review_evaluation.py OUTPUT.md RUBRIC.json REVIEW.json
 
 시간 초과는 `runs[].status: timeout`과 케이스별 `timed_out`으로 집계한다. 검사하지 못한 응답의 자동 검사 결과와 전체 판정은 `NOT VERIFIED`로 두고, 일부 반복만 채점됐다면 전체 자동 통과율은 `null`이다. 시간 초과 전 금지 파일 생성이나 산출물 검사 실패가 실제로 관측됐다면 그 실패는 유지한다. 다른 반복에서 확인된 자동 검사 실패도 숨기지 않는다. `completed + execution_failed + timed_out + not_run = repeats`다. 종료 코드가 0이어도 Codex 실패 이벤트가 관측되면 실행 실패다.
 
-오프라인 고장 주입 절차는 `docs/WORKFLOW-SIMULATION-2026-11-14.md`를 따른다. 외부 경로 쓰기가 허용되지 않은 세션에서는 `TEMP`·`TMP`를 승인된 프로젝트 내부 임시 경로로 지정하고 기존 Python 환경을 사용한다. 아래 환경 생성 예시는 해당 경로 사용이 허용될 때만 적용한다.
+오프라인 고장 주입 절차는 `docs/archive/WORKFLOW-SIMULATION-2026-11-14.md`를 따른다. 외부 경로 쓰기가 허용되지 않은 세션에서는 `TEMP`·`TMP`를 승인된 프로젝트 내부 임시 경로로 지정하고 기존 Python 환경을 사용한다. 아래 환경 생성 예시는 해당 경로 사용이 허용될 때만 적용한다.
 
 실행기는 모델 호출 전에 평가기 PID와 결과 경로를 출력한다. 실행을 중단하거나 병렬 실험으로 전환할 때는 터미널의 중단 표시만으로 평가 프로세스가 종료됐다고 가정하지 않는다. 실행별 PID와 결과 경로를 대조해 해당 평가기와 자식의 종료 여부를 확인한 뒤 후속 호출을 시작한다. Windows에서는 확인한 해당 PID만 종료할 수 있으며 평가기가 종료되면 소유한 Job의 자식도 종료하도록 구성돼 있다. 터미널 제어 신호가 실제 평가기에 전달되는지와 Job 밖 프로세스 종료는 별도 확인이 필요하다. 병렬 실행의 각 호출·시간 상한은 프로세스별이며 전체 공통 상한이 아니다.
 
@@ -236,7 +236,7 @@ python scripts/dialogue_eval.py --platform codex --case rhel-cve-audit-missing -
 평가 프로세스는 `scripts/process_control.py`를 거친다. Windows에서는 평가기가 직접 소유한 상속 불가 Job 핸들을 `scripts/windows_job.py`가 관리한다. 기본 Python의 표준 라이브러리만 사용하는 게이트를 breakaway가 허용되지 않는 Job에 넣은 뒤 실제 명령을 시작한다. 게이트에는 `-I -S -B`를 적용하지만 요청한 프로그램의 실행 파일·가상환경은 유지한다. stdin은 DEVNULL만 지원한다. 시간 초과·루트 종료·평가기 종료 시 핸들을 닫아 Job 멤버를 종료한다. 루트 종료를 기다리는 스레드가 Job을 닫으므로 자손이 출력 파이프를 상속해도 정상 종료를 막지 않는다. Job 할당 실패 시 명령은 시작하지 않는다. WMI 등 Job 바깥에서 생성된 프로세스나 호스트 지연에 따른 엄격한 벽시계 상한은 보장하지 않는다. [Microsoft Job Objects 문서](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)의 범위를 따른다.
 
 POSIX에서는 새 세션의 프로세스 그룹을 시간 초과 시 종료한다. 별도 세션으로 이탈한 프로세스까지 보장하지 않으며, 현재 Windows 이외의 실제 동작은 별도 확인이 필요하다. 어떤 방식도 네트워크 격리나 OS 스케줄링을 포함한 엄격한 전체 벽시계 상한을 제공하지 않는다.
-   - 결과는 `docs/EVALUATION-RESULTS-2026-11-01.md`에 기록했다.
+   - 결과는 `docs/archive/EVALUATION-RESULTS-2026-11-01.md`에 기록했다.
 
 ## 저장소 평가 입력의 변경 확인
 

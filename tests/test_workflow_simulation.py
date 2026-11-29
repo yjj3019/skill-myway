@@ -169,6 +169,28 @@ class WorkflowRegressions(unittest.TestCase):
                     run_eval.prepare_workdir("codex")
             self.assertFalse(owned.exists())
 
+    def test_access_grant_timeout_is_an_error_and_cleans_the_workspace(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            owned = Path(tmp) / "owned"
+            owned.mkdir()
+            seen = {}
+
+            def never_returns(command, **kwargs):
+                seen["timeout"] = kwargs.get("timeout")
+                raise subprocess.TimeoutExpired(command, kwargs.get("timeout"))
+
+            with mock.patch.object(run_eval.tempfile, "mkdtemp", return_value=str(owned)), \
+                    mock.patch.object(run_eval.sys, "platform", "win32"), \
+                    mock.patch.dict(run_eval.os.environ, {"SystemRoot": str(tmp)}), \
+                    mock.patch.object(run_eval.os, "getlogin", return_value="tester"), \
+                    mock.patch.object(run_eval.subprocess, "run", side_effect=never_returns):
+                with self.assertRaises(OSError) as caught:
+                    run_eval.prepare_workdir("codex")
+            self.assertNotIsInstance(caught.exception, subprocess.TimeoutExpired)
+            self.assertIn("Timed out", str(caught.exception))
+            self.assertIsNotNone(seen["timeout"])
+            self.assertFalse(owned.exists())
+
     def test_linked_artifact_is_failure_not_absence(self):
         with tempfile.TemporaryDirectory() as tmp:
             workdir, out = Path(tmp) / "work", Path(tmp) / "out"

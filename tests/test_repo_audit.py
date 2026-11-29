@@ -182,6 +182,26 @@ class WorkspaceSkips(TreeCase):
         self.assertIn("git ls-files", errors[-1])
 
 
+class CodeSyntax(TreeCase):
+    def test_script_check_that_does_not_finish_is_reported_not_raised(self):
+        self.write("a.js", "const x = 1;\n")
+        self.write("b.py", "x = 1\n")
+        seen = {}
+
+        def never_returns(command, **kwargs):
+            seen["timeout"] = kwargs.get("timeout")
+            raise subprocess.TimeoutExpired(command, kwargs.get("timeout"))
+
+        errors = []
+        with unittest.mock.patch.object(validate_repo.shutil, "which", return_value="node"), \
+                unittest.mock.patch.object(validate_repo.subprocess, "run", side_effect=never_returns):
+            validate_repo.check_code(self.root, errors, set())
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("a.js", errors[0])
+        self.assertIn("TimeoutExpired", errors[0])
+        self.assertIsNotNone(seen["timeout"])
+
+
 class SkillContent(TreeCase):
     def setUp(self):
         super().setUp()

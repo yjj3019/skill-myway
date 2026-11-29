@@ -107,7 +107,7 @@ python3 scripts/install_skills.py --dest <경로>         # 원하는 위치
 
 `python3 scripts/run_eval.py --help`는 평가 모드를 안내합니다. 실제 모델 평가는 호출 또는 시간 예산이 필요합니다. Codex `workspace-write` 설정은 OS/VM 격리나 네트워크 차단 증거가 아닙니다. 평가 summary에 스킬 로드 이벤트가 없으면 스킬 선택은 미확인으로 남습니다.
 
-여러 형식의 제작·평가와 제한된 반복에 대한 적용 범위는 [통합 제작·평가 가이드](docs/GROWTH-WORKFLOW-2026-11-11.md)에 있습니다. 안내에 언급된 외부 실행기나 자동 복구가 이 저장소에 구현됐다는 뜻은 아닙니다.
+여러 형식의 제작·평가와 제한된 반복에 대한 적용 범위는 [통합 제작·평가 가이드](docs/archive/GROWTH-WORKFLOW-2026-11-11.md)에 있습니다. 안내에 언급된 외부 실행기나 자동 복구가 이 저장소에 구현됐다는 뜻은 아닙니다.
 
 테스트 의존성은 `python -m pip install -r requirements-test.txt`로 설치합니다. Grok 평가의 `--trust`는 실행기가 직접 만든 임시 폴더에만 적용되며 샌드박스가 아닙니다. Claude·Codex 추적과 시간 초과 시 부분 산출물에는 민감한 내용이 남을 수 있으므로 결과 폴더를 보호합니다.
 
@@ -133,7 +133,7 @@ python3 scripts/package_skill.py --skill all            # 업로드용 ZIP 생�
 
 검증기는 매니페스트, 버전 일치, 스킬 지침과 참조 파일, 스크립트 문법, 민감 패턴을 확인합니다. 저장소에 둘 수 없는 검사 용어는 `--terms 파일` 또는 `MYWAY_BANNED_TERMS_FILE` 환경변수로 전달하고 커밋하지 않습니다.
 
-현재 저장소를 기준으로 한 개선 분석은 [개선 검토](docs/IMPROVEMENT-REVIEW-2026-11-08.md)에 있습니다. 품질 기준은 [품질 기준](docs/QUALITY-BAR.md)에, 스킬 추가·수정 절차는 [스킬 작성 안내](docs/SKILL-AUTHORING.md)에 있습니다. 리뷰 심각도와 증거 기준은 [리뷰 계약](docs/REVIEW-CONTRACT.md)에, 스킬 변경의 품질 비교는 [스킬 평가](docs/EVALUATION.md)에 있습니다. 블라인드 비교 패킷은 `python3 scripts/blind_review.py --help`로, 가상·실제 평가는 `python3 scripts/simulate_eval.py`와 `python3 scripts/run_eval.py --help`로 실행합니다. 검증된 현재 범위와 남은 미검증 항목은 [검증 현황](docs/VERIFICATION.md)을 확인하세요. 과거 실행 결과는 [평가 결과](docs/EVALUATION-RESULTS-2026-11-01.md)에 있습니다.
+현재 저장소를 기준으로 한 개선 분석은 [개선 검토](docs/archive/IMPROVEMENT-REVIEW-2026-11-08.md)에 있습니다. 품질 기준은 [품질 기준](docs/QUALITY-BAR.md)에, 스킬 추가·수정 절차는 [스킬 작성 안내](docs/SKILL-AUTHORING.md)에 있습니다. 리뷰 심각도와 증거 기준은 [리뷰 계약](docs/REVIEW-CONTRACT.md)에, 스킬 변경의 품질 비교는 [스킬 평가](docs/EVALUATION.md)에 있습니다. 블라인드 비교 패킷은 `python3 scripts/blind_review.py --help`로, 가상·실제 평가는 `python3 scripts/simulate_eval.py`와 `python3 scripts/run_eval.py --help`로 실행합니다. 검증된 현재 범위와 남은 미검증 항목은 [검증 현황](docs/VERIFICATION.md)을 확인하세요. 과거 실행 결과는 [평가 결과](docs/archive/EVALUATION-RESULTS-2026-11-01.md)에 있습니다.
 
 스킬을 수정할 때는 `VERSION`과 각 플랫폼 매니페스트의 버전을 함께 올립니다. 확인된 항목과 미검증 항목은 [검증 현황](docs/VERIFICATION.md)에 기록합니다.
 

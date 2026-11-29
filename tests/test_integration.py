@@ -612,6 +612,20 @@ class Manifests(unittest.TestCase):
                 got = data["version"]
             self.assertEqual(got, VERSION, label)
 
+    def test_changelog_top_entry_is_the_current_version(self):
+        text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        entries = re.findall(r"(?m)^## (\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)$", text)
+        self.assertTrue(entries, "CHANGELOG.md에 버전 제목이 없다")
+        self.assertEqual(entries[0][0], VERSION)
+        versions = [tuple(int(part) for part in version.split(".")) for version, _ in entries]
+        self.assertEqual(versions, sorted(versions, reverse=True))
+        self.assertEqual(len(versions), len(set(versions)))
+
+    def test_dated_records_live_in_the_archive(self):
+        dated = re.compile(r"-2026-\d\d-\d\d\.md$")
+        self.assertEqual([path.name for path in (ROOT / "docs").glob("*.md") if dated.search(path.name)], [])
+        self.assertGreaterEqual(len(list((ROOT / "docs/archive").glob("*.md"))), 17)
+
     def test_codex_submission_limits(self):
         codex = json.loads((ROOT / "plugins/myway/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
         interface = codex["interface"]
@@ -724,8 +738,10 @@ class SkillAssets(unittest.TestCase):
             self.assertIn(rel, text)
 
     def test_docs_have_no_local_absolute_paths(self):
-        docs = [ROOT / "README.md", ROOT / "README.en.md", *sorted((ROOT / "docs").glob("*.md"))]
-        self.assertGreater(len(docs), 10)
+        docs = [ROOT / "README.md", ROOT / "README.en.md", ROOT / "CHANGELOG.md", ROOT / "SECURITY.md",
+                *sorted((ROOT / "docs").rglob("*.md"))]
+        self.assertGreater(len(docs), 30)
+        self.assertTrue(any(path.parent.name == "archive" for path in docs))
         # 이전 패턴은 역슬래시 두 개를 요구해서 `C:\dir` 같은 보통의 경로를 잡지 못했다.
         pattern = re.compile(r"\b[A-Za-z]:\\[A-Za-z]")
         self.assertIsNotNone(pattern.search("예: D:" + "\\work\\notes"))

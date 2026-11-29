@@ -1,0 +1,13 @@
+# 액션은 커밋 SHA로 고정돼 있어 자동으로 갱신되지 않는다. 갱신 제안을 PR로 받는다.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3

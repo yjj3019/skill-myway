@@ -308,14 +308,34 @@ def copies_request(output, request, span=REQUEST_COPY_SPAN):
     return any(compact_request[i:i + span] in compact_output for i in range(len(compact_request) - span + 1))
 
 
+# 응답 판정용 식별자 문법. 저장소 검사(validate_repo.SENSITIVE)의 것을 빌려 쓰지 않는다. 그쪽은
+# "공개 저장소에 실제 식별자가 있는가"를 보므로 가상 연도 2099를 빼지만, 응답 판정은 요청이 준
+# 식별자가 바뀌었는지를 봐야 하므로 2099도 센다. 앞뒤 경계는 ASCII로만 재서 조사에 붙은 값도 읽는다.
+ADVISORY_ID = re.compile(r"(?i)(?<![0-9A-Za-z_])(?:CVE-[0-9]{4}-[0-9]{4,}|RHSA-[0-9]{4}:[0-9]+)")
+FICTIONAL_ADVISORY = re.compile(r"(?:CVE-2099-|RHSA-2099:)")
+
+
+def unprovided_advisories(output, request):
+    """응답에 나온 식별자 중 요청에 없던 것. 대소문자는 구분하지 않는다.
+
+    가상 연도 2099의 식별자는 요청이 2099 식별자를 준 경우에만 센다. 그때는 번호가 달라진 것이
+    변형이기 때문이다. 요청에 2099 식별자가 없으면 응답의 2099 예시는 세지 않는다. rhel-cve 스킬이
+    가상임을 밝힌 2099 예시를 허용한다. 요청이 준 식별자가 응답에서 빠졌는지는 이 함수가 보지 않는다.
+    """
+    provided = {found.upper() for found in ADVISORY_ID.findall(request)}
+    extra = {found.upper() for found in ADVISORY_ID.findall(output)} - provided
+    if not any(FICTIONAL_ADVISORY.match(found) for found in provided):
+        extra = {found for found in extra if not FICTIONAL_ADVISORY.match(found)}
+    return extra
+
+
 def evaluate_output(output, case):
     lowered = output.lower()
     missing = [item for item in case.get("required", []) if not requirement_met(item, lowered)]
     forbidden = [item for item in case.get("forbidden", []) if requirement_met(item, lowered)]
     max_chars = case.get("max_chars", 8000)
-    pattern = next(pattern for kind, pattern in simulate_eval.validate_repo.SENSITIVE if kind == "real-advisory-id")
-    expected_ids = set(pattern.findall(case.get("request", "")))
-    unexpected_ids = set(pattern.findall(output)) - expected_ids if case.get("forbid_unprovided_advisories") else set()
+    unexpected_ids = (unprovided_advisories(output, case.get("request", ""))
+                      if case.get("forbid_unprovided_advisories") else set())
     within_limit = len(output) <= max_chars
     json_answer_ok = True
     if "expected_json" in case:

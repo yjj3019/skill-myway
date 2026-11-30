@@ -47,19 +47,19 @@ COMMAND_LIMIT = 4000
 # 명령 요약에 남으면 안 되는 토큰 모양. 저장소의 scripts/validate_repo.py와 같은 목록이며
 # 이 스크립트는 단독 실행돼야 하므로 복사해 둔다(두 목록의 일치는 저장소 시험이 확인한다).
 SECRET_TOKENS = [
-    ("aws-access-key", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    ("aws-access-key", r"(?<![0-9A-Za-z_])(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Za-z_])"),
     ("private-key", r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----"),
-    ("github-token", r"\bgh[pousr]_[A-Za-z0-9]{30,}"),
-    ("github-fine-grained-token", r"\bgithub_pat_[A-Za-z0-9_]{40,}"),
-    ("gitlab-token", r"\bglpat-[A-Za-z0-9_-]{20,}"),
-    ("chat-token", r"\bxox[baprs]-[A-Za-z0-9-]{10,}"),
+    ("github-token", r"(?<![0-9A-Za-z_])gh[pousr]_[A-Za-z0-9]{30,}"),
+    ("github-fine-grained-token", r"(?<![0-9A-Za-z_])github_pat_[A-Za-z0-9_]{40,}"),
+    ("gitlab-token", r"(?<![0-9A-Za-z_])glpat-[A-Za-z0-9_-]{20,}"),
+    ("chat-token", r"(?<![0-9A-Za-z_])xox[baprs]-[A-Za-z0-9-]{10,}"),
     ("chat-webhook", r"https://hooks\.slack\.com/services/[A-Za-z0-9/]{20,}"),
-    ("provider-api-key", r"\bsk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{20,}"),
-    ("api-key", r"\bsk-[A-Za-z0-9]{20,}"),
-    ("payment-live-key", r"\b(?:sk|rk)_live_[A-Za-z0-9]{16,}"),
-    ("model-hub-token", r"\bhf_[A-Za-z0-9]{30,}"),
-    ("cloud-api-key", r"\bAIza[0-9A-Za-z_-]{30,}"),
-    ("package-token", r"\bnpm_[A-Za-z0-9]{20,}"),
+    ("provider-api-key", r"(?<![0-9A-Za-z_])sk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{20,}"),
+    ("api-key", r"(?<![0-9A-Za-z_])sk-[A-Za-z0-9]{20,}"),
+    ("payment-live-key", r"(?<![0-9A-Za-z_])(?:sk|rk)_live_[A-Za-z0-9]{16,}"),
+    ("model-hub-token", r"(?<![0-9A-Za-z_])hf_[A-Za-z0-9]{30,}"),
+    ("cloud-api-key", r"(?<![0-9A-Za-z_])AIza[0-9A-Za-z_-]{30,}"),
+    ("package-token", r"(?<![0-9A-Za-z_])npm_[A-Za-z0-9]{20,}"),
 ]
 _SECRET_RX = [(kind, re.compile(rx)) for kind, rx in SECRET_TOKENS]
 # 명령줄에서만 의미가 있는 자격 증명 자리. 토큰 모양과 달리 값 자체에는 정해진 모양이 없으므로
@@ -71,13 +71,13 @@ _NAME = r"(?:password|passwd|secret|api[_-]?key|access[_-]?key|token)"
 _NOT_SECRET = (r"(?![A-Za-z0-9_.-]*(?:tokens|" + _NAME
                + r"s?[_-](?:file|path|dir|name|type|url|env|limit|budget|count|length|size))(?![A-Za-z0-9_-]))")
 COMMAND_SECRETS = [
-    ("authorization-value", r"(?i)(\b(?:Bearer|Basic)\s+)(?!<redacted:)[A-Za-z0-9._~+/=-]{8,}"),
-    ("url-credential", r"(?i)(\b[a-z][a-z0-9+.-]*://[^\s/:@'\"]+:)(?!<redacted:)[^\s/@'\"]+(?=@)"),
+    ("authorization-value", r"(?i)((?<![0-9A-Za-z_])(?:Bearer|Basic)\s+)(?!<redacted:)[A-Za-z0-9._~+/=-]{8,}"),
+    ("url-credential", r"(?i)((?<![0-9A-Za-z_])[a-z][a-z0-9+.-]*://[^\s/:@'\"]+:)(?!<redacted:)[^\s/@'\"]+(?=@)"),
     ("named-credential", r"(?i)((?<![A-Za-z0-9])" + _NOT_SECRET + r"[A-Za-z0-9_.-]*" + _NAME
      + r"[A-Za-z0-9_-]*\s*[=:]\s*)" + _VALUE),
     ("option-credential", r"(?i)((?<![A-Za-z0-9-])--?" + _NOT_SECRET + r"[A-Za-z0-9-]*" + _NAME
      + r"[A-Za-z0-9-]*\s+)" + _VALUE),
-    ("client-password", r"(?i)(\b(?:mysql|mariadb|mysqldump|mysqladmin)\b[^|;&\n]*?\s-p)(?!<redacted:)[^\s'\"-][^\s'\"]*"),
+    ("client-password", r"(?i)((?<![0-9A-Za-z_])(?:mysql|mariadb|mysqldump|mysqladmin)(?![0-9A-Za-z_])[^|;&\n]*?\s-p)(?!<redacted:)[^\s'\"-][^\s'\"]*"),
 ]
 _COMMAND_RX = [(kind, re.compile(rx)) for kind, rx in COMMAND_SECRETS]
 

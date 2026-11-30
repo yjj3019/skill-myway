@@ -35,34 +35,43 @@ FRONTMATTER_KEYS = {"name", "description", "license", "compatibility", "metadata
 
 # 문서용 예약 주소와 로컬 주소는 허용한다.
 SAFE_IP = re.compile(r"^(127\.|0\.0\.0\.0|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)")
+# ASCII 식별자의 경계는 \b로 재지 않는다. Python의 \b·\w·\d는 한글과 전각 숫자도 낱말·숫자로 보므로
+# `토큰은ghp_...`처럼 조사에 붙은 값을 놓친다. 앞뒤에 ASCII 영숫자·밑줄이 없는지만 본다.
+# 이메일은 국제화 주소를 놓치지 않으려고 \w를 그대로 두고, 예약 주소 판정에서만 뒤에 붙은 한글을 뗀다.
 SENSITIVE = [
-    ("notion-id", re.compile(r"\b[0-9a-f]{32}\b")),
+    ("notion-id", re.compile(r"(?<![0-9A-Za-z_])[0-9a-f]{32}(?![0-9A-Za-z_])")),
     ("email", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
-    ("ipv4", re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")),
+    ("ipv4", re.compile(r"(?<![0-9A-Za-z_])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9A-Za-z_])")),
     ("home-path", re.compile(r"(?:/home/[a-z][\w.-]*/|C:\\Users\\)")),
-    ("real-advisory-id", re.compile(r"\b(?:CVE-(?!2099-)\d{4}-\d{4,}|RHSA-(?!2099:)\d{4}:\d+)")),
-    ("token", re.compile(r"\b(?:ghp_|github_pat_|AKIA)[A-Za-z0-9_]{12,}|\bsk-[A-Za-z0-9]{20,}")),
+    ("real-advisory-id", re.compile(
+        r"(?<![0-9A-Za-z_])(?:CVE-(?!2099-)[0-9]{4}-[0-9]{4,}|RHSA-(?!2099:)[0-9]{4}:[0-9]+)")),
+    ("token", re.compile(r"(?<![0-9A-Za-z_])(?:ghp_|github_pat_|AKIA)[A-Za-z0-9_]{12,}"
+                         r"|(?<![0-9A-Za-z_])sk-[A-Za-z0-9]{20,}")),
 ]
+TRAILING_HANGUL = re.compile("[\u3131-\u318e\uac00-\ud7a3]+$")
 # 널리 알려진 토큰 모양. evidence-first의 장부 빌더가 같은 목록을 따로 갖고 있으며
 # tests/test_repo_audit.py가 두 목록이 같은지 확인한다(스킬 스크립트는 단독 실행돼야 한다).
 SECRET_TOKENS = [
-    ("aws-access-key", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    ("aws-access-key", r"(?<![0-9A-Za-z_])(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Za-z_])"),
     ("private-key", r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----"),
-    ("github-token", r"\bgh[pousr]_[A-Za-z0-9]{30,}"),
-    ("github-fine-grained-token", r"\bgithub_pat_[A-Za-z0-9_]{40,}"),
-    ("gitlab-token", r"\bglpat-[A-Za-z0-9_-]{20,}"),
-    ("chat-token", r"\bxox[baprs]-[A-Za-z0-9-]{10,}"),
+    ("github-token", r"(?<![0-9A-Za-z_])gh[pousr]_[A-Za-z0-9]{30,}"),
+    ("github-fine-grained-token", r"(?<![0-9A-Za-z_])github_pat_[A-Za-z0-9_]{40,}"),
+    ("gitlab-token", r"(?<![0-9A-Za-z_])glpat-[A-Za-z0-9_-]{20,}"),
+    ("chat-token", r"(?<![0-9A-Za-z_])xox[baprs]-[A-Za-z0-9-]{10,}"),
     ("chat-webhook", r"https://hooks\.slack\.com/services/[A-Za-z0-9/]{20,}"),
-    ("provider-api-key", r"\bsk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{20,}"),
-    ("api-key", r"\bsk-[A-Za-z0-9]{20,}"),
-    ("payment-live-key", r"\b(?:sk|rk)_live_[A-Za-z0-9]{16,}"),
-    ("model-hub-token", r"\bhf_[A-Za-z0-9]{30,}"),
-    ("cloud-api-key", r"\bAIza[0-9A-Za-z_-]{30,}"),
-    ("package-token", r"\bnpm_[A-Za-z0-9]{20,}"),
+    ("provider-api-key", r"(?<![0-9A-Za-z_])sk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{20,}"),
+    ("api-key", r"(?<![0-9A-Za-z_])sk-[A-Za-z0-9]{20,}"),
+    ("payment-live-key", r"(?<![0-9A-Za-z_])(?:sk|rk)_live_[A-Za-z0-9]{16,}"),
+    ("model-hub-token", r"(?<![0-9A-Za-z_])hf_[A-Za-z0-9]{30,}"),
+    ("cloud-api-key", r"(?<![0-9A-Za-z_])AIza[0-9A-Za-z_-]{30,}"),
+    ("package-token", r"(?<![0-9A-Za-z_])npm_[A-Za-z0-9]{20,}"),
 ]
 SECRET_TOKEN_RX = [(kind, re.compile(rx)) for kind, rx in SECRET_TOKENS]
+# 이름 앞의 접두사(`db_`, `client_`, `app.`)와 `secret_key`를 받는다. 표지 바로 뒤에 대입이 와야 하므로
+# `password_hint`, `token_file`, `max_tokens`, `tokenizer`처럼 비밀값이 아닌 이름은 걸리지 않는다.
 HARDCODED_CREDENTIAL = re.compile(
-    r"(?i)\b(?:api[_-]?key|secret|password|token)\s*[:=]\s*(?:'[^'\s]{8,}'|\"[^\"\s]{8,}\")")
+    r"(?i)(?<![A-Za-z0-9])(?:[A-Za-z0-9]+[_.-])*(?:api[_-]?key|secret(?:[_-]key)?|password|token)"
+    r"\s*[:=]\s*(?:'[^'\s]{8,}'|\"[^\"\s]{8,}\")")
 # 따옴표 없는 대입(.env, YAML, 셸 export). 오탐을 줄이려고 한 줄이 "이름 = 값"으로 끝나고
 # 값이 12자 이상이며 글자와 숫자가 섞인 경우만 본다. 짧은 값과 글자만·숫자만인 값은 잡지 못한다.
 UNQUOTED_CREDENTIAL = re.compile(
@@ -75,9 +84,11 @@ UNQUOTED_CREDENTIAL = re.compile(
 HIDDEN_CHARS = re.compile("[\u200B\u200C\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]")
 SKILL_REJECT = [
     ("내려받은 스크립트를 셸로 바로 실행", re.compile(
-        r"(?i)\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:ba|z|k)?sh\b"
-        r"|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^|\n]*\|\s*(?:iex|invoke-expression)\b"
-        r"|\b(?:ba|z)?sh\s+<\(\s*(?:curl|wget)\b")),
+        r"(?i)(?<![0-9A-Za-z_])(?:curl|wget)(?![0-9A-Za-z_])[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?"
+        r"(?:ba|z|k)?sh(?![0-9A-Za-z_])"
+        r"|(?<![0-9A-Za-z_])(?:iwr|irm|invoke-webrequest|invoke-restmethod)(?![0-9A-Za-z_])[^|\n]*\|\s*"
+        r"(?:iex|invoke-expression)(?![0-9A-Za-z_])"
+        r"|(?<![0-9A-Za-z_])(?:ba|z)?sh\s+<\(\s*(?:curl|wget)(?![0-9A-Za-z_])")),
     ("이전 지시를 무시하라는 문구", re.compile(
         r"(?i)ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions"
         r"|(?:이전|앞선|위의)\s*지시(?:를|는|사항을)?\s*(?:모두\s*)?무시")),
@@ -282,6 +293,10 @@ def iter_text_chunks(path):
 
     파일 크기에 상한을 두지 않는다. 상한 뒤의 내용이 검사에서 빠지면 안 되기 때문이다.
     읽지 못하는 바이트는 건너뛴다.
+
+    조각의 끝과 겹침의 시작은 줄 경계에 맞춘다. 임의의 자리에서 자르면 긴 해시의 뒷부분이
+    짧은 식별자로 보이거나 줄 가운데가 줄 시작으로 보인다. CHUNK_OVERLAP자 안에 줄 끝이 없으면
+    공백에서, 공백도 없으면 그 자리에서 자른다(메모리는 조각 하나와 겹침만큼만 쓴다).
     """
     encoding = text_encoding(path)
     if encoding is None:
@@ -293,8 +308,16 @@ def iter_text_chunks(path):
                 block = handle.read(CHUNK_CHARS)
                 if not block:
                     break
+                if block[-1] not in "\r\n":
+                    block += handle.readline(CHUNK_OVERLAP)
                 yield tail + block
                 tail = block[-CHUNK_OVERLAP:]
+                # 겹침의 앞쪽 절반 안에서만 자른다. 더 뒤에서 자르면 겹침이 짧아져 걸친 값을 놓친다.
+                head = tail[:len(tail) // 2]
+                cut = max(head.find("\n"), head.find("\r"))
+                if cut < 0:
+                    cut = next((i for i, ch in enumerate(head) if ch.isspace()), -1)
+                tail = tail[cut + 1:]
     except (OSError, UnicodeError):
         return
 
@@ -547,7 +570,7 @@ def check_sensitive(root, extra_terms, errors, root_skips=None):
                     val = m.group(0)
                     if kind == "ipv4" and (SAFE_IP.match(val) or any(int(x) > 255 for x in val.split("."))):
                         continue
-                    if kind == "email" and SAFE_EMAIL.search(val):
+                    if kind == "email" and SAFE_EMAIL.search(TRAILING_HANGUL.sub("", val)):
                         continue
                     report(f"{rel}: 민감 패턴({kind}) 의심")
                     break

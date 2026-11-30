@@ -81,6 +81,9 @@ UNQUOTED_CREDENTIAL = re.compile(
 
 # 배포되는 스킬과 지침 파일에서 거부하는 모양. 발견은 검토 신호이며 판정이 아니다.
 # 문구 검사는 영어와 한국어의 흔한 표현만 본다. 다른 표현이나 다른 언어는 잡지 못한다.
+# 이 검사는 문장이 지시인지 설명인지 가리지 않는다. 부정어를 해석해 면제하면 실제 명령 옆에 "하지 마라"만
+# 붙여 우회할 수 있어서다. 설명이 목적인 글은 문구를 그대로 적지 않고 말로 풀어 쓰면 통과한다.
+REJECT_HINT = " — 위험을 설명하려는 글이면 문구를 그대로 적지 말고 말로 풀어 쓴다"
 HIDDEN_CHARS = re.compile("[\u200B\u200C\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]")
 SKILL_REJECT = [
     ("내려받은 스크립트를 셸로 바로 실행", re.compile(
@@ -654,7 +657,7 @@ def check_skill_content(root, plugin_dirs, errors):
                 found.append(f"{path.relative_to(root)}: 숨은 문자 또는 방향 제어 문자")
             for why, rx in SKILL_REJECT:
                 if rx.search(text):
-                    found.append(f"{path.relative_to(root)}: {why}")
+                    found.append(f"{path.relative_to(root)}: {why}{REJECT_HINT}")
         errors.extend(dict.fromkeys(found))
 
 

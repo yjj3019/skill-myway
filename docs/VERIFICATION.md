@@ -755,3 +755,15 @@ Windows에서 저장소 검사와 세 스킬의 형식 검사가 통과했다. �
 - 로컬 결과(Windows, Python 3.13, 이 변경을 반영한 트리): `validate_repo.py` PASS, `simulate_eval.py` PASS(120건, 스킬 12개). `run_tests.py`는 두 번 돌렸다. 1차 567건 중 실패 5, 2차 실패 0·skip 0·종료 코드 0(783초, 하한 565). 1차의 실패 5건은 모두 `test_process_control.py`의 10초 제한 시험이고 그동안 다른 저장소의 시험이 이 PC에서 돌고 있었다. 2차를 시작할 때도 다른 Python 작업이 남아 있었다(1시간을 기다려도 비지 않았다). 이 줄을 적은 뒤에는 `validate_repo.py`와 문서 관련 시험만 다시 돌렸다.
 - **NOT VERIFIED**: `check_skill_content` 이외 경로에서의 설치 파이프 문구(지침 파일 `CLAUDE.md`·`AGENTS.md`는 같은 함수가 읽지만 따로 시험하지 않았다), UTF-16 파일의 조각 경계, 장부의 Codex·Grok 이벤트 어댑터를 거친 결과(마스킹 함수만 직접 호출했다), 실제 1MB 초과 파일(조각 크기를 줄여 시험했다), Linux·macOS에서의 결과(push 뒤 CI로 확인된다).
 - **NOT VERIFIED**: 이 수정이 모든 인접 문자를 덮는다는 것. 시험한 것은 한글 음절·자모, 전각 숫자, 아랍 숫자다. 일본어·한자 등 다른 문자는 같은 규칙(ASCII 영숫자·밑줄이 아니면 경계)이 적용되지만 입력으로 넣어 보지 않았다.
+
+## 개선 계획 0C 후속 (2026-11-30, 1.36.1 작업 트리)
+
+- 대상: 1.36.0 검증에서 남긴 위험 2건. 모델 호출은 없었다.
+- 재현: 논리 CPU 8개에 busy 프로세스 12개를 걸고 `test_process_control.py`의 시험을 반복했다. 수정 전 시험 5건은 40회 중 38회가 `TimeoutExpired`(10초 제한)로 실패했다. 원인은 시험의 시간 가정이다.
+- 수정 후 같은 부하 반복: 8개 시험 × 4회 = 32회 전부 통과. 그 앞의 두 반복은 16회 전부 통과, 24회 중 22회 통과였다. 실패 2회는 내가 시험을 고치다 만든 오류(제한이 고정물 수명보다 길어짐)였고 고친 뒤 재현되지 않았다.
+- 변이 확인(`windows_job.py`의 임시 사본, 저장소는 고치지 않음): `KILL_ON_JOB_CLOSE`를 끄면 `test_normal_exit_stops_background_descendant`, `test_windows_evaluator_death_stops_job_members`, `test_timeout_stops_child_and_grandchild`가 실패한다. 정상 종료 뒤 작업 개체를 닫는 줄을 빼면 `test_normal_exit_closes_inherited_output_pipes`가 실패한다. 수정 전 시험으로는 `test_timeout_stops_child_and_grandchild`가 첫 변이를 놓쳤다(사각지대).
+- 설치 파이프 검사: 부정어 해석 면제를 넣지 않았다. 풀어 쓴 문장은 통과하고 부정어를 붙인 실제 명령은 걸리는 것을 시험 2건으로 고정했다.
+- 로컬 결과(Windows, Python 3.13, 이 변경을 반영한 트리): `validate_repo.py` PASS, `simulate_eval.py` PASS(120건, 스킬 12개), `run_tests.py` 569건 실행, 실패 0, skip 0, 종료 코드 0(822초, 하한 567). 실행 내내 다른 저장소의 시험이 이 PC에서 돌고 있었다(시작 때와 끝날 때 Python 프로세스 3개). 이 줄을 적은 뒤에는 `validate_repo.py`만 다시 돌렸다.
+- **NOT VERIFIED**: 1.36.0 검증의 첫 전체 실행에서 `test_normal_exit_stops_background_descendant`가 "후손이 정상 종료 뒤에도 살아남음"으로 한 번 실패한 원인. 부하 반복에서 재현되지 않았다. 시험을 바꾼 뒤에는 그 실패 모양이 나올 수 없고, 제품 결함이었다면 변이 시험이 같은 시험으로 잡는다.
+- **NOT VERIFIED**: Linux·macOS에서의 결과(이 시험 파일의 Windows 전용 시험은 해당 OS에서 건너뛴다). 변이 확인은 Windows 구현(`windows_job.py`)에만 했고 POSIX 경로(`_kill_group`)는 하지 않았다.
+- **NOT VERIFIED**: 부하 12개보다 무거운 조건. 제한은 시작 시간을 한 번 재서 정하므로, 측정 뒤에 부하가 그보다 크게 늘면 다시 실패할 수 있다.

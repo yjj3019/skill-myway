@@ -33,10 +33,32 @@ class ProcessControl(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.startup = measure_startup()
-        # 정상 경로가 제한까지 가지 않는 시험의 멈춤 방지 시간.
-        cls.guard = max(60, int(20 * cls.startup))
-        # 시간 초과가 나야 끝나는 시험의 제한. 프로세스 4단을 띄울 시간은 주되 이 시간만큼은 기다린다.
-        cls.expected_timeout = max(20, int(8 * cls.startup))
+
+    def _limits(self):
+        """시험이 처음 제한을 쓸 때 시작 시간을 다시 잰다. 클래스 시작 때 잰 값 뒤에 부하가 늘어도 따라간다."""
+        if "_cached_limits" not in self.__dict__:
+            startup = max(self.startup, measure_startup())
+            # 정상 경로가 제한까지 가지 않는 시험의 멈춤 방지 시간과,
+            # 시간 초과가 나야 끝나는 시험의 제한(프로세스 4단을 띄울 시간은 주되 이 시간만큼은 기다린다).
+            self._cached_limits = (max(60, int(20 * startup)), max(20, int(12 * startup)), startup)
+        return self._cached_limits
+
+    @property
+    def guard(self):
+        return self._limits()[0]
+
+    @property
+    def expected_timeout(self):
+        return self._limits()[1]
+
+    def run_guarded(self, command, **kwargs):
+        """정상 경로의 호출. 제한에 걸리면 부하 탓인지 격리 결함인지 가를 수 있게 값을 밝혀 실패시킨다."""
+        limit, _, startup = self._limits()
+        try:
+            return process_control.run(command, timeout=limit, **kwargs)
+        except subprocess.TimeoutExpired as error:
+            self.fail(f"{limit}초 안에 끝나지 않았다(이 PC의 Python 시작 {startup:.1f}초). "
+                      "PC에 다른 작업이 도는지 먼저 확인하고, 아니면 호출이 후손을 기다리는 결함을 의심한다")
 
     def test_drain_after_kill_bounds_escaped_pipe_wait(self):
         process = mock.MagicMock()
@@ -98,17 +120,17 @@ class ProcessControl(unittest.TestCase):
         child.wait.assert_called_once()
 
     def test_normal_output_and_return_code(self):
-        result = process_control.run([sys.executable, "-c", "print('ok')"], cwd=None,
-                                     stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                                     encoding="utf-8", errors="replace", timeout=self.guard)
+        result = self.run_guarded([sys.executable, "-c", "print('ok')"], cwd=None,
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace")
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout.strip(), "ok")
 
     def test_requested_python_environment_and_large_output_are_preserved(self):
-        result = process_control.run([sys.executable, "-c",
-                                      "import sys; print(sys.prefix); print('x'*131072); sys.exit(7)"],
-                                     cwd=None, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                                     encoding="utf-8", errors="replace", timeout=self.guard)
+        result = self.run_guarded([sys.executable, "-c",
+                                   "import sys; print(sys.prefix); print('x'*131072); sys.exit(7)"],
+                                  cwd=None, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace")
         self.assertEqual(result.returncode, 7)
         lines = result.stdout.splitlines()
         self.assertEqual(lines[0], sys.prefix)
@@ -129,9 +151,9 @@ class ProcessControl(unittest.TestCase):
                       "deadline=time.monotonic()+%d; "
                       "exec('while not Path(sys.argv[2]).exists() and time.monotonic()<deadline:\\n time.sleep(0.05)')"
                       ) % (self.guard // 2)
-            result = process_control.run([FIXTURE_PYTHON, "-I", "-S", "-B", "-c", parent, child, str(ready), str(late)],
-                                         cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                                         encoding="utf-8", errors="replace", timeout=self.guard)
+            result = self.run_guarded([FIXTURE_PYTHON, "-I", "-S", "-B", "-c", parent, child, str(ready), str(late)],
+                                      cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                      encoding="utf-8", errors="replace")
             self.assertEqual(result.returncode, 0)
             self.assertTrue(ready.exists())
             self.assertFalse(late.exists())
@@ -214,10 +236,10 @@ class ProcessControl(unittest.TestCase):
                       "deadline=time.monotonic()+%d; "
                       "exec('while not Path(sys.argv[2]).exists() and time.monotonic()<deadline:\\n time.sleep(0.05)')"
                       ) % (self.guard // 2)
-            result = process_control.run([FIXTURE_PYTHON, "-I", "-S", "-B", "-c", parent, child,
-                                          str(ready), str(release), str(late)],
-                                         cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True,
-                                         text=True, encoding="utf-8", errors="replace", timeout=self.guard)
+            result = self.run_guarded([FIXTURE_PYTHON, "-I", "-S", "-B", "-c", parent, child,
+                                       str(ready), str(release), str(late)],
+                                      cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True,
+                                      text=True, encoding="utf-8", errors="replace")
             self.assertEqual(result.returncode, 0)
             self.assertTrue(ready.exists(), "descendant must start before the root exits")
             release.write_text("release", encoding="utf-8")

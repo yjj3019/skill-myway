@@ -73,7 +73,9 @@ class ArmPrompt(unittest.TestCase):
 
 class ArmEnvironment(unittest.TestCase):
     def test_off_arm_drops_the_plugin_dir_and_skill_copies(self):
-        with mock.patch.dict("os.environ", {"MYWAY_SKILLS_DISABLE": ""}):
+        # Windows의 codex 작업 폴더 준비는 icacls로 CodexSandboxUsers 그룹에 권한을 준다. CI에는 그 그룹이 없다.
+        with mock.patch.dict("os.environ", {"MYWAY_SKILLS_DISABLE": ""}), \
+             mock.patch.object(run_eval.subprocess, "run", return_value=mock.Mock(returncode=0)):
             on = run_eval.platform_command("claude", "hi")
             off = run_eval.platform_command("claude", "hi", skills=False)
             self.assertIn("--plugin-dir", on)

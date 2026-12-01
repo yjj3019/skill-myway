@@ -380,6 +380,8 @@ def main(argv=None):
     for name, value in (("--timeout", args.timeout), ("--max-calls", args.max_calls), ("--max-seconds", args.max_seconds)):
         if value is not None and value <= 0:
             parser.error(f"{name}는 양수여야 한다")
+    if args.timeout > process_control.MAX_TIMEOUT_SECONDS:
+        parser.error(f"--timeout은 {process_control.MAX_TIMEOUT_SECONDS}초 이하여야 한다")
 
     if args.compare:
         try:

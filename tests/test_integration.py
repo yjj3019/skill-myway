@@ -734,7 +734,7 @@ class SkillAssets(unittest.TestCase):
         for rel in ("VERSION", ".claude-plugin/marketplace.json",
                     "plugins/myway/.claude-plugin/plugin.json",
                     "plugins/myway/.codex-plugin/plugin.json",
-                    "plugins/myway/plugin.json", ".grok-plugin/marketplace.json"):
+                    "plugins/myway/plugin.json", ".grok-plugin/marketplace.json", "CHANGELOG.md"):
             self.assertIn(rel, text)
 
     def test_docs_have_no_local_absolute_paths(self):

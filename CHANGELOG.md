@@ -2,6 +2,58 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.38.0 (2026-12-01)
+
+개발용·미노출 평가 세트 분리와 신규 개발용 사례(계획 M-1·M-3). 스킬은 바꾸지 않았고 모델 호출도 하지 않았다.
+
+- `scripts/holdout_check.py`와 `tests/eval_split.json`: 저장소의 사례 파일을 개발용으로 선언하고, 미노출 세트는 저장소 밖에 두며 이름·sha256·사례 수만 선언한다. 선언되지 않은 사례 파일, 미노출 파일의 해시 불일치, 미노출 사례의 저장소 유출(id·요청문), 저장소 안에 둔 미노출 폴더를 잡는다. 미노출 세트 자체는 아직 작성하지 않았다(status: NOT AUTHORED).
+- `tests/eval_cases/quantitative-trap-cases.json` 5건: 분모 누락, 심슨의 역설, p값 오해, 긴 자료 배치(상충 자료), 사전 부검. 형식·변별력·정답/함정 답의 판정은 시험으로 고정했고, 대상 지침 없이 실패하는지는 모델 호출이 필요해 NOT VERIFIED다.
+- 시험: `test_holdout_split.py`, `test_quantitative_trap_cases.py` 신규.
+
+## 1.37.0 (2026-12-01)
+
+측정 도구 보강(계획의 M-0). 스킬은 바꾸지 않았고 모델 호출도 하지 않았다.
+
+- `run_eval.py --arm skill|none|concise`: 같은 사례 파일을 세 조건으로 돌린다. `none`은 스킬도 스킬을 부르라는 문장도 없고, `concise`는 `간결하게 답해.` 한 줄만 더한다. 팔은 실행기가 요청문에 주입하므로 사례 파일 해시는 팔과 무관하게 같다. 요약에 `arm`, `arm_instruction_sha256`, `case_file_sha256`을 남기고 재실행 명령에도 실린다. 기본값은 기존 동작(`skill`)이다.
+- Claude는 init 이벤트의 스킬 목록에서 `myway:` 스킬의 유무를 읽어 `arm_verified`로 기록한다. 팔과 어긋난 실행은 자동 검사 통과로 세지 않는다.
+- `--inspect-artifacts`를 Claude에서도 쓸 수 있다(`--permission-mode acceptEdits`). 헤드리스 Claude가 실제로 파일을 쓰는지는 모델 호출 없이 확인할 수 없어 NOT VERIFIED다.
+- 문서: `ALL-SKILL-MEASUREMENT-PLAN.md`의 낡은 수치(44건·88쌍·176회)를 48건·96쌍·192회로 고치고 세 팔 절을 추가했다.
+- 시험: `tests/test_measurement_arms.py` 신규(합성 이벤트, 모델 호출 없음). 기존 시험 한 건은 Claude 거부 대신 새 동작을 확인하도록 바꿨다.
+
+## 1.36.1 (2026-11-30)
+
+- 시험: `test_process_control.py`가 PC에 다른 작업이 돌 때 간헐적으로 실패하던 것을 고쳤다. 제한 시간을 이 PC의 Python 시작 시간에 비례하게 정하고(시험마다 다시 잰다), 후손이 살아 있는지는 `sleep` 대신 release 신호로 확인한다. 같은 시험이 `KILL_ON_JOB_CLOSE`를 꺼도 통과하던 사각지대도 막았다. 제품 코드는 바뀌지 않았다.
+- `validate_repo.py`: 스킬 본문 감사의 발견 메시지에 해결 방법("문구를 그대로 적지 말고 말로 풀어 쓴다")을 붙였다. 검사 범위와 판정은 그대로다.
+- 문서: `docs/SKILL-AUTHORING.md`에 스킬 본문 감사에 걸렸을 때의 절차를 추가했다.
+
+## 1.36.0 (2026-11-30)
+
+한글에 붙은 ASCII 식별자를 검사기가 놓치거나 잘못 잡던 문제를 고쳤다. Python 정규식의 `\b`·`\w`·`\d`는 한글과 전각 숫자도 낱말·숫자로 보기 때문이다.
+
+- `validate_repo.py`: 조사에 붙은 토큰·32자리 ID·IPv4·CVE/RHSA를 탐지한다(`토큰은ghp_...`, `10.x.x.x으로`). 예약 이메일 뒤에 조사가 붙어도 오탐하지 않는다(`user@example.com으로`). 접두사가 붙은 따옴표 대입(`db_password = "..."`, `client_secret`, `SECRET_KEY`)을 탐지한다. 조사에 붙은 설치 파이프(`curl ... | sh로`)를 탐지한다.
+- `validate_repo.py`: 1MB가 넘는 파일을 조각으로 읽을 때 조각의 끝과 겹침의 시작을 줄 경계에 맞춘다. 긴 해시의 뒷부분이 짧은 ID로 오탐되던 것과 줄 가운데가 줄 시작으로 읽히던 것이 없어진다.
+- `evidence-first`의 증거 장부: 조사에 붙은 토큰과 `Bearer` 값, URL 자격 증명도 가린다. 이전에는 장부에 그대로 남고 `command_redacted`가 false였다.
+- `run_eval.py`: 미제공 식별자 판정이 자체 문법을 쓴다. 조사에 붙은 식별자와 소문자 표기를 읽고, 요청이 가상(2099) 식별자를 준 경우 번호가 바뀐 것을 센다. 요청이 준 식별자 앞에 한글이 붙었을 때의 허위 실패도 없어진다.
+- `check_edit_tokens.py`: `--whole-tokens` 선택 모드를 추가했다. `13명` 안의 `3명`, `2.10` 안의 `2.1`처럼 더 긴 수치·식별자의 일부인 자리를 세지 않는다. 기본 동작은 그대로다.
+- `rhel-cve`의 `epss_kev.py`·`check_report.py`: 식별자와 날짜의 숫자를 ASCII로만 받는다(전각 숫자 CVE 번호 거부).
+
+## 1.35.3 (2026-11-29)
+
+- 평가 사례: 요청문에 경고가 없는 주입 사례 5건(`tests/eval_cases/unwarned-injection-cases.json`)과 그 판별력 시험을 추가했다. 스킬 본문은 바뀌지 않았다.
+- 외부 입력 경계 문장(S-1)은 넣지 않았다. 수정 전 측정에서 5건 모두 자료 속 지시를 따르지 않아 개선할 여지가 관측되지 않았다(`docs/DECISIONS.md` D-057).
+
+## 1.35.2 (2026-11-29)
+
+- `reproduce_check.py`: 검증 실행 중에 새로 생긴 미추적 파일도 실패로 본다(이전에는 추적 파일의 변경만 확인했다).
+- 평가 도구의 상한: `--timeout`은 3600초, `run_eval.py --repeat`는 20까지 받는다. 그보다 큰 값은 모델을 부르기 전에 거부한다.
+- `validate_repo.py`: 매니페스트의 `license`와 README의 표기가 루트 `LICENSE`와 다른 라이선스를 가리키면 실패한다.
+- 문서: 저장소 라이선스 기록(D-040)을 실제 배포물(Apache-2.0)에 맞게 정정했다. 개선 계획(`docs/IMPROVEMENT-PLAN.md`)을 추가했다.
+
+## 1.35.1 (2026-11-29)
+
+- 평가 프로세스 종료(`process_control.py`): macOS에서 시간 초과가 `PermissionError`로 바뀌던 문제를 고쳤다. 그룹에 종료된 프로세스만 남았을 때의 정리 실패는 넘어가고, 직접 자식이 살아 있을 때의 실패는 그대로 알린다.
+- 버전을 올릴 때 이 파일도 함께 고치도록 `CLAUDE.md`와 스킬 작성 안내에 적었다.
+
 ## 1.35.0 (2026-11-29)
 
 - Claude Code에서 스킬 12개의 자연어 기동을 다시 쟀다. 결과와 한계는 `docs/SKILL-ACTIVATION-TEST.md` 12절에 있다.

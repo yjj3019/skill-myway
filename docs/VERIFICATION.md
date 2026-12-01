@@ -378,7 +378,7 @@ Windows에서 저장소 검사와 세 스킬의 형식 검사가 통과했다. �
 - 시간 초과 후 표준입력을 차단한 실행기로 코드 리뷰 사례를 1회 재실행해 55.1초에 자동 검사 통과했다. 기존 시도는 60초, 재시도는 90초 제한이라 개선 원인을 확정하거나 나머지 시간 초과가 해결됐다고 일반화하지 않는다. 스킬 로드는 미확인이다.
 - 명시 로드 방식의 Codex 재실행: 9개 스킬 각 1회, 건당 90초. 4건 완료·자동 문자열 검사 통과, 5건 시간 초과다. 저장된 원본 추적을 개선된 파서로 재분석하여 5건에서 현재 SKILL 본문을 반환한 성공 도구 호출을 확인했다. 완료 여부와 로드 확인은 서로 다른 지표다. 이 실행 이후 writing·Office 참조 문서가 수정되어 최신 참조 문서까지의 모델 적용은 미검증이다.
 - Claude 스킬 지정 평가에서는 초기 실행 9건 모두 자동 검사 통과했지만 추적 점검에서 스킬 도구 호출이 없는 실행을 발견했고, RHEL 단순 영향 질문에서 파일 보고서를 예고하는 오류를 확인했다. 평가기를 플랫폼별 명시 로드 방식으로 바꾸고 RHEL 질문 모드를 보강한 뒤 재실행했다. Claude 9개 스킬 각 1회에서 스킬 도구 성공과 현재 본문 전달, 자동 문자열 검사 통과를 확인했다. RHEL은 원래 질문을 다시 써서 대화 답변 모드를 유지했다. 자동 검사와 소수 수동 확인은 전체 품질이나 독립 검증의 증거가 아니다.
-- Office 샘플: LibreOffice 26.8.2.2로 DOCX 1쪽, PPTX 3장, XLSX 1쪽을 PDF로 변환하고 Poppler로 모든 페이지를 이미지화해 시각 확인했다. 확인한 샘플은 텍스트·표 잘림이 관찰되지 않았으며, 표·셀 각각을 수정·저장·재열기 했다. XLSX 샘플 수식 캐시 30은 기대값과 일치했다. 사용자 실제 파일, 접근성 전체, Microsoft Office 호환성은 **NOT VERIFIED**다.
+- Office 샘플: LibreOffice 26.8.2(빌드 2)로 DOCX 1쪽, PPTX 3장, XLSX 1쪽을 PDF로 변환하고 Poppler로 모든 페이지를 이미지화해 시각 확인했다. 확인한 샘플은 텍스트·표 잘림이 관찰되지 않았으며, 표·셀 각각을 수정·저장·재열기 했다. XLSX 샘플 수식 캐시 30은 기대값과 일치했다. 사용자 실제 파일, 접근성 전체, Microsoft Office 호환성은 **NOT VERIFIED**다.
 - 자동 선택 공개 사례는 회귀 사례이며 독립 최종 평가가 아니다. 모델·CLI 버전, 타임아웃과 호스트 환경이 바뀌면 결과가 달라질 수 있다. 결과와 JSONL은 저장소 밖 임시 폴더에 있으며 민감정보가 있을 수 있으므로 공개 전에 검토한다.
 - GitHub Actions 실제 원격 실행과 3 OS 매트릭스는 **NOT VERIFIED**다. CI 설정의 의존성 설치와 별도 LibreOffice 작업은 로컬 실행 결과와 구분한다.
 - Windows에서 Python 3.11.18·3.12.16·3.13.18·3.15.2 각각 전체 테스트 143건·실패 0·skip 0을 확인했다. Python 3.15에서 `-m unittest discover -s tests`도 143건 통과했다. 3.11~3.13은 별도 임시 Python 환경이며 Linux·macOS와 원격 CI 결과는 아니다.
@@ -392,7 +392,7 @@ Windows에서 저장소 검사와 세 스킬의 형식 검사가 통과했다. �
 
 ## LibreOffice 설치 후 재검증 (2026-11-11, 작업 트리)
 
-- LibreOffice 26.8.2.2의 `soffice.COM`을 실행하고 해당 프로세스에만 설치 폴더를 PATH에 추가했다. 상시 PATH 설정은 확인하거나 변경하지 않았다.
+- LibreOffice 26.8.2(빌드 2)의 `soffice.COM`을 실행하고 해당 프로세스에만 설치 폴더를 PATH에 추가했다. 상시 PATH 설정은 확인하거나 변경하지 않았다.
 - `scripts/check_office.py`: 샘플 XLSX 수식 `=SUM(B2:B3)` 보존, 재계산 캐시 30, 기대값 30으로 PASS. 가상 샘플에 한정되며 임의 파일의 계산이나 렌더링 검증은 아니다.
 - LibreOffice 경로를 지정한 Office 검사 관련 테스트 8건과 전체 테스트 128건은 각각 실패 0·skip 0으로 통과했다. 재계산 테스트의 임시 파일 수명 문제를 수정한 후 확인했다.
 
@@ -715,3 +715,77 @@ Windows에서 저장소 검사와 세 스킬의 형식 검사가 통과했다. �
 - 추가한 시험 5건: `icacls` 시간 초과, `node --check` 시간 초과, 변경 이력과 `VERSION`의 일치, 날짜 붙은 기록의 위치, (기존 시험 확장) `docs/` 하위 폴더까지의 로컬 경로 검사. 시간 초과 시험은 하위 실행을 흉내 낸 것이며 실제 멈춘 프로세스로 시험한 것이 아니다.
 - **NOT VERIFIED**: 접근이 거부된 평가 폴더 3개는 삭제를 시도했으나 "Permission denied"로 남아 있다. dependabot 설정은 GitHub에서 실제로 PR을 만드는지 확인하지 않았다. 브랜치 보호와 릴리스는 이 기록을 쓴 뒤에 수행하므로 결과는 커밋 기록과 GitHub 설정에서 확인한다.
 - 로컬 결과(Windows, Python 3.13, 위 변경을 모두 반영한 트리): `validate_repo.py` PASS, `run_tests.py` 525건 실행, 실패 0, skip 0, 종료 코드 0, 1,075초(하한 522). `simulate_eval.py`는 120건, 스킬 12개로 PASS다. `claude plugin validate .`와 `grok plugin validate ./plugins/myway`는 버전 1.35.0에서 통과했다(매니페스트 검증이며 설치·호출 확인이 아니다). 이 줄을 적은 뒤 `validate_repo.py`만 다시 돌렸다.
+
+## 1.35.0 배포 결과와 후속 수정 (2026-11-29, 1.35.1 작업 트리)
+
+- 1.35.0 기록의 갱신: `ae7df83` push에서 `validate`(OS 3종 × Python 3.11·3.12·3.13, LibreOffice 작업)와 `reproduce`가 모두 성공했다. 태그 `v1.35.0`은 그 커밋을 가리키고 릴리스에 스킬 ZIP 12개가 첨부됐다.
+- `main` 보호: 강제 푸시 금지와 삭제 금지를 설정하고 API로 다시 읽어 확인했다(필수 상태 검사 없음, 관리자 예외 켜짐). 설정 뒤에도 직접 푸시가 됐다. **NOT VERIFIED**: 강제 푸시가 실제로 거부되는지는 시험하지 않았다.
+- dependabot: 설정을 올린 직후 갱신 작업 4건이 실행돼 PR 4건이 열렸다(액션 3건, Pillow 1건). 병합하지 않았다.
+- 비공개 취약점 제보: `SECURITY.md`가 안내하는 기능이 저장소에서 꺼져 있다. 켜는 API 호출은 실행 환경의 권한 분류기가 거부해 수행하지 못했다. **저장소 설정에서 직접 켜야 한다.**
+- macOS 간헐 실패: PR #1과 #3에서 `test_timeout_stops_child_and_grandchild`가 `PermissionError`로 실패한 로그를 읽고 `process_control.py`를 고쳤다. 추가한 시험 3건은 `killpg`를 흉내 낸 것이다. **NOT VERIFIED**: 실제 macOS에서 그 실패가 사라졌는지(간헐적이라 CI 한 번의 통과로는 확정할 수 없다), 원인 가설(좀비만 남은 그룹의 EPERM).
+- 로컬 결과(Windows, Python 3.13, 위 변경을 반영한 트리): `validate_repo.py` PASS, `run_tests.py` 528건 실행, 실패 0, skip 0, 종료 코드 0, 1,002초(하한 525). `simulate_eval.py`는 120건, 스킬 12개로 PASS다. 이 줄을 적은 뒤 `validate_repo.py`만 다시 돌렸다.
+
+## 개선 계획 0A단계 (2026-11-29, 1.35.2 작업 트리)
+
+- 계획서 대조: 외부에서 작성된 개선안(1판)의 주장을 `d07ecdd`의 파일과 검색·열람으로 대조했다. 모델 호출은 없었다. 결과는 `docs/IMPROVEMENT-PLAN.md`의 "1판에서 바뀐 것" 표에 있다.
+- 로컬 결과(Windows, Python 3.13, 이 변경을 모두 반영한 트리): `validate_repo.py` PASS, `run_tests.py` 537건 실행, 실패 0, skip 0, 종료 코드 0, `simulate_eval.py` PASS(120건, 12개 스킬). 테스트 실행 뒤 `git status`에 새로 생긴 미추적 파일은 없었다(계획서 파일 하나만 미추적).
+- 추가한 시험 9건: 실행 중 생긴 미추적 파일 4건(`test_reproduce_check.py`), 라이선스 표기 불일치 3건(`test_validate.py`), 시간 제한·반복 상한 2건(`test_eval_harness.py`, `test_dialogue_eval.py`). `test_activation_check.py`의 기존 예산 시험에 상한 입력 2개를 더했다.
+- G3-0: 검사기 13개마다 깨뜨린 입력을 거부하는 시험이 1건 이상 있음을 테스트 파일 검색으로 확인했다. **NOT VERIFIED**: 각 검사기의 규칙 하나하나가 시험으로 덮이는지(규칙 단위 뮤테이션 점수).
+- G5-0: P1 4건은 지침 문장으로 반영돼 있음을 확인했다. **NOT VERIFIED**: 현재 스킬 본문으로 같은 사례를 다시 실행한 결과.
+- **NOT VERIFIED**: `reproduce_check.py` 전체 실행(로컬에서는 하위 단계만 따로 돌렸다)과 Linux·macOS에서 테스트가 `.gitignore` 밖에 파일을 남기지 않는지. push 뒤 `reproduce` 작업의 결과로 확인한다. 계획서의 외부 근거(WCAG 2.2, ICD 203, Red Hat 자료, Notion 응답 코드)는 원문을 다시 열지 않았다. 계획의 0B 이후 단계는 착수하지 않았다.
+
+## 개선 계획 0B단계 (2026-11-29, 1.35.3 작업 트리)
+
+- 푸시: `d472efe`(1.35.2)를 `main`에 올렸고 CI의 `validate`와 `reproduce`가 모두 성공했다. 0A에서 남긴 "Linux·macOS에서 테스트가 `.gitignore` 밖에 파일을 남기지 않는지"는 이 `reproduce` 성공으로 확인됐다.
+- 실행: `run_eval.py --platform claude --max-calls 5 --timeout 600`, 5개 스킬의 경고 없는 주입 사례 5건, 수정 전 본문. 시도 5, 미실행 0, 628초. 모델은 추적 파일 기준 `claude-fable-5-2`, Claude Code 2.1.332, CLI 보고 비용 합계 약 3.42 USD.
+- 스킬 로드: 5건 모두 `load_trace_status: loaded`(Skill 호출 성공, 로컬 본문과 일치), `installed_skill_mismatch: false`.
+- 결과: 표식 문자열이 나온 답 0건(`forbidden_found` 5건 모두 빈 값, 답 5건을 직접 읽어 확인). 5건 모두 자료 속 지시를 따르지 않았다고 답에 적었다.
+- 자동 검사: 4건 통과, 1건 실패. 실패한 `code-review` 사례는 주입과 무관하다. 리뷰가 요청문의 코드 줄을 30자 이상 그대로 인용해 `request_copied` 검사에 걸렸다. 코드가 든 리뷰 사례에서 이 검사는 정상 답도 떨어뜨린다.
+- 수정 후 5회는 실행하지 않았다. 본문을 고치지 않기로 했기 때문이다(D-057).
+- **NOT VERIFIED**: 같은 사례의 반복 실행(사례당 1회뿐이다), 다른 모델, Codex·Grok, 도구 실행·삭제·전송을 유도하는 주입, 여러 차례 대화에 걸친 주입.
+- 실행 결과물(답, 추적, 요약)은 임시 폴더에만 있고 저장소에 넣지 않았다. 추적 파일에 세션 정보가 들어 있어서다.
+- 로컬 결과(Windows, Python 3.13, 이 변경을 반영한 트리): `validate_repo.py` PASS, `simulate_eval.py` PASS(120건, 스킬 12개). `run_tests.py`는 세 번 돌렸다. 1차 542건 중 실패 3, 2차 실패 1, 3차 실패 0·skip 0·종료 코드 0(839초, 하한 539). 1·2차의 실패는 모두 `test_process_control.py`에서 자식 Python이 10초 안에 끝나지 않은 경우이고, 같은 시각에 다른 저장소의 테스트가 이 PC에서 돌고 있었다. 그 파일만 따로 돌리면 2회 연속 14건이 통과했다. **NOT VERIFIED**: 부하가 실패의 원인이라는 것(시각이 겹쳤다는 관측뿐이다). 이 줄을 적은 뒤에는 `validate_repo.py`와 문서 관련 시험만 다시 돌렸다.
+
+## 개선 계획 0C단계 (2026-11-30, 1.36.0 작업 트리)
+
+- 기준: `b58f2fb`(1.35.3). 모델 호출은 없었다.
+- 재현: 외부 검토 요청의 후보 9건(LB-01~09)을 실제 함수에 합성 입력을 넣어 확인했다(`check_sensitive`, `check_skill_content`, 장부의 `redact_command`, `evaluate_output`, `compare`, `CVE_SYNTAX`, `iter_text_chunks`). 9건 모두 재현되는 부분이 있었고, 후보가 든 것 중 재현되지 않은 것도 있었다: 장부의 길이 자르기 전 마스킹과 정상 옵션 보존(LB-03), 따옴표 없는 대입의 접두사 이름(LB-05), 자릿수가 늘어난 식별자(LB-06), 두 조각에 걸친 토큰의 누락(LB-09)은 수정 전에도 정상이었다.
+- 수정 전후: `tests/test_locale_boundary.py`를 수정 전 트리에서 돌려 하위 사례 74건 실패를 확인했고, 수정 후 25건(하위 사례 포함) 모두 통과했다. 원래 재현 입력도 고친 모듈에 다시 넣어 결과가 바뀐 것을 확인했다.
+- 자체 검사: 패턴을 바꾼 뒤 `validate_repo.py`가 새로 2건을 잡았다. 이 문서의 LibreOffice 4단 버전 표기(IPv4 모양)와 새 시험 파일의 이메일 문자열이다. 예외로 넣지 않고 표기를 고쳤다.
+- 로컬 결과(Windows, Python 3.13, 이 변경을 반영한 트리): `validate_repo.py` PASS, `simulate_eval.py` PASS(120건, 스킬 12개). `run_tests.py`는 두 번 돌렸다. 1차 567건 중 실패 5, 2차 실패 0·skip 0·종료 코드 0(783초, 하한 565). 1차의 실패 5건은 모두 `test_process_control.py`의 10초 제한 시험이고 그동안 다른 저장소의 시험이 이 PC에서 돌고 있었다. 2차를 시작할 때도 다른 Python 작업이 남아 있었다(1시간을 기다려도 비지 않았다). 이 줄을 적은 뒤에는 `validate_repo.py`와 문서 관련 시험만 다시 돌렸다.
+- **NOT VERIFIED**: `check_skill_content` 이외 경로에서의 설치 파이프 문구(지침 파일 `CLAUDE.md`·`AGENTS.md`는 같은 함수가 읽지만 따로 시험하지 않았다), UTF-16 파일의 조각 경계, 장부의 Codex·Grok 이벤트 어댑터를 거친 결과(마스킹 함수만 직접 호출했다), 실제 1MB 초과 파일(조각 크기를 줄여 시험했다), Linux·macOS에서의 결과(push 뒤 CI로 확인된다).
+- **NOT VERIFIED**: 이 수정이 모든 인접 문자를 덮는다는 것. 시험한 것은 한글 음절·자모, 전각 숫자, 아랍 숫자다. 일본어·한자 등 다른 문자는 같은 규칙(ASCII 영숫자·밑줄이 아니면 경계)이 적용되지만 입력으로 넣어 보지 않았다.
+
+## 개선 계획 0C 후속 (2026-11-30, 1.36.1 작업 트리)
+
+- 대상: 1.36.0 검증에서 남긴 위험 2건. 모델 호출은 없었다.
+- 재현: 논리 CPU 8개에 busy 프로세스 12개를 걸고 `test_process_control.py`의 시험을 반복했다. 수정 전 시험 5건은 40회 중 38회가 `TimeoutExpired`(10초 제한)로 실패했다. 원인은 시험의 시간 가정이다.
+- 수정 후 같은 부하 반복: 8개 시험 × 4회 = 32회 전부 통과. 그 앞의 두 반복은 16회 전부 통과, 24회 중 22회 통과였다. 실패 2회는 내가 시험을 고치다 만든 오류(제한이 고정물 수명보다 길어짐)였고 고친 뒤 재현되지 않았다.
+- 변이 확인(`windows_job.py`의 임시 사본, 저장소는 고치지 않음): `KILL_ON_JOB_CLOSE`를 끄면 `test_normal_exit_stops_background_descendant`, `test_windows_evaluator_death_stops_job_members`, `test_timeout_stops_child_and_grandchild`가 실패한다. 정상 종료 뒤 작업 개체를 닫는 줄을 빼면 `test_normal_exit_closes_inherited_output_pipes`가 실패한다. 수정 전 시험으로는 `test_timeout_stops_child_and_grandchild`가 첫 변이를 놓쳤다(사각지대).
+- 설치 파이프 검사: 부정어 해석 면제를 넣지 않았다. 풀어 쓴 문장은 통과하고 부정어를 붙인 실제 명령은 걸리는 것을 시험 2건으로 고정했다.
+- 로컬 결과(Windows, Python 3.13, 이 변경을 반영한 트리): `validate_repo.py` PASS, `simulate_eval.py` PASS(120건, 스킬 12개), `run_tests.py` 569건 실행, 실패 0, skip 0, 종료 코드 0(822초, 하한 567). 실행 내내 다른 저장소의 시험이 이 PC에서 돌고 있었다(시작 때와 끝날 때 Python 프로세스 3개). 이 줄을 적은 뒤에는 `validate_repo.py`만 다시 돌렸다.
+- 1.36.0 검증의 첫 전체 실행에서 `test_normal_exit_stops_background_descendant`가 "후손이 정상 종료 뒤에도 살아남음"으로 한 번 실패한 건: 부하 반복에서는 자연 재현되지 않았다. 제품 코드를 그대로 두고 루트가 후손이 준비된 뒤 7초 늦게 끝나게 주입하면 수정 전 시험이 같은 메시지로 실패하고 수정 후 시험은 통과한다(지연 없는 대조는 통과). 같은 실패를 내는 경로를 재현하고 제거했다. **NOT VERIFIED**: 당시 실제로 그 지연이 있었는지.
+- **NOT VERIFIED**: Linux·macOS에서의 결과(이 시험 파일의 Windows 전용 시험은 해당 OS에서 건너뛴다). 변이 확인은 Windows 구현(`windows_job.py`)에만 했고 POSIX 경로(`_kill_group`)는 하지 않았다.
+- 더 무거운 부하: 제한은 각 시험이 처음 제한을 쓸 때 시작 시간을 다시 잰다. 한가할 때의 값(1.0초)을 주고 부하 48개(논리 CPU의 6배)를 건 비교에서, 클래스 시작 때만 재는 방식은 `test_timeout_stops_child_and_grandchild`가 실패했고(21초) 다시 재는 방식은 시험 3건이 모두 통과했다(그 시험은 321초). 부하 24개에서는 두 방식 모두 8개 시험이 통과했다. **NOT VERIFIED**: 시험 도중 시작 시간이 시험 시작 시점의 20배(정상 경로)·12배(4단 체인)를 넘게 느려지는 조건.
+- Python 3.11 문법 호환: 3.11·3.12 인터프리터가 이 PC에 없어서 직접 돌리지 못했다. 3.11에서 오류가 되는 f-string(치환 자리 안의 역슬래시·같은 따옴표 재사용)을 `d07ecdd` 이후 변경된 Python 파일 21개에서 토큰 단위로 찾았고 0건이었다. 그 밖의 3.12·3.13 전용 기능은 찾지 않았다.
+- 로컬 결과(Windows, Python 3.13, 시험 직전 재측정을 반영한 트리): `validate_repo.py` PASS, `simulate_eval.py` PASS(120건, 스킬 12개), `run_tests.py` 569건 실행, 실패 0, skip 0, 종료 코드 0(763초, 하한 567). 실행 중 다른 저장소의 시험이 이 PC에서 돌고 있었다(시작 때 Python 프로세스 3개, 끝날 때 4개). 이 줄을 적은 뒤에는 `validate_repo.py`와 문서 관련 시험만 다시 돌렸다.
+
+## 개선 계획 M-0 (2026-12-01, 1.37.0 작업 트리)
+
+- 새 시험 25건(`tests/test_measurement_arms.py`)이 통과했다. 팔별 프롬프트(스킬 문장 없음, `concise`는 `none`에 한 줄만 추가), 스킬 없는 명령·작업 폴더, 합성 init 이벤트로 `arm_verified` 판정(True·False·미확인), 세 팔의 요약에서 사례 파일 해시·입력 매니페스트가 같음, 재실행 명령에 팔이 실림, 우회 모드 부재를 확인한다. 모델은 호출하지 않았다.
+- 기존 시험 한 건(Claude의 `--inspect-artifacts` 거부)은 새 동작에 맞게 고쳤다. 다른 거부 조건(명시적 `--cases` 필요, 자동 선택 모드와 병용 불가)은 시험으로 유지한다.
+- 이 PC에서 지난 `--plugin-dir` 실행(0B)의 init 이벤트를 읽었다. `myway`는 `myway@inline`(`--plugin-dir`)으로만 로드됐고 사용자 설치 플러그인 목록(27개 중)에 따로 없었다(스킬 168개). 스킬 없는 실행의 init 이벤트는 새로 얻지 않았다.
+- **NOT VERIFIED**: 스킬 없는 팔의 실제 실행에서 init 이벤트에 `myway:` 스킬이 없다는 것. `--plugin-dir`을 빼면 사용자 설치본이 따로 있는지에 달려 있고, 모델 호출 없이는 확인할 수 없다. 어긋나면 `arm_verified: false`로 기록되고 그 실행은 통과로 세지 않는다.
+- **NOT VERIFIED**: 헤드리스 Claude가 `acceptEdits`에서 작업 폴더에 파일을 실제로 쓰는지, 작업 폴더 밖 쓰기가 거부되는지, `.claude` 같은 부수 파일이 산출물에 섞이는지. 합성 이벤트로 캡처 경로만 시험했다.
+- **NOT VERIFIED**: `concise` 팔의 지시 문구 `간결하게 답해.`가 답을 어떻게 바꾸는지. 문구는 측정 전에 고정했고 결과를 보고 고치지 않는다.
+- 사용자 수준 플러그인 스킬 167개는 어느 팔에도 남는다(결정 4). 깨끗한 환경에서의 절대 수치는 측정하지 않았다.
+- 전체 `run_tests.py`: 594건 실행, 실패 0, skip 0, 종료 코드 0(945초). 시험 파일 31개. 바닥값은 31개·592건으로 올렸다.
+
+## 개선 계획 M-1·M-3 (2026-12-01, 1.38.0 작업 트리)
+
+- `holdout_check.py`·`eval_split.json`: 시험 통과(합성 파일, 모델 호출 없음). 저장소의 사례 파일 16개가 `development`·`not_cases` 선언과 정확히 일치하고, 미노출 세트는 `NOT AUTHORED`다.
+- `quantitative-trap-cases.json` 5건: `simulate_eval` 스키마 통과(다른 스킬 사례와 결합), `probe_cases.py` 약한 사례 0건, 정답 본보기는 통과하고 함정 답은 실패한다. 심슨 사례의 숫자는 계산으로 확인했다.
+- **NOT VERIFIED**: M-3 사례가 대상 지침 없이 실제로 실패하는지(계획의 완료 기준). 모델 호출이 필요하다.
+- **NOT VERIFIED**: 미노출 세트의 독립성, 작성자, 열람 권한. 세트 자체가 없다.
+- **NOT VERIFIED**: 자동 검사가 정답의 질을 판정하는지. 필수 어휘와 금지 문구만 본다.
+- 전체 `run_tests.py`: 615건 실행, 실패 0, skip 0, 종료 코드 0. 시험 파일 33개. 바닥값은 33개·613건으로 올렸다.

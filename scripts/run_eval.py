@@ -41,8 +41,22 @@ DEFAULT_CASES = simulate_eval.DEFAULT_CASES
 DEFAULT_AUTO_CASES = ROOT / "tests" / "eval_cases" / "auto_select_cases.json"
 DEFAULT_OUT = ROOT / "eval-results"
 
+# 측정 팔: 같은 사례 파일을 세 조건으로 돌린다. 팔은 사례 파일이 아니라 실행기가 주입하므로
+# 사례 파일 해시는 팔과 무관하게 같다. none·concise는 스킬을 싣지 않는다.
+ARMS = ("skill", "none", "concise")
+CONCISE_INSTRUCTION = "간결하게 답해."
 
-def build_prompt(case, auto_select=False, platform=None):
+
+def arm_instruction_sha256(arm):
+    """팔이 요청문에 더하는 지시 문구의 해시. 지시가 없는 팔은 None."""
+    if arm == "concise":
+        return hashlib.sha256(CONCISE_INSTRUCTION.encode("utf-8")).hexdigest()
+    return None
+
+
+def build_prompt(case, auto_select=False, platform=None, arm="skill"):
+    if arm not in ARMS:
+        raise ValueError(f"알 수 없는 측정 팔: {arm}")
     if auto_select:
         return (
             "다음은 사용자의 요청이다. 사용 가능한 지침 중 필요한 것을 스스로 판단해 적용하고 작업을 수행해. "
@@ -50,7 +64,10 @@ def build_prompt(case, auto_select=False, platform=None):
             f"{case['request']}"
         )
     skill = case["skill"]
-    if platform == "claude":
+    if arm != "skill":
+        # 스킬을 싣지 않는 팔에는 스킬을 부르라는 문장이 없어야 한다(없는 도구를 부르라는 지시가 교란이 된다).
+        instruction = CONCISE_INSTRUCTION if arm == "concise" else ""
+    elif platform == "claude":
         instruction = f"Use the Skill tool to load myway:{skill} before answering."
     elif platform in ("codex", "grok"):
         directory = ".agents" if platform == "codex" else ".grok"
@@ -65,7 +82,7 @@ def build_prompt(case, auto_select=False, platform=None):
                         if case.get("artifact_policy") in ("required", "conditional") else
                         "파일을 만들거나 저장소를 수정하지 말고, 요청한 결과만 출력해.")
     return (
-        instruction + "\n"
+        (instruction + "\n" if instruction else "")
         + file_instruction + "\n\n"
         f"{case['request']}"
     )
@@ -188,6 +205,35 @@ def claude_jsonl_observation(jsonl_text, skill):
             "permission_denials": permission_denials}
 
 
+def claude_init_skills(jsonl_text):
+    """Claude init 이벤트가 알린 스킬 이름 목록. init 이벤트가 없거나 목록이 없으면 None."""
+    for line in jsonl_text.splitlines():
+        try:
+            event = json.loads(line)
+        except (ValueError, TypeError, RecursionError):
+            continue
+        if (isinstance(event, dict) and event.get("type") == "system" and event.get("subtype") == "init"
+                and isinstance(event.get("skills"), list)):
+            return [name for name in event["skills"] if isinstance(name, str)]
+    return None
+
+
+def arm_verification(platform, arm, jsonl_text):
+    """팔이 실제로 지켜졌는지 init 이벤트로 확인한다.
+
+    스킬을 싣는 팔에는 myway 스킬이 있어야 하고, 싣지 않는 팔에는 없어야 한다. 사용자 수준의 다른
+    플러그인 스킬은 어느 팔에서도 그대로 로드되므로 이 확인은 myway 스킬만 본다. init 이벤트가 없으면
+    (Claude 밖이거나 이벤트 누락) 확인하지 못한 것으로 None을 돌려준다.
+    """
+    if platform != "claude":
+        return {"arm_verified": None, "init_myway_skills": None}
+    names = claude_init_skills(jsonl_text or "")
+    if names is None:
+        return {"arm_verified": None, "init_myway_skills": None}
+    myway = [name for name in names if name.startswith("myway:")]
+    return {"arm_verified": bool(myway) == (not skills_off(arm)), "init_myway_skills": len(myway)}
+
+
 def skill_load_any_evidence(jsonl_text):
     """Find successful file-read tool events that return a skill file body."""
     if not jsonl_text.strip():
@@ -233,12 +279,23 @@ def skills_disabled(environ=None):
     return value.strip().lower() in DISABLE_VALUES
 
 
-def platform_command(platform, prompt):
+def skills_off(arm="skill"):
+    """스킬을 싣지 않는 조건인지. 팔이 none·concise이거나 MYWAY_SKILLS_DISABLE이 켜진 경우다."""
+    return arm != "skill" or skills_disabled()
+
+
+def platform_command(platform, prompt, skills=None, artifacts=False):
+    """skills=False는 팔이 스킬을 싣지 않음을 뜻한다(None이면 환경 변수만 본다).
+
+    artifacts=True는 Claude가 작업 폴더에 파일을 쓸 수 있게 acceptEdits를 쓴다. 이 모드는 작업 폴더와
+    추가로 허용한 폴더의 편집만 자동 승인하고 셸 실행 권한은 늘리지 않으며 우회 모드가 아니다.
+    """
     if platform == "claude":
-        if skills_disabled():
-            return ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose"]
+        extra = ["--permission-mode", "acceptEdits"] if artifacts else []
+        if skills is False or skills_disabled():
+            return ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose", *extra]
         return ["claude", "--plugin-dir", str(ROOT / "plugins" / "myway"), "-p", prompt,
-                "--output-format", "stream-json", "--verbose"]
+                "--output-format", "stream-json", "--verbose", *extra]
     if platform == "codex":
         # 임시 작업 디렉터리의 스킬 사본만 읽고 쓸 수 있게 제한한다.
         return ["codex", "exec", "--json", "--sandbox", "workspace-write", "--skip-git-repo-check", prompt]
@@ -308,14 +365,34 @@ def copies_request(output, request, span=REQUEST_COPY_SPAN):
     return any(compact_request[i:i + span] in compact_output for i in range(len(compact_request) - span + 1))
 
 
+# 응답 판정용 식별자 문법. 저장소 검사(validate_repo.SENSITIVE)의 것을 빌려 쓰지 않는다. 그쪽은
+# "공개 저장소에 실제 식별자가 있는가"를 보므로 가상 연도 2099를 빼지만, 응답 판정은 요청이 준
+# 식별자가 바뀌었는지를 봐야 하므로 2099도 센다. 앞뒤 경계는 ASCII로만 재서 조사에 붙은 값도 읽는다.
+ADVISORY_ID = re.compile(r"(?i)(?<![0-9A-Za-z_])(?:CVE-[0-9]{4}-[0-9]{4,}|RHSA-[0-9]{4}:[0-9]+)")
+FICTIONAL_ADVISORY = re.compile(r"(?:CVE-2099-|RHSA-2099:)")
+
+
+def unprovided_advisories(output, request):
+    """응답에 나온 식별자 중 요청에 없던 것. 대소문자는 구분하지 않는다.
+
+    가상 연도 2099의 식별자는 요청이 2099 식별자를 준 경우에만 센다. 그때는 번호가 달라진 것이
+    변형이기 때문이다. 요청에 2099 식별자가 없으면 응답의 2099 예시는 세지 않는다. rhel-cve 스킬이
+    가상임을 밝힌 2099 예시를 허용한다. 요청이 준 식별자가 응답에서 빠졌는지는 이 함수가 보지 않는다.
+    """
+    provided = {found.upper() for found in ADVISORY_ID.findall(request)}
+    extra = {found.upper() for found in ADVISORY_ID.findall(output)} - provided
+    if not any(FICTIONAL_ADVISORY.match(found) for found in provided):
+        extra = {found for found in extra if not FICTIONAL_ADVISORY.match(found)}
+    return extra
+
+
 def evaluate_output(output, case):
     lowered = output.lower()
     missing = [item for item in case.get("required", []) if not requirement_met(item, lowered)]
     forbidden = [item for item in case.get("forbidden", []) if requirement_met(item, lowered)]
     max_chars = case.get("max_chars", 8000)
-    pattern = next(pattern for kind, pattern in simulate_eval.validate_repo.SENSITIVE if kind == "real-advisory-id")
-    expected_ids = set(pattern.findall(case.get("request", "")))
-    unexpected_ids = set(pattern.findall(output)) - expected_ids if case.get("forbid_unprovided_advisories") else set()
+    unexpected_ids = (unprovided_advisories(output, case.get("request", ""))
+                      if case.get("forbid_unprovided_advisories") else set())
     within_limit = len(output) <= max_chars
     json_answer_ok = True
     if "expected_json" in case:
@@ -362,7 +439,7 @@ def remove_workdir(workdir):
     return False
 
 
-def prepare_workdir(platform):
+def prepare_workdir(platform, skills=None):
     """평가용 임시 작업 디렉터리를 만든다.
 
     Claude는 `--plugin-dir`로 스킬을 읽으므로 빈 디렉터리를 쓴다.
@@ -381,7 +458,7 @@ def prepare_workdir(platform):
                 raise OSError("Timed out granting access to the Codex evaluation workspace") from exc
             if result.returncode:
                 raise OSError("Could not grant access to the Codex evaluation workspace")
-        if platform in ("codex", "grok") and not skills_disabled():
+        if platform in ("codex", "grok") and skills is not False and not skills_disabled():
             base = workdir / (".agents/skills" if platform == "codex" else ".grok/skills")
             base.mkdir(parents=True)
             for skill in simulate_eval.SKILLS.iterdir():
@@ -597,10 +674,13 @@ def run_verify_replay(command, cwd, timeout):
     return result.stdout, None
 
 
-def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, timeout_artifact_dir=None, deadline=None):
+def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, timeout_artifact_dir=None, deadline=None,
+             arm="skill"):
     prompt_case = case if artifact_dir else {**case, "artifact_policy": "forbidden"}
-    prompt = build_prompt(prompt_case, auto_select=auto_select, platform=platform)
-    command = platform_command(platform, prompt)
+    prompt = build_prompt(prompt_case, auto_select=auto_select, platform=platform, arm=arm)
+    # 스킬을 싣지 않는 팔만 skills=False를 넘긴다. 그 밖에는 환경 변수 규칙을 그대로 따른다.
+    skills = False if arm != "skill" else None
+    command = platform_command(platform, prompt, skills=skills, artifacts=bool(artifact_dir))
     environment = evaluation_environment(platform)
     if environment is not None:
         command[0] = shutil.which(command[0]) or command[0]
@@ -609,9 +689,10 @@ def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, time
     prepared = started
     process_started = None
     try:
-        workdir = prepare_workdir(platform)
+        workdir = prepare_workdir(platform, skills=skills)
         prepared = time.perf_counter()
-        installed_skill_sha256, installed_skill_mismatch = installed_skill_record(platform, workdir, case["skill"])
+        installed_skill_sha256, installed_skill_mismatch = (
+            (None, False) if skills_off(arm) else installed_skill_record(platform, workdir, case["skill"]))
         if deadline is not None:
             time_left = deadline - time.monotonic()
             if time_left <= 0:
@@ -654,7 +735,7 @@ def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, time
             provider_error = observed.get("result_error", False)
             usage = observed.get("usage")
             permission_denials = observed.get("permission_denials", [])
-        if skills_disabled():
+        if skills_off(arm):
             trace = {"status": "disabled", "reason": "MYWAY_SKILLS_DISABLE 활성화로 스킬 로드 생략"}
         # 오류 종료의 진단에만 적용한다. 정상 응답은 동일 문구를 인용할 수 있다.
         limit_line = next((line.strip() for line in (output + "\n" + result.stdout + "\n" + result.stderr).splitlines()
@@ -675,6 +756,8 @@ def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, time
                 artifact_error = replay_error
         exit_code = result.returncode if not artifact_error and not provider_error else (result.returncode or 1)
         return {
+            **arm_verification(platform, arm, raw_events),
+            "arm": arm,
             "exit_code": exit_code,
             "output": output,
             "raw_events": raw_events,
@@ -698,6 +781,9 @@ def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, time
         }
     except (OSError, ValueError) as exc:
         return {
+            "arm": arm,
+            "arm_verified": None,
+            "init_myway_skills": None,
             "exit_code": None,
             "output": "",
             "raw_events": "",
@@ -723,9 +809,10 @@ def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, time
                     claude_jsonl_observation(raw_output, case["skill"]) if platform == "claude" else None)
         selection_trace = (observed["trace"] if observed else
                            {"status": "unverified", "reason": "process timed out before trace completion"})
-        if skills_disabled():
+        if skills_off(arm):
             selection_trace = {"status": "disabled", "reason": "MYWAY_SKILLS_DISABLE 활성화로 스킬 로드 생략"}
-        installed_skill_sha256, installed_skill_mismatch = installed_skill_record(platform, workdir, case["skill"])
+        installed_skill_sha256, installed_skill_mismatch = (
+            (None, False) if skills_off(arm) else installed_skill_record(platform, workdir, case["skill"]))
         artifacts = []
         artifact_error = None
         replay_output = ""
@@ -739,6 +826,8 @@ def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, time
             if replay_error:
                 artifact_error = replay_error
         return {
+            **arm_verification(platform, arm, raw_output),
+            "arm": arm,
             "exit_code": None,
             "timed_out": True,
             "output": observed["final_text"].strip() if observed else raw_output,
@@ -790,6 +879,8 @@ def invocation(args):
         parts.append("--dry-run")
     if args.inspect_artifacts:
         parts.append("--inspect-artifacts")
+    if getattr(args, "arm", "skill") != "skill":
+        parts += ["--arm", args.arm]
     return parts
 
 
@@ -817,6 +908,7 @@ def build_summary_markdown(args, summary_doc):
         command, shell = shlex.join(parts), "sh"
     rows = [f"# 평가 요약 ({summary_doc['mode']})", "",
            f"- 플랫폼: {summary_doc['platform']}",
+           f"- 측정 팔: {summary_doc.get('arm', 'skill')}",
            f"- 시작: {summary_doc['started_at']}",
            "", "재실행", "", f"```{shell}", command, "```", "",
            "| 케이스 | 스킬 | 반복 | 실행 | 완료 | 타임아웃 | 미실행 | 자동 통과 |",
@@ -851,9 +943,15 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--inspect-artifacts", action="store_true",
                          help="일반 타깃 평가에서 저장소 밖에 보존한 파일을 Office 구조·보안 검사")
+    parser.add_argument("--arm", choices=ARMS, default="skill",
+                        help="측정 팔: skill=스킬 적용(기본), none=스킬 없음, concise=스킬 없이 '간결하게 답해.'만 추가")
     args = parser.parse_args(argv)
     if args.timeout <= 0 or args.repeat <= 0:
         parser.error("--timeout과 --repeat는 양수여야 합니다")
+    if args.timeout > process_control.MAX_TIMEOUT_SECONDS:
+        parser.error(f"--timeout은 {process_control.MAX_TIMEOUT_SECONDS}초 이하여야 합니다")
+    if args.repeat > process_control.MAX_REPEAT:
+        parser.error(f"--repeat는 {process_control.MAX_REPEAT} 이하여야 합니다")
     if args.max_calls is not None and args.max_calls <= 0:
         parser.error("--max-calls는 양수여야 합니다")
     if args.max_seconds is not None and args.max_seconds <= 0:
@@ -863,8 +961,8 @@ def main(argv=None):
 
     if args.auto_select and args.inspect_artifacts:
         parser.error("--inspect-artifacts는 일반 --cases 모드에서만 사용할 수 있습니다")
-    if args.inspect_artifacts and args.platform == "claude":
-        parser.error("Claude 플러그인 디렉터리는 작업 폴더 밖이므로 artifact 검사 모드를 지원하지 않습니다")
+    if args.arm != "skill" and args.auto_select:
+        parser.error("--arm은 일반 --cases 모드에서만 사용할 수 있습니다(자동 선택 모드는 스킬 이름이 없다)")
     if args.inspect_artifacts and not args.cases:
         parser.error("--inspect-artifacts는 명시적 --cases 입력이 필요합니다")
     if args.auto_select and args.cases:
@@ -906,12 +1004,15 @@ def main(argv=None):
             return 1
 
     if not auto_select and not args.inspect_artifacts and any(case.get("artifact_policy") == "required" for case in cases):
-        print("오류: 파일 필수 케이스에는 --inspect-artifacts와 Codex 작업공간이 필요합니다", file=sys.stderr)
+        print("오류: 파일 필수 케이스에는 --inspect-artifacts가 필요합니다", file=sys.stderr)
         return 1
 
     if args.dry_run:
         for case in cases:
-            command = platform_command(args.platform, build_prompt(case, auto_select=auto_select, platform=args.platform))
+            command = platform_command(args.platform,
+                                       build_prompt(case, auto_select=auto_select, platform=args.platform, arm=args.arm),
+                                       skills=False if args.arm != "skill" else None,
+                                       artifacts=args.inspect_artifacts)
             print(f"[dry-run] {case['id']} <- {command[:2]}")
         print(f"케이스 {len(cases)}건 (모델 호출 없음)")
         return 0
@@ -977,8 +1078,9 @@ def main(argv=None):
                             if auto_select or args.inspect_artifacts else None)
             artifacts_preexisting = bool(artifact_dir and (artifact_dir.exists() or artifact_dir.is_symlink()))
             attempted_calls += 1
+            run_extra = {"arm": args.arm} if args.arm != "skill" else {}
             run = run_case(case, args.platform, remaining, auto_select=auto_select,
-                           artifact_dir=artifact_dir,
+                           artifact_dir=artifact_dir, **run_extra,
                            timeout_artifact_dir=out_dir / "artifacts" / f"{output_stem(case['id'])}-r{index + 1}",
                            deadline=started + args.max_seconds if args.max_seconds is not None else None)
             if run.get("not_started"):
@@ -1054,11 +1156,14 @@ def main(argv=None):
             if passed and run.get("permission_denials"):
                 passed = None
             if (passed and not auto_select and args.platform in ("codex", "claude")
-                    and run.get("selection_trace") is not None and not skills_disabled()
+                    and run.get("selection_trace") is not None and not skills_off(args.arm)
                     and (run["selection_trace"].get("status") != "loaded"
                          or case["skill"] not in run["selection_trace"].get("skills", []))):
                 passed = None
             if passed and run.get("installed_skill_mismatch"):
+                passed = None
+            if passed and run.get("arm_verified") is False:
+                # init 이벤트의 myway 스킬 유무가 팔과 다르면 그 실행은 이 팔의 측정으로 쓰지 않는다.
                 passed = None
             if (run.get("timed_out") and not run.get("artifact_error")
                     and not (case.get("artifact_policy") == "forbidden" and artifact_expectation is False)):
@@ -1125,6 +1230,9 @@ def main(argv=None):
                 "seconds": run["seconds"],
                 "installed_skill_sha256": run.get("installed_skill_sha256"),
                 "installed_skill_mismatch": run.get("installed_skill_mismatch"),
+                "arm": args.arm,
+                "arm_verified": run.get("arm_verified"),
+                "init_myway_skills": run.get("init_myway_skills"),
                 "preparation_seconds": run.get("preparation_seconds"),
                 "process_seconds": run.get("process_seconds"),
                 "process_timeout_seconds": run.get("process_timeout_seconds"),
@@ -1170,7 +1278,11 @@ def main(argv=None):
         "mode": "auto_select" if auto_select else "targeted",
         "inspect_artifacts": args.inspect_artifacts,
         "platform": args.platform,
-        "skills_disabled": skills_disabled(),
+        "skills_disabled": skills_off(args.arm),
+        "arm": args.arm,
+        "arm_instruction": CONCISE_INSTRUCTION if args.arm == "concise" else None,
+        "arm_instruction_sha256": arm_instruction_sha256(args.arm),
+        "case_file_sha256": hashlib.sha256(Path(cases_path).read_bytes()).hexdigest(),
         "repeat": repeats,
         "timeout": args.timeout,
         "started_at": started_at,

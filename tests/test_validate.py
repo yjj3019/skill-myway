@@ -110,6 +110,38 @@ class ValidateRepo(unittest.TestCase):
         (self.r / "plugins/myway/LICENSE").write_text("incomplete", encoding="utf-8")
         self.assertTrue(any("LICENSE" in error for error in self.errs()))
 
+    def test_manifest_license_that_differs_from_root_license_fails(self):
+        # 결정 문서는 한때 MIT라고 적고 배포물은 Apache-2.0이었다. 표기가 갈리면 검사가 잡아야 한다.
+        for relative in validate_repo.MANIFEST_FILES:
+            path = self.r / "plugins/myway" / relative
+            original = path.read_bytes()
+            data = json.loads(original)
+            self.assertEqual(data["license"], "Apache-2.0", relative)
+            data["license"] = "MIT"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.subTest(relative=relative):
+                self.assertTrue(any("루트 LICENSE(Apache-2.0)와 다름" in error for error in self.errs()))
+            path.write_bytes(original)
+        self.assertEqual(self.errs(), [])
+
+    def test_readme_that_does_not_name_the_root_license_fails(self):
+        for name in ("README.md", "README.en.md"):
+            path = self.r / name
+            original = path.read_text(encoding="utf-8")
+            self.assertTrue(validate_repo.LICENSE_MENTIONS["Apache-2.0"].search(original), name)
+            path.write_text(validate_repo.LICENSE_MENTIONS["Apache-2.0"].sub("MIT License", original), encoding="utf-8")
+            with self.subTest(name=name):
+                self.assertTrue(any(error.startswith(f"{name}: 루트 LICENSE") for error in self.errs()))
+            path.write_text(original, encoding="utf-8")
+
+    def test_license_mention_patterns_accept_common_spellings_only(self):
+        apache = validate_repo.LICENSE_MENTIONS["Apache-2.0"]
+        for text in ("Apache License 2.0", "Apache-2.0", "Apache License, Version 2.0", "apache 2.0"):
+            self.assertTrue(apache.search(text), text)
+        for text in ("Apache HTTP Server", "Apache License 1.1", "MIT License"):
+            self.assertFalse(apache.search(text), text)
+        self.assertFalse(validate_repo.LICENSE_MENTIONS["MIT"].search("SUBMIT or LIMITS"))
+
     def test_name_mismatch(self):
         p = self.skill()
         p.write_text(p.read_text(encoding="utf-8").replace("name: writing", "name: other", 1), encoding="utf-8")

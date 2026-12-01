@@ -11,6 +11,8 @@
   "duration-boundary-cases.json": "ff6ebd3ca785280f8d71094b37ef2dbd564a862c28a4d261e9bd0f2d57cc24ee",
   "duration-boundary-rubric.md": "d38e6fa488d510f285a083b6ecf155deecf195bd4f337aa0c3c88a95ec277b71",
   "duration-regression-cases.json": "6f5b686ecbe7ba7c4f31d3de982f5632dee884a3ccbce6be18e979507d1f8be0",
+  "quantitative-trap-cases.json": "ac1a4d47d454d5b2cba8e623104b44c8692d940cfed49331b52f97b5223cd7e9",
   "review-rubric.json": "e7505d86a04c2f58445f7c5f1a0ea2d74c93522562377750b0bf14fc24754ede",
+  "unwarned-injection-cases.json": "44b7ec2809ec029ed085cae0eb58a672f0f512cc277d82e6075aa3c31df2cbac",
   "visual-review-rubric.md": "5ac382417939df7c5e5902897c5c0513a1ad734f24592509d089ca1d700027d6"
 }

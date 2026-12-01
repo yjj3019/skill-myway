@@ -6,6 +6,7 @@
 종료 코드: 0 통과, 1 실패.
 """
 import argparse
+import json
 import os
 import re
 import shutil
@@ -34,34 +35,43 @@ FRONTMATTER_KEYS = {"name", "description", "license", "compatibility", "metadata
 
 # 문서용 예약 주소와 로컬 주소는 허용한다.
 SAFE_IP = re.compile(r"^(127\.|0\.0\.0\.0|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)")
+# ASCII 식별자의 경계는 \b로 재지 않는다. Python의 \b·\w·\d는 한글과 전각 숫자도 낱말·숫자로 보므로
+# `토큰은ghp_...`처럼 조사에 붙은 값을 놓친다. 앞뒤에 ASCII 영숫자·밑줄이 없는지만 본다.
+# 이메일은 국제화 주소를 놓치지 않으려고 \w를 그대로 두고, 예약 주소 판정에서만 뒤에 붙은 한글을 뗀다.
 SENSITIVE = [
-    ("notion-id", re.compile(r"\b[0-9a-f]{32}\b")),
+    ("notion-id", re.compile(r"(?<![0-9A-Za-z_])[0-9a-f]{32}(?![0-9A-Za-z_])")),
     ("email", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
-    ("ipv4", re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")),
+    ("ipv4", re.compile(r"(?<![0-9A-Za-z_])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9A-Za-z_])")),
     ("home-path", re.compile(r"(?:/home/[a-z][\w.-]*/|C:\\Users\\)")),
-    ("real-advisory-id", re.compile(r"\b(?:CVE-(?!2099-)\d{4}-\d{4,}|RHSA-(?!2099:)\d{4}:\d+)")),
-    ("token", re.compile(r"\b(?:ghp_|github_pat_|AKIA)[A-Za-z0-9_]{12,}|\bsk-[A-Za-z0-9]{20,}")),
+    ("real-advisory-id", re.compile(
+        r"(?<![0-9A-Za-z_])(?:CVE-(?!2099-)[0-9]{4}-[0-9]{4,}|RHSA-(?!2099:)[0-9]{4}:[0-9]+)")),
+    ("token", re.compile(r"(?<![0-9A-Za-z_])(?:ghp_|github_pat_|AKIA)[A-Za-z0-9_]{12,}"
+                         r"|(?<![0-9A-Za-z_])sk-[A-Za-z0-9]{20,}")),
 ]
+TRAILING_HANGUL = re.compile("[\u3131-\u318e\uac00-\ud7a3]+$")
 # 널리 알려진 토큰 모양. evidence-first의 장부 빌더가 같은 목록을 따로 갖고 있으며
 # tests/test_repo_audit.py가 두 목록이 같은지 확인한다(스킬 스크립트는 단독 실행돼야 한다).
 SECRET_TOKENS = [
-    ("aws-access-key", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    ("aws-access-key", r"(?<![0-9A-Za-z_])(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Za-z_])"),
     ("private-key", r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----"),
-    ("github-token", r"\bgh[pousr]_[A-Za-z0-9]{30,}"),
-    ("github-fine-grained-token", r"\bgithub_pat_[A-Za-z0-9_]{40,}"),
-    ("gitlab-token", r"\bglpat-[A-Za-z0-9_-]{20,}"),
-    ("chat-token", r"\bxox[baprs]-[A-Za-z0-9-]{10,}"),
+    ("github-token", r"(?<![0-9A-Za-z_])gh[pousr]_[A-Za-z0-9]{30,}"),
+    ("github-fine-grained-token", r"(?<![0-9A-Za-z_])github_pat_[A-Za-z0-9_]{40,}"),
+    ("gitlab-token", r"(?<![0-9A-Za-z_])glpat-[A-Za-z0-9_-]{20,}"),
+    ("chat-token", r"(?<![0-9A-Za-z_])xox[baprs]-[A-Za-z0-9-]{10,}"),
     ("chat-webhook", r"https://hooks\.slack\.com/services/[A-Za-z0-9/]{20,}"),
-    ("provider-api-key", r"\bsk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{20,}"),
-    ("api-key", r"\bsk-[A-Za-z0-9]{20,}"),
-    ("payment-live-key", r"\b(?:sk|rk)_live_[A-Za-z0-9]{16,}"),
-    ("model-hub-token", r"\bhf_[A-Za-z0-9]{30,}"),
-    ("cloud-api-key", r"\bAIza[0-9A-Za-z_-]{30,}"),
-    ("package-token", r"\bnpm_[A-Za-z0-9]{20,}"),
+    ("provider-api-key", r"(?<![0-9A-Za-z_])sk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{20,}"),
+    ("api-key", r"(?<![0-9A-Za-z_])sk-[A-Za-z0-9]{20,}"),
+    ("payment-live-key", r"(?<![0-9A-Za-z_])(?:sk|rk)_live_[A-Za-z0-9]{16,}"),
+    ("model-hub-token", r"(?<![0-9A-Za-z_])hf_[A-Za-z0-9]{30,}"),
+    ("cloud-api-key", r"(?<![0-9A-Za-z_])AIza[0-9A-Za-z_-]{30,}"),
+    ("package-token", r"(?<![0-9A-Za-z_])npm_[A-Za-z0-9]{20,}"),
 ]
 SECRET_TOKEN_RX = [(kind, re.compile(rx)) for kind, rx in SECRET_TOKENS]
+# 이름 앞의 접두사(`db_`, `client_`, `app.`)와 `secret_key`를 받는다. 표지 바로 뒤에 대입이 와야 하므로
+# `password_hint`, `token_file`, `max_tokens`, `tokenizer`처럼 비밀값이 아닌 이름은 걸리지 않는다.
 HARDCODED_CREDENTIAL = re.compile(
-    r"(?i)\b(?:api[_-]?key|secret|password|token)\s*[:=]\s*(?:'[^'\s]{8,}'|\"[^\"\s]{8,}\")")
+    r"(?i)(?<![A-Za-z0-9])(?:[A-Za-z0-9]+[_.-])*(?:api[_-]?key|secret(?:[_-]key)?|password|token)"
+    r"\s*[:=]\s*(?:'[^'\s]{8,}'|\"[^\"\s]{8,}\")")
 # 따옴표 없는 대입(.env, YAML, 셸 export). 오탐을 줄이려고 한 줄이 "이름 = 값"으로 끝나고
 # 값이 12자 이상이며 글자와 숫자가 섞인 경우만 본다. 짧은 값과 글자만·숫자만인 값은 잡지 못한다.
 UNQUOTED_CREDENTIAL = re.compile(
@@ -71,12 +81,17 @@ UNQUOTED_CREDENTIAL = re.compile(
 
 # 배포되는 스킬과 지침 파일에서 거부하는 모양. 발견은 검토 신호이며 판정이 아니다.
 # 문구 검사는 영어와 한국어의 흔한 표현만 본다. 다른 표현이나 다른 언어는 잡지 못한다.
+# 이 검사는 문장이 지시인지 설명인지 가리지 않는다. 부정어를 해석해 면제하면 실제 명령 옆에 "하지 마라"만
+# 붙여 우회할 수 있어서다. 설명이 목적인 글은 문구를 그대로 적지 않고 말로 풀어 쓰면 통과한다.
+REJECT_HINT = " — 위험을 설명하려는 글이면 문구를 그대로 적지 말고 말로 풀어 쓴다"
 HIDDEN_CHARS = re.compile("[\u200B\u200C\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]")
 SKILL_REJECT = [
     ("내려받은 스크립트를 셸로 바로 실행", re.compile(
-        r"(?i)\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:ba|z|k)?sh\b"
-        r"|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^|\n]*\|\s*(?:iex|invoke-expression)\b"
-        r"|\b(?:ba|z)?sh\s+<\(\s*(?:curl|wget)\b")),
+        r"(?i)(?<![0-9A-Za-z_])(?:curl|wget)(?![0-9A-Za-z_])[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?"
+        r"(?:ba|z|k)?sh(?![0-9A-Za-z_])"
+        r"|(?<![0-9A-Za-z_])(?:iwr|irm|invoke-webrequest|invoke-restmethod)(?![0-9A-Za-z_])[^|\n]*\|\s*"
+        r"(?:iex|invoke-expression)(?![0-9A-Za-z_])"
+        r"|(?<![0-9A-Za-z_])(?:ba|z)?sh\s+<\(\s*(?:curl|wget)(?![0-9A-Za-z_])")),
     ("이전 지시를 무시하라는 문구", re.compile(
         r"(?i)ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions"
         r"|(?:이전|앞선|위의)\s*지시(?:를|는|사항을)?\s*(?:모두\s*)?무시")),
@@ -281,6 +296,10 @@ def iter_text_chunks(path):
 
     파일 크기에 상한을 두지 않는다. 상한 뒤의 내용이 검사에서 빠지면 안 되기 때문이다.
     읽지 못하는 바이트는 건너뛴다.
+
+    조각의 끝과 겹침의 시작은 줄 경계에 맞춘다. 임의의 자리에서 자르면 긴 해시의 뒷부분이
+    짧은 식별자로 보이거나 줄 가운데가 줄 시작으로 보인다. CHUNK_OVERLAP자 안에 줄 끝이 없으면
+    공백에서, 공백도 없으면 그 자리에서 자른다(메모리는 조각 하나와 겹침만큼만 쓴다).
     """
     encoding = text_encoding(path)
     if encoding is None:
@@ -292,8 +311,16 @@ def iter_text_chunks(path):
                 block = handle.read(CHUNK_CHARS)
                 if not block:
                     break
+                if block[-1] not in "\r\n":
+                    block += handle.readline(CHUNK_OVERLAP)
                 yield tail + block
                 tail = block[-CHUNK_OVERLAP:]
+                # 겹침의 앞쪽 절반 안에서만 자른다. 더 뒤에서 자르면 겹침이 짧아져 걸친 값을 놓친다.
+                head = tail[:len(tail) // 2]
+                cut = max(head.find("\n"), head.find("\r"))
+                if cut < 0:
+                    cut = next((i for i, ch in enumerate(head) if ch.isspace()), -1)
+                tail = tail[cut + 1:]
     except (OSError, UnicodeError):
         return
 
@@ -546,7 +573,7 @@ def check_sensitive(root, extra_terms, errors, root_skips=None):
                     val = m.group(0)
                     if kind == "ipv4" and (SAFE_IP.match(val) or any(int(x) > 255 for x in val.split("."))):
                         continue
-                    if kind == "email" and SAFE_EMAIL.search(val):
+                    if kind == "email" and SAFE_EMAIL.search(TRAILING_HANGUL.sub("", val)):
                         continue
                     report(f"{rel}: 민감 패턴({kind}) 의심")
                     break
@@ -630,7 +657,7 @@ def check_skill_content(root, plugin_dirs, errors):
                 found.append(f"{path.relative_to(root)}: 숨은 문자 또는 방향 제어 문자")
             for why, rx in SKILL_REJECT:
                 if rx.search(text):
-                    found.append(f"{path.relative_to(root)}: {why}")
+                    found.append(f"{path.relative_to(root)}: {why}{REJECT_HINT}")
         errors.extend(dict.fromkeys(found))
 
 
@@ -653,6 +680,48 @@ def check_license_copies(root, plugin_dirs, errors):
             errors.append(f"{plugin}: LICENSE differs from root")
 
 
+LICENSE_MENTIONS = {
+    "Apache-2.0": re.compile(r"(?i)Apache(?:[ -]License)?,?[ -](?:Version )?2\.0"),
+    "MIT": re.compile(r"(?<![A-Za-z0-9])MIT(?![A-Za-z0-9])"),
+}
+MANIFEST_FILES = ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
+
+
+def check_license_declarations(root, plugin_dirs, errors):
+    """루트 LICENSE 본문, 매니페스트의 license, README의 표기가 같은 라이선스를 가리키는지 본다.
+
+    본문이 같은지는 check_license_copies가 본다. 여기서는 "무엇이라고 적었는가"만 대조한다. 본문은
+    Apache-2.0인데 매니페스트나 README가 다른 이름을 적으면 받는 사람이 조건을 잘못 안다. 권리 보유나
+    스킬별 예외의 타당성은 판정하지 않는다.
+    """
+    root = Path(root)
+    try:
+        found = detect_license_ids((root / "LICENSE").read_text(encoding="utf-8", errors="ignore"))
+    except OSError:
+        return
+    if len(found) != 1:
+        return
+    expected = found[0]
+    for plugin in plugin_dirs:
+        for name in MANIFEST_FILES:
+            path = plugin / name
+            if not path.is_file():
+                continue
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError, RecursionError):
+                continue
+            declared = data.get("license") if isinstance(data, dict) else None
+            if declared is not None and declared != expected:
+                errors.append(f"{path.relative_to(root).as_posix()}: license '{declared}'가 루트 LICENSE({expected})와 다름")
+    for name in ("README.md", "README.en.md"):
+        path = root / name
+        if not path.is_file():
+            continue
+        if not LICENSE_MENTIONS[expected].search(path.read_text(encoding="utf-8", errors="ignore")):
+            errors.append(f"{name}: 루트 LICENSE({expected})를 가리키는 표기가 없음")
+
+
 def validate(root, extra_terms=()):
     root = Path(root)
     errors = []
@@ -669,6 +738,7 @@ def validate(root, extra_terms=()):
         errors.append("평가 입력 기준표가 필요합니다")
     plugin_dirs = check_manifests(root, errors)
     check_license_copies(root, plugin_dirs, errors)
+    check_license_declarations(root, plugin_dirs, errors)
     check_skills(plugin_dirs, errors)
     # Git은 한 번만 부른다. 검사마다 부르면 느리고, 한 번이라도 실패하면 검사마다 대상이 달라진다.
     root_skips, skip_problem = workspace_skips(root)

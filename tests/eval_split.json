@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "development": [
+    "activation_cases.json",
+    "all-skill-measurement-cases.json",
+    "auto_select_cases.json",
+    "cases.json",
+    "critical-cases-extra.json",
+    "critical-regression-cases.json",
+    "dialogue_cases.json",
+    "duration-boundary-cases.json",
+    "duration-regression-cases.json",
+    "quantitative-trap-cases.json",
+    "unwarned-injection-cases.json"
+  ],
+  "not_cases": [
+    "all-skill-paired-template.json",
+    "critical-review-rubric.md",
+    "duration-boundary-rubric.md",
+    "review-rubric.json",
+    "visual-review-rubric.md"
+  ],
+  "holdout": {
+    "storage": "저장소 밖 폴더. 저장소에는 파일 이름·sha256·사례 수만 선언한다",
+    "path_env": "MYWAY_HOLDOUT_DIR",
+    "status": "NOT AUTHORED",
+    "files": []
+  }
+}

@@ -72,6 +72,16 @@ class DialogueEvaluation(unittest.TestCase):
                     self.assertTrue((out / turn["trace_file"]).exists())
             return status, summary, call
 
+    def test_timeout_above_the_cap_is_rejected_before_any_call(self):
+        with mock.patch.object(dialogue_eval.process_control, "run") as call, \
+                contextlib.redirect_stderr(io.StringIO()), tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(SystemExit) as caught:
+                dialogue_eval.main(["--platform", "codex", "--case", "rhel-cve-audit-missing",
+                                    "--out", str(Path(tmp) / "out"), "--max-calls", "1", "--max-seconds", "60",
+                                    "--timeout", str(dialogue_eval.process_control.MAX_TIMEOUT_SECONDS + 1)])
+        self.assertEqual(caught.exception.code, 2)
+        call.assert_not_called()
+
     def test_same_session_both_turns_and_budget(self):
         results = [subprocess.CompletedProcess([], 0, stdout=stream(SESSION, "CVE 식별자를 알려주세요.", load=True), stderr=""),
                    subprocess.CompletedProcess([], 0, stdout=stream(SESSION, "CVE-2099-00001은 판단할 수 없습니다."), stderr="")]

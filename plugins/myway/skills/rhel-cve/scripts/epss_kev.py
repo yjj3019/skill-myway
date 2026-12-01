@@ -24,7 +24,7 @@ import urllib.request
 EPSS_ENDPOINT = "https://api.first.org/data/v1/epss"
 EPSS_BACKUP_ROOT = "https://raw.githubusercontent.com/lucacapacci/epss/main/data_single"
 KEV_ENDPOINT = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
-CVE_SYNTAX = re.compile(r"CVE-(\d{4})-(\d{4,})\Z", re.IGNORECASE)
+CVE_SYNTAX = re.compile(r"CVE-([0-9]{4})-([0-9]{4,})\Z", re.IGNORECASE)
 REQUEST_AGENT = "skill-myway-rhel-cve/1"
 MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 REQUEST_GROUP_SIZE = 100
@@ -171,7 +171,7 @@ def query_backup(identifier: str, year: str, deadline: float | None = None) -> d
             if not record:
                 continue
             note = ",".join(record)
-            day_match = re.search(r"score_date:(\d{4}-\d{2}-\d{2})", note)
+            day_match = re.search(r"score_date:([0-9]{4}-[0-9]{2}-[0-9]{2})", note)
             if day_match:
                 observed_day = day_match.group(1)
             if len(record) == 3 and record[0].strip().upper() == identifier:

@@ -322,7 +322,10 @@ class StrictModeTest(unittest.TestCase):
         with mock.patch.object(activation_check, "run_one", side_effect=lambda *a, **k: calls.append(a)), \
                 contextlib.redirect_stderr(io.StringIO()), tempfile.TemporaryDirectory() as tmp:
             for extra in (["--max-seconds", "0"], ["--max-seconds", "-5"], ["--max-calls", "0"],
-                          ["--max-calls", "1", "--timeout", "0"]):
+                          ["--max-calls", "1", "--timeout", "0"],
+                          # 상한: 자릿수를 잘못 넣은 시간 제한은 "사실상 제한 없음"이므로 거부한다.
+                          ["--max-calls", "1", "--timeout", "1000000000"],
+                          ["--max-calls", "1", "--timeout", str(activation_check.process_control.MAX_TIMEOUT_SECONDS + 1)]):
                 with self.assertRaises(SystemExit) as caught:
                     activation_check.main(["--platform", "claude", "--out", str(Path(tmp) / "out")] + extra)
                 self.assertEqual(caught.exception.code, 2, extra)

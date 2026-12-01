@@ -34,7 +34,7 @@
 
 ## 5. 버전·기록
 
-- `VERSION`과 매니페스트 5곳을 함께 올린다(스킬 변경 시 minor 이상).
+- `VERSION`과 매니페스트 5곳을 함께 올린다(스킬 변경 시 minor 이상). `CHANGELOG.md` 맨 위에 그 버전의 항목을 적는다(테스트가 `VERSION`과 같은지 확인한다).
 - `docs/DECISIONS.md`에 설계 선택을, 재발 방지 교훈은 `docs/compound-log.md`에 적는다.
 - 출처·라이선스가 있으면 `docs/LICENSES.md`에 기록한다. 원문 복사는 금지하고 개념만 재작성한다.
 
@@ -54,6 +54,14 @@ python3 scripts/reproduce_check.py
 - 실패 0, skip 0이어야 한다.
 - `reproduce_check.py`는 검사·테스트 실행 후 추적 파일이 바뀌지 않아야 통과한다. 검증 명령이 추적 파일을 바꾸면 재현 가능한 기준이 아니므로 실패로 본다.
 - 플랫폼 배포 전 `claude plugin validate .`, `grok plugin validate ./plugins/myway`를 확인한다.
+
+### 스킬 본문 감사에 걸렸을 때
+
+`validate_repo.py`는 배포되는 스킬 파일과 `CLAUDE.md`·`AGENTS.md`에서 숨은 문자, 내려받은 스크립트를 셸로 바로 넘기는 명령, 이전 지시를 무시하라는 문구, 사용자에게 숨기라는 문구를 찾는다. `docs/`와 `tests/`는 이 검사의 대상이 아니다.
+
+- 발견은 검토 신호이고 판정이 아니다. 이 검사는 문장이 지시인지 설명인지 가리지 않는다. 부정어를 해석해 면제하면 실제 명령 옆에 "하지 마라"만 붙여 우회할 수 있기 때문이다. `tests/test_repo_audit.py`의 `test_a_prohibition_next_to_the_command_does_not_exempt_it`이 이 결정을 고정한다.
+- 위험을 설명하려는 글(예: "이런 명령은 쓰지 않는다")은 문구를 그대로 적지 말고 말로 푼다. 예: "내려받은 스크립트를 셸에 바로 넘기는 설치 명령은 쓰지 않는다. 받은 파일을 읽어 본 뒤 실행한다."
+- 예외 목록은 두지 않는다. 걸린 문구를 풀어 쓸 수 없으면 그 문구가 스킬에 꼭 필요한지부터 다시 본다.
 
 ## 트리거 설계 요령
 

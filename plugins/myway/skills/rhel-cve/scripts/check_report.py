@@ -16,15 +16,15 @@ SUMMARY_STATES = {
     "Affected (Fix deferred)", "Affected (Will not fix)",
 }
 SUMMARY_ACTIONS = {"수정 미발행, 임시 완화", "RHSA 미확인, 포털 확인", "조치 없음", "미확인"}
-PACKAGE_LINE = re.compile(r"영향을 받는 패키지 및 발행된 레드햇 보안 공지\s*\(\s*(?:\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{2})\s*기준\s*\)")
-SINGLE_TITLE = re.compile(r"# (CVE-\d{4}-\d{4,})\s+-\s+\S.+")
-BATCH_TITLE = re.compile(r"# RHEL CVE 통합 리포트 - 접수 (\d+)건 → 고유 (\d+)건")
-CVE_HEADING = re.compile(r"### (CVE-\d{4}-\d{4,})")
+PACKAGE_LINE = re.compile(r"영향을 받는 패키지 및 발행된 레드햇 보안 공지\s*\(\s*(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{2}/[0-9]{2}/[0-9]{2})\s*기준\s*\)")
+SINGLE_TITLE = re.compile(r"# (CVE-[0-9]{4}-[0-9]{4,})\s+-\s+\S.+")
+BATCH_TITLE = re.compile(r"# RHEL CVE 통합 리포트 - 접수 ([0-9]+)건 → 고유 ([0-9]+)건")
+CVE_HEADING = re.compile(r"### (CVE-[0-9]{4}-[0-9]{4,})")
 SETEXT = re.compile(r"-{3,}")
 RULE_CELL = re.compile(r":?-{3,}:?")
 HTML_TAG = re.compile(r"<(?!!--)[A-Za-z][^>]*>|</[A-Za-z][^>]*>")
-NVR_EPOCH = re.compile(r"(?<=[A-Za-z0-9_.+])-\d+:\d")
-NON_PACKAGE_IDS = re.compile(r"RH[SBE]A-\d{4}:\d+|CVSS:3\.\d/", re.IGNORECASE)
+NVR_EPOCH = re.compile(r"(?<=[A-Za-z0-9_.+])-[0-9]+:[0-9]")
+NON_PACKAGE_IDS = re.compile(r"RH[SBE]A-[0-9]{4}:[0-9]+|CVSS:3\.[0-9]/", re.IGNORECASE)
 
 
 def visible_lines(text):
@@ -136,7 +136,7 @@ def check_body(lines, label, issues):
                     continue
                 if cells[2] not in SUMMARY_STATES:
                     issues.append(f"{label}: 제품 요약 상태 오류")
-                if cells[3] not in SUMMARY_ACTIONS and not re.fullmatch(r"RHSA 적용\(RHSA-\d{4}:\d+\)", cells[3]):
+                if cells[3] not in SUMMARY_ACTIONS and not re.fullmatch(r"RHSA 적용\(RHSA-[0-9]{4}:[0-9]+\)", cells[3]):
                     issues.append(f"{label}: 제품 요약 조치 오류")
     conclusion = lines[positions[4] + 1:]
     conclusion = conclusion[:next((i for i, line in enumerate(conclusion)
@@ -196,7 +196,7 @@ def batch_report(path, lines, title, issues):
     received, unique = map(int, match.groups())
     if received < unique or unique < 2:
         issues.append("통합 건수는 접수 N ≥ 고유 M ≥ 2여야 함")
-    if not re.fullmatch(r"RHEL_CVE_리포트_\d{8}\.md", path.name):
+    if not re.fullmatch(r"RHEL_CVE_리포트_[0-9]{8}\.md", path.name):
         issues.append("통합 파일명 형식 오류")
     cves = [m.group(1) for line in lines if (m := CVE_HEADING.fullmatch(line))]
     if len(cves) != unique or len(set(cves)) != unique:

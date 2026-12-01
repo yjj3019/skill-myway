@@ -777,10 +777,14 @@ class RunEval(unittest.TestCase):
             self.assertEqual(summary["input_manifest"]["runtime"]["selection_trace"], "not_available")
             shutil.rmtree(tmp, ignore_errors=True)
 
-    def test_inspect_artifacts_requires_targeted_workspace_platform(self):
+    def test_inspect_artifacts_requires_explicit_cases_and_targeted_mode(self):
+        # Claude는 더 이상 거부하지 않는다(M-0). 그 밖의 거부 조건은 그대로다.
         with self.assertRaises(SystemExit):
-            run_eval.main(["--cases", str(simulate_eval.DEFAULT_CASES), "--inspect-artifacts",
-                           "--platform", "claude", "--dry-run"])
+            run_eval.main(["--inspect-artifacts", "--platform", "codex", "--dry-run"])
+        with self.assertRaises(SystemExit):
+            run_eval.main(["--auto-select", "--inspect-artifacts", "--platform", "codex", "--dry-run"])
+        self.assertEqual(run_eval.main(["--cases", str(simulate_eval.DEFAULT_CASES), "--inspect-artifacts",
+                                        "--platform", "claude", "--dry-run"]), 0)
 
     def test_office_inspector_reads_picture_descriptions_from_saved_documents(self):
         from docx import Document

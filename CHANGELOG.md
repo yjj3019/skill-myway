@@ -2,6 +2,16 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.37.0 (2026-12-01)
+
+측정 도구 보강(계획의 M-0). 스킬은 바꾸지 않았고 모델 호출도 하지 않았다.
+
+- `run_eval.py --arm skill|none|concise`: 같은 사례 파일을 세 조건으로 돌린다. `none`은 스킬도 스킬을 부르라는 문장도 없고, `concise`는 `간결하게 답해.` 한 줄만 더한다. 팔은 실행기가 요청문에 주입하므로 사례 파일 해시는 팔과 무관하게 같다. 요약에 `arm`, `arm_instruction_sha256`, `case_file_sha256`을 남기고 재실행 명령에도 실린다. 기본값은 기존 동작(`skill`)이다.
+- Claude는 init 이벤트의 스킬 목록에서 `myway:` 스킬의 유무를 읽어 `arm_verified`로 기록한다. 팔과 어긋난 실행은 자동 검사 통과로 세지 않는다.
+- `--inspect-artifacts`를 Claude에서도 쓸 수 있다(`--permission-mode acceptEdits`). 헤드리스 Claude가 실제로 파일을 쓰는지는 모델 호출 없이 확인할 수 없어 NOT VERIFIED다.
+- 문서: `ALL-SKILL-MEASUREMENT-PLAN.md`의 낡은 수치(44건·88쌍·176회)를 48건·96쌍·192회로 고치고 세 팔 절을 추가했다.
+- 시험: `tests/test_measurement_arms.py` 신규(합성 이벤트, 모델 호출 없음). 기존 시험 한 건은 Claude 거부 대신 새 동작을 확인하도록 바꿨다.
+
 ## 1.36.1 (2026-11-30)
 
 - 시험: `test_process_control.py`가 PC에 다른 작업이 돌 때 간헐적으로 실패하던 것을 고쳤다. 제한 시간을 이 PC의 Python 시작 시간에 비례하게 정하고(시험마다 다시 잰다), 후손이 살아 있는지는 `sleep` 대신 release 신호로 확인한다. 같은 시험이 `KILL_ON_JOB_CLOSE`를 꺼도 통과하던 사각지대도 막았다. 제품 코드는 바뀌지 않았다.

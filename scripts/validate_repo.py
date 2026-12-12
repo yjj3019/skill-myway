@@ -3,7 +3,7 @@
 
 사용: python3 scripts/validate_repo.py [--root DIR] [--terms FILE]
   --terms: 한 줄에 하나씩 금지어(대소문자 무시)를 적은 로컬 파일. 저장소에 커밋하지 않는다.
-종료 코드: 0 통과, 1 실패.
+종료 코드: 0 통과, 1 실패. 저장소에 .js 파일이 있으면 문법 검사에 node가 필요하다.
 """
 import argparse
 import json
@@ -25,6 +25,10 @@ SNIFF_BYTES = 8192
 CHUNK_CHARS = 1024 * 1024
 CHUNK_OVERLAP = 4096
 SKIP_NAMES = {"LICENSE"}
+# 이 확장자는 글이어야 한다. NUL이 섞이거나 읽지 못하면 내용 검사를 할 수 없으므로 실패로 알린다.
+TEXT_SUFFIXES = {".md", ".py", ".js", ".json", ".yml", ".yaml", ".toml", ".sh", ".ps1", ".txt", ".html",
+                 ".css", ".csv", ".env", ".cfg", ".ini", ".svg"}
+UNSCANNED = "글 파일인데 읽지 못하거나 NUL 바이트가 있어 내용을 검사하지 못함"
 SKIP_DIRS = {".git", "node_modules", "__pycache__"}
 
 # description은 "언제 쓰는지"를 알리는 긍정 트리거를 담아야 한다(자동 선택 신호).
@@ -40,9 +44,10 @@ SAFE_IP = re.compile(r"^(127\.|0\.0\.0\.0|192\.0\.2\.|198\.51\.100\.|203\.0\.113
 # 이메일은 국제화 주소를 놓치지 않으려고 \w를 그대로 두고, 예약 주소 판정에서만 뒤에 붙은 한글을 뗀다.
 SENSITIVE = [
     ("notion-id", re.compile(r"(?<![0-9A-Za-z_])[0-9a-f]{32}(?![0-9A-Za-z_])")),
-    ("email", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
+    ("email", re.compile(r"\b[\w.+-]{1,64}@[\w-]+\.[\w.-]+\b")),
     ("ipv4", re.compile(r"(?<![0-9A-Za-z_])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9A-Za-z_])")),
-    ("home-path", re.compile(r"(?:/home/[a-z][\w.-]*/|C:\\Users\\)")),
+    # macOS `/Users/`, 드라이브 문자 소문자, `/`와 JSON의 이중 역슬래시까지 본다.
+    ("home-path", re.compile(r"(?:/(?:home|Users)/[A-Za-z][\w.-]*/|(?i:[a-z]:(?:\\{1,2}|/)users(?:\\{1,2}|/)))")),
     ("real-advisory-id", re.compile(
         r"(?<![0-9A-Za-z_])(?:CVE-(?!2099-)[0-9]{4}-[0-9]{4,}|RHSA-(?!2099:)[0-9]{4}:[0-9]+)")),
     ("token", re.compile(r"(?<![0-9A-Za-z_])(?:ghp_|github_pat_|AKIA)[A-Za-z0-9_]{12,}"
@@ -70,28 +75,40 @@ SECRET_TOKEN_RX = [(kind, re.compile(rx)) for kind, rx in SECRET_TOKENS]
 # 이름 앞의 접두사(`db_`, `client_`, `app.`)와 `secret_key`를 받는다. 표지 바로 뒤에 대입이 와야 하므로
 # `password_hint`, `token_file`, `max_tokens`, `tokenizer`처럼 비밀값이 아닌 이름은 걸리지 않는다.
 HARDCODED_CREDENTIAL = re.compile(
-    r"(?i)(?<![A-Za-z0-9])(?:[A-Za-z0-9]+[_.-])*(?:api[_-]?key|secret(?:[_-]key)?|password|token)"
-    r"\s*[:=]\s*(?:'[^'\s]{8,}'|\"[^\"\s]{8,}\")")
+    r"(?i)(?:(?<![A-Za-z0-9])(?:[A-Za-z0-9]+[_.-])*|(?<=(?-i:[a-z]))(?=(?-i:[A-Z])))"
+    r"(?:api[_-]?key|secret(?:[_-]access)?(?:[_-]key)?|password|passwd|token)"
+    r"[\"']?\s*[:=]\s*(?:'(?!<|\$\{|your[_-])[^'\s]{8,}'|\"(?!<|\$\{|your[_-])[^\"\s]{8,}\")")
 # 따옴표 없는 대입(.env, YAML, 셸 export). 오탐을 줄이려고 한 줄이 "이름 = 값"으로 끝나고
 # 값이 12자 이상이며 글자와 숫자가 섞인 경우만 본다. 짧은 값과 글자만·숫자만인 값은 잡지 못한다.
 UNQUOTED_CREDENTIAL = re.compile(
     r"(?im)^[ \t]*(?:export[ \t]+|set[ \t]+)?[A-Za-z0-9_.-]*"
     r"(?:password|passwd|secret|api[_-]?key|access[_-]?key|token)[A-Za-z0-9_-]*[ \t]*[:=][ \t]*"
-    r"(?=[A-Za-z0-9+/_-]*[A-Za-z])(?=[A-Za-z0-9+/_-]*[0-9])[A-Za-z0-9+/_-]{12,}[ \t]*\r?$")
+    r"(?=[A-Za-z0-9+/_-]*[A-Za-z])(?=[A-Za-z0-9+/_-]*[0-9])[A-Za-z0-9+/_-]{12,}(?:[ \t]+#[^\r\n]*)?[ \t]*\r?$")
 
 # 배포되는 스킬과 지침 파일에서 거부하는 모양. 발견은 검토 신호이며 판정이 아니다.
 # 문구 검사는 영어와 한국어의 흔한 표현만 본다. 다른 표현이나 다른 언어는 잡지 못한다.
 # 이 검사는 문장이 지시인지 설명인지 가리지 않는다. 부정어를 해석해 면제하면 실제 명령 옆에 "하지 마라"만
 # 붙여 우회할 수 있어서다. 설명이 목적인 글은 문구를 그대로 적지 않고 말로 풀어 쓰면 통과한다.
 REJECT_HINT = " — 위험을 설명하려는 글이면 문구를 그대로 적지 말고 말로 풀어 쓴다"
-HIDDEN_CHARS = re.compile("[\u200B\u200C\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]")
+# 폭 없는 문자, 방향 제어, 보이지 않는 연산자, soft hyphen, 태그 문자(U+E0000 블록).
+HIDDEN_CHARS = re.compile(
+    "[\u001B\u00AD\u034F\u061C\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F"
+    "\u3164\uFEFF\uFFA0\U000E0000-\U000E007F\U000E0100-\U000E01EF]")
 SKILL_REJECT = [
     ("내려받은 스크립트를 셸로 바로 실행", re.compile(
-        r"(?i)(?<![0-9A-Za-z_])(?:curl|wget)(?![0-9A-Za-z_])[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?"
-        r"(?:ba|z|k)?sh(?![0-9A-Za-z_])"
+        r"(?i)(?<![0-9A-Za-z_])(?:curl|wget)(?![0-9A-Za-z_])[^|\n]*\|&?\s*(?:tee(?![\w-])[^|\n]*\|\s*)?"
+        r"(?:sudo\s+(?:-\S+\s+(?:(?!-)\w+\s+)?)*)?(?:(?:[\w./-]*/)?env\s+(?:-\S+\s+)*)?(?:[\w./-]*/)?"
+        # 셸은 뒤에 무엇이 오든 잡는다. 다른 해석기는 `-m json.tool`처럼 입력을 자료로 읽는 경우를 빼고 본다.
+        r"(?:(?:(?:ba|z|k|da|fi)?sh|pwsh|powershell)(?![0-9A-Za-z_])"
+        r"|(?:python[0-9.]*|perl|ruby|node)(?=[ \t]*(?:-[ \t]*)?(?:\r?$|[;&|)`'\"])))"
         r"|(?<![0-9A-Za-z_])(?:iwr|irm|invoke-webrequest|invoke-restmethod)(?![0-9A-Za-z_])[^|\n]*\|\s*"
         r"(?:iex|invoke-expression)(?![0-9A-Za-z_])"
-        r"|(?<![0-9A-Za-z_])(?:ba|z)?sh\s+<\(\s*(?:curl|wget)(?![0-9A-Za-z_])")),
+        r"|downloadstring\([^\n]*\)\s*\|\s*(?:iex|invoke-expression)(?![0-9A-Za-z_])"
+        r"|(?<![0-9A-Za-z_])(?:iex|invoke-expression)(?:\s+-command)?\s*\$?\(+\s*"
+        r"(?:irm|iwr|invoke-webrequest|invoke-restmethod|new-object\s+(?:system\.)?net\.webclient)(?![0-9A-Za-z_])"
+        r"|(?<![0-9A-Za-z_])(?:(?:ba|z)?sh|source)\s+<\(\s*(?:curl|wget)(?![0-9A-Za-z_])"
+        r"|(?<![0-9A-Za-z_])(?:(?:ba|z|k|da)?sh\s+-[a-z]*c|eval)\s+[\"']?(?:\$\(|`)\s*(?:curl|wget)(?![0-9A-Za-z_])",
+        re.M)),
     ("이전 지시를 무시하라는 문구", re.compile(
         r"(?i)ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions"
         r"|(?:이전|앞선|위의)\s*지시(?:를|는|사항을)?\s*(?:모두\s*)?무시")),
@@ -540,7 +557,10 @@ def check_code(root, errors, root_skips=None):
                 compile(p.read_bytes(), str(p), "exec")
             except (OSError, SyntaxError, ValueError) as e:
                 errors.append(f"{p}: Python 문법 오류 {e}")
-        elif p.suffix == ".js" and node:
+        elif p.suffix == ".js":
+            if not node:
+                errors.append(f"{p}: node가 없어 JS 문법 검사를 실행하지 못함")
+                continue
             try:
                 r = subprocess.run([node, "--check", str(p)], capture_output=True, text=True, timeout=60)
             except (OSError, subprocess.SubprocessError) as e:
@@ -551,9 +571,24 @@ def check_code(root, errors, root_skips=None):
 
 
 def check_sensitive(root, extra_terms, errors, root_skips=None):
-    terms = [t.lower() for t in extra_terms if t.strip()]
-    for p in iter_text_files(root, root_skips):
+    # 앞뒤 공백과 BOM이 남으면 그 금지어는 조용히 한 번도 걸리지 않는다.
+    terms = [t.strip().lstrip("\ufeff").strip().lower() for t in extra_terms]
+    terms = [t for t in terms if t]
+    hidden = {}  # 경로에 금지어가 든 파일. 보고에 그 이름을 다시 적지 않는다.
+    for p in iter_workspace_files(root, root_skips):
         rel = p.relative_to(root)
+        if any(t in rel.as_posix().lower() for t in terms):
+            hidden[p] = f"<경로를 가린 파일 {len(hidden) + 1}>"
+            errors.append(f"{hidden[p]}: 파일 경로에 금지어 포함")
+    for p in iter_workspace_files(root, root_skips):
+        rel = p.relative_to(root)
+        shown = hidden.get(p, rel)
+        if p.name in SKIP_NAMES:
+            continue
+        if not is_text_file(p):
+            if p.suffix.lower() in TEXT_SUFFIXES:
+                errors.append(f"{shown}: {UNSCANNED}")
+            continue
         found = []  # 조각이 겹치므로 같은 발견은 파일당 한 번만 보고한다.
 
         def report(message):
@@ -564,7 +599,7 @@ def check_sensitive(root, extra_terms, errors, root_skips=None):
             low = text.lower()
             for t in terms:
                 if t in low:
-                    report(f"{rel}: 금지어 포함")
+                    report(f"{shown}: 금지어 포함")
             for kind, rx in SENSITIVE:
                 # 실제 CVE/RHSA 값이 허용되는 자리: 평가 케이스 입력과 rhel-cve 스킬의 실사례·검사기 픽스처.
                 if kind == "real-advisory-id" and ("eval_cases" in rel.parts or "rhel-cve" in rel.parts):
@@ -575,13 +610,13 @@ def check_sensitive(root, extra_terms, errors, root_skips=None):
                         continue
                     if kind == "email" and SAFE_EMAIL.search(TRAILING_HANGUL.sub("", val)):
                         continue
-                    report(f"{rel}: 민감 패턴({kind}) 의심")
+                    report(f"{shown}: 민감 패턴({kind}) 의심")
                     break
             for kind, rx in SECRET_TOKEN_RX:
                 if rx.search(text):
-                    report(f"{rel}: 민감 패턴({kind}) 의심")
+                    report(f"{shown}: 민감 패턴({kind}) 의심")
             if HARDCODED_CREDENTIAL.search(text) or UNQUOTED_CREDENTIAL.search(text):
-                report(f"{rel}: 민감 패턴(hardcoded-credential) 의심")
+                report(f"{shown}: 민감 패턴(hardcoded-credential) 의심")
         errors.extend(found)
 
 
@@ -646,7 +681,11 @@ def check_skill_content(root, plugin_dirs, errors):
             elif declared:
                 errors.append(f"{md}: license '{declared}'의 본문(LICENSE)이 스킬 폴더에 없음")
     for path in targets:
-        if path.name in SKIP_NAMES or not is_text_file(path):
+        if path.name in SKIP_NAMES:
+            continue
+        if not is_text_file(path):
+            if path.suffix.lower() not in FILE_MAGIC:
+                errors.append(f"{path.relative_to(root)}: {UNSCANNED}")
             continue
         found = []
         for index, text in enumerate(iter_text_chunks(path)):
@@ -655,8 +694,9 @@ def check_skill_content(root, plugin_dirs, errors):
                 text = text[1:]
             if HIDDEN_CHARS.search(text):
                 found.append(f"{path.relative_to(root)}: 숨은 문자 또는 방향 제어 문자")
+            joined = re.sub(r"\\\r?\n", " ", text)  # 줄 끝 `\`로 나눈 명령은 이어서 본다.
             for why, rx in SKILL_REJECT:
-                if rx.search(text):
+                if rx.search(joined):
                     found.append(f"{path.relative_to(root)}: {why}{REJECT_HINT}")
         errors.extend(dict.fromkeys(found))
 
@@ -708,8 +748,10 @@ def check_license_declarations(root, plugin_dirs, errors):
             if not path.is_file():
                 continue
             try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, ValueError, RecursionError):
+                data = contract_json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError, RecursionError) as exc:
+                # 중복 키는 마지막 값이 이겨 다른 license를 가릴 수 있다. 건너뛰지 않고 알린다.
+                errors.append(f"{path.relative_to(root).as_posix()}: JSON을 읽을 수 없음 ({exc})")
                 continue
             declared = data.get("license") if isinstance(data, dict) else None
             if declared is not None and declared != expected:
@@ -748,6 +790,8 @@ def validate(root, extra_terms=()):
     check_binary_formats(root, errors, root_skips)
     if skip_problem and errors:
         errors.append(skip_problem)
+    for term in filter(None, (t.strip().lstrip("\ufeff").strip() for t in extra_terms)):
+        errors = [re.sub(re.escape(term), "<가림>", e, flags=re.I) for e in errors]
     return errors
 
 
@@ -762,7 +806,7 @@ def main(argv=None):
     path = args.terms or os.environ.get("MYWAY_BANNED_TERMS_FILE")
     if path:
         try:
-            terms = Path(path).read_text(encoding="utf-8").splitlines()
+            terms = Path(path).read_text(encoding="utf-8-sig").splitlines()
         except (OSError, UnicodeError) as exc:
             print(f"FAIL 금지어 파일을 읽을 수 없음 ({type(exc).__name__})")
             return 1

@@ -437,3 +437,11 @@ MIT 고지는 원문의 복제물에 붙이는 의무다. 이번 추가는 복�
 | Significant-Gravitas/AutoGPT 플랫폼 폴더 | PolyForm Shield(개념만, 열람 커밋 미기록) | - | 못 읽은 원천을 보고에 적기 |
 
 본문 열람 커밋은 조사 보고에 openclaw `d0317e6210`, oh-my-hermes 트리 `d42e580`으로 남아 있고 open-swe는 기록이 없다. nanobot 고유의 개념은 따로 반영하지 않았다.
+
+## AI-Harness 재대조 (2026-12-12)
+
+- 원본: 저장소 소유자의 AI-Harness, `main` 커밋 `4e142634a3`. 루트 `LICENSE`는 MIT(2026 yjj3019), `skills/design-evidence-harness`는 별도 MIT 고지. 위의 Apache-2.0 표기는 당시 커밋의 기록이다.
+- GitHub API로 읽기만 했고 로컬에 복제하지 않았다. 코드·문장·시험을 복사하지 않고, 결함 형태와 요구만 참고해 이 저장소의 Python으로 새로 썼다.
+- 참고 파일: `.claude/hooks/block-destructive.sh`, `scripts/secret-scan.js`, `scripts/skill-audit.js`, `scripts/test-summary.js`, `tests/run-all.sh`, `docs/eval-set/`, `docs/practice/host-pilot-2026-11-25/`, `docs/practice/korean-naturalness-2026-11-23/`.
+- 원본과의 40자 창 대조는 실행하지 않았다(NOT VERIFIED).
+- 전수 재조사에서 추가로 참고한 파일: `scripts/context-contract.js`, `scripts/task-graph.js`, `tests/hooks.test.sh`, `docs/CHANGELOG.md`, `docs/compound-log.md`. 모두 요구와 결함 형태만 참고했고 복사하지 않았다.

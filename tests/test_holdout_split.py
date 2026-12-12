@@ -44,6 +44,29 @@ class RepositorySplit(unittest.TestCase):
         self.assertEqual(split["holdout"]["files"], [])
 
 
+class StrictSplit(unittest.TestCase):
+    def split(self, **entry):
+        data = holdout_check.load_split()
+        data["holdout"]["status"] = "SEALED"
+        data["holdout"]["files"] = [{"name": "sealed.json", "sha256": "a" * 64, "cases": 1, **entry}]
+        return data
+
+    def test_duplicate_key_in_the_split_file_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "split.json"
+            path.write_text('{"holdout": 1, "holdout": 2}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                holdout_check.load_split(path)
+
+    def test_bad_hash_name_and_version_type_are_reported(self):
+        self.assertEqual(holdout_check.check_split(self.split()), [])
+        for entry in ({"sha256": "z" * 64}, {"name": "../x.json"}):
+            self.assertTrue(holdout_check.check_split(self.split(**entry)), entry)
+        data = self.split()
+        data["schema_version"] = True
+        self.assertTrue(holdout_check.check_split(data))
+
+
 class Synthetic(unittest.TestCase):
     def test_undeclared_case_file_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:

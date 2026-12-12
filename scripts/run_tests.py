@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 MIN_TEST_FILES = 33
-MIN_TESTS = 613
+MIN_TESTS = 630
 
 
 def _select(suite, keyword):
@@ -33,7 +33,8 @@ def run(start_dir, min_files=0, min_tests=0, pattern="test*.py", keyword=None):
         suite = _select(suite, keyword)
     result = unittest.TextTestRunner(verbosity=1).run(suite)
     print(f"실행 {result.testsRun}건, 실패 {len(result.failures) + len(result.errors)}건, skip {len(result.skipped)}건")
-    ok = result.wasSuccessful() and result.testsRun > 0 and not result.skipped
+    # 실패가 예정된 시험(expectedFailure)도 통과로 세지 않는다.
+    ok = result.wasSuccessful() and result.testsRun > 0 and not result.skipped and not result.expectedFailures
     files = len(list(start.glob("test*.py")))
     if files < min_files or result.testsRun < min_tests:
         print(f"하한 미달: 테스트 파일 {files}개(최소 {min_files}), 실행 {result.testsRun}건(최소 {min_tests})")

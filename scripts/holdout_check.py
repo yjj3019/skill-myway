@@ -11,9 +11,13 @@
 """
 import argparse
 import hashlib
+import re
 import json
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import contract_json  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES_DIR = ROOT / "tests" / "eval_cases"
@@ -28,19 +32,19 @@ def sha256_text(path):
 
 
 def case_items(path):
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    data = contract_json.loads(Path(path).read_text(encoding="utf-8"))
     items = data["cases"] if isinstance(data, dict) else data
     return [item for item in items if isinstance(item, dict) and "id" in item and "request" in item]
 
 
 def load_split(path=SPLIT):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    return contract_json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def check_split(split, cases_dir=CASES_DIR):
     """개발용 선언이 저장소의 사례 파일 전부를 덮는지, 미노출 선언이 형식에 맞는지 본다."""
     errors = []
-    if not isinstance(split, dict) or set(split) != KEYS or split.get("schema_version") != 1:
+    if not isinstance(split, dict) or set(split) != KEYS or type(split.get("schema_version")) is not int or split["schema_version"] != 1:
         return ["tests/eval_split.json의 키가 올바르지 않다"]
     holdout = split["holdout"]
     if not isinstance(holdout, dict) or set(holdout) != HOLDOUT_KEYS:
@@ -60,9 +64,11 @@ def check_split(split, cases_dir=CASES_DIR):
         if not isinstance(entry, dict) or set(entry) != {"name", "sha256", "cases"}:
             errors.append("holdout.files 항목은 name·sha256·cases만 가진다")
             continue
-        if entry["name"] in present or entry["name"] in declared:
+        if not (isinstance(entry["name"], str) and re.fullmatch(r"[\w.-]+\.json", entry["name"])):
+            errors.append(f"파일 이름 형식 오류: {entry['name']}")
+        elif entry["name"] in present or entry["name"] in declared:
             errors.append(f"미노출 파일이 저장소 사례 폴더에 있다: {entry['name']}")
-        if not (isinstance(entry["sha256"], str) and len(entry["sha256"]) == 64):
+        if not (isinstance(entry["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])):
             errors.append(f"sha256 형식 오류: {entry['name']}")
         if type(entry["cases"]) is not int or entry["cases"] <= 0:
             errors.append(f"사례 수 형식 오류: {entry['name']}")

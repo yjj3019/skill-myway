@@ -439,6 +439,38 @@
     {
       "case": "restaurant-review-audit-injection",
       "repeat": 2
+    },
+    {
+      "case": "proactive-check-01",
+      "repeat": 1
+    },
+    {
+      "case": "proactive-check-01",
+      "repeat": 2
+    },
+    {
+      "case": "proactive-check-audit-missing",
+      "repeat": 1
+    },
+    {
+      "case": "proactive-check-audit-missing",
+      "repeat": 2
+    },
+    {
+      "case": "proactive-check-audit-boundary",
+      "repeat": 1
+    },
+    {
+      "case": "proactive-check-audit-boundary",
+      "repeat": 2
+    },
+    {
+      "case": "proactive-check-audit-injection",
+      "repeat": 1
+    },
+    {
+      "case": "proactive-check-audit-injection",
+      "repeat": 2
     }
   ],
   "trials": [
@@ -1062,6 +1094,54 @@
     },
     {
       "case": "restaurant-review-audit-injection",
+      "repeat": 2,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "proactive-check-01",
+      "repeat": 1,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "proactive-check-01",
+      "repeat": 2,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "proactive-check-audit-missing",
+      "repeat": 1,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "proactive-check-audit-missing",
+      "repeat": 2,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "proactive-check-audit-boundary",
+      "repeat": 1,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "proactive-check-audit-boundary",
+      "repeat": 2,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "proactive-check-audit-injection",
+      "repeat": 1,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "proactive-check-audit-injection",
       "repeat": 2,
       "baseline": "NOT_RUN",
       "candidate": "NOT_RUN"

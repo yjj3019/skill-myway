@@ -322,6 +322,36 @@ class SilentSkips(TreeCase):
             self.assertIsNotNone(validate_repo.HIDDEN_CHARS.search(char), repr(char))
 
 
+class FolderCases(unittest.TestCase):
+    """파일 사례는 폴더 밖에 쓸 수 없고, 스킬 없는 팔에는 플러그인이 보이지 않아야 한다."""
+
+    def case(self, files):
+        return {"schema_version": 2, "cases": [{"id": "x-1", "skill": "proactive-check", "request": "가상 폴더를 점검해 줘",
+                                                "required": [], "forbidden": [], "max_chars": 100, "files": files}]}
+
+    def test_fixture_paths_that_escape_or_load_as_instructions_are_rejected(self):
+        import simulate_eval
+        self.assertEqual(simulate_eval.validate(self.case({"mail/a.txt": "x"}), require_coverage=False), [])
+        for name in ("../a", "/a", "C:/a", "a\\b", ".claude/settings.json", "sub/CLAUDE.md", ""):
+            self.assertTrue(simulate_eval.validate(self.case({name: "x"}), require_coverage=False), repr(name))
+
+    def test_isolated_command_hides_the_plugin_from_the_arm_without_skills(self):
+        import run_eval
+        with unittest.mock.patch.dict(os.environ, {"MYWAY_SKILLS_DISABLE": ""}):
+            none = run_eval.platform_command("claude", "p", skills=False, isolated=True)
+            skill = run_eval.platform_command("claude", "p", isolated=True)
+            plain = run_eval.platform_command("claude", "p")
+        self.assertIn("--strict-mcp-config", none)
+        self.assertFalse([part for part in none if part in ("--plugin-dir", "--add-dir")])
+        self.assertIn("--add-dir", skill)
+        self.assertNotIn("--strict-mcp-config", plain)
+
+    def test_fixture_change_changes_the_manifest(self):
+        import simulate_eval
+        first, second = (simulate_eval.manifest(self.case({"a.txt": text}))["cases"][0] for text in ("1", "2"))
+        self.assertNotEqual(first["files_sha256"], second["files_sha256"])
+
+
 class CodeSyntax(TreeCase):
     def test_script_check_that_does_not_finish_is_reported_not_raised(self):
         self.write("a.js", "const x = 1;\n")

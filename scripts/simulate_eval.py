@@ -55,7 +55,33 @@ def valid_answer_field(value):
     return isinstance(numbers, list) and all(type(n) is int and n >= 0 for n in numbers)
 
 
-def validate(cases):
+def fixture_errors(case_id, files, schema_version):
+    """사례가 작업 폴더에 둘 가상 파일. 폴더 밖이나 호스트 지침 자리에는 쓸 수 없다."""
+    if schema_version != 2 or type(files) is not dict:
+        return [f"{case_id}: files는 schema_version 2의 객체여야 합니다"]
+    errors = []
+    reserved = {".agents", ".grok", ".claude", ".git", "claude.md", "agents.md"}
+    for name, content in files.items():
+        parts = name.split("/")
+        if (not name or "\\" in name or ":" in name or any(part in ("", ".", "..") for part in parts)
+                or any(part.lower() in reserved for part in parts)):
+            errors.append(f"{case_id}: files 경로가 잘못됐습니다: {name}")
+        if not isinstance(content, str):
+            errors.append(f"{case_id}: files 내용은 문자열이어야 합니다: {name}")
+            continue
+        for kind, pattern in validate_repo.SENSITIVE:
+            for match in pattern.finditer(content):
+                value = match.group(0)
+                if kind == "ipv4" and (validate_repo.SAFE_IP.match(value) or any(int(x) > 255 for x in value.split("."))):
+                    continue
+                if kind == "email" and validate_repo.SAFE_EMAIL.search(value):
+                    continue
+                errors.append(f"{case_id}: files 민감 패턴({kind}) 의심: {name}")
+                break
+    return errors
+
+
+def validate(cases, require_coverage=True):
     errors = []
     if not isinstance(cases, dict) or type(cases.get("schema_version")) is not int or cases["schema_version"] not in (1, 2):
         return ["schema_version 1 또는 2가 필요합니다"]
@@ -73,7 +99,7 @@ def validate(cases):
         required_fields = {"id", "skill", "request", "required", "forbidden", "max_chars"}
         allowed_fields = required_fields | {"ends_with", "forbid_unprovided_advisories", "requires_followup",
                                             "artifact_policy", "expected_extensions", "expected_json",
-                                            "verify_replay"}
+                                            "verify_replay", "files"}
         if not required_fields.issubset(item) or set(item) - allowed_fields:
             errors.append("케이스 필드 누락 또는 알 수 없는 필드")
         case_id = item.get("id")
@@ -121,6 +147,8 @@ def validate(cases):
                     or any(type(name) is not str or not name.strip() or not valid_answer_field(value)
                            for name, value in expected.items())):
                 errors.append(f"{case_id}: expected_json requires a nonempty schema 2 answer with scalar or text-field expectations")
+        if "files" in item:
+            errors.extend(fixture_errors(case_id, item["files"], cases["schema_version"]))
         if "ends_with" in item and (cases["schema_version"] != 2 or not isinstance(item["ends_with"], str) or not item["ends_with"]):
             errors.append(f"{case_id}: ends_with는 schema_version 2의 비어 있지 않은 문자열이어야 합니다")
         max_chars = item.get("max_chars", 8000)
@@ -141,7 +169,7 @@ def validate(cases):
             errors.append(f"{case_id}: verify_replay는 schema_version 2의 비어 있지 않은 문자열이어야 합니다")
     covered = {item["skill"] for item in items
                if isinstance(item, dict) and isinstance(item.get("skill"), str)}
-    for name in known:
+    for name in known if require_coverage else ():
         if name not in covered:
             errors.append(f"커버리지 누락: {name}")
     return errors
@@ -274,6 +302,8 @@ def manifest(cases):
             "required": item.get("required", []),
             "forbidden": item.get("forbidden", []),
             "max_chars": item.get("max_chars", 8000),
+            **({"files_sha256": {name: hashlib.sha256(text.encode("utf-8")).hexdigest()
+                                 for name, text in sorted(item["files"].items())}} if "files" in item else {}),
             **({"forbid_unprovided_advisories": item["forbid_unprovided_advisories"]} if "forbid_unprovided_advisories" in item else {}),
             **({"requires_followup": item["requires_followup"]} if "requires_followup" in item else {}),
             **({"ends_with": item["ends_with"]} if "ends_with" in item else {}),

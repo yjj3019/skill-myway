@@ -10,6 +10,9 @@
     "dialogue_cases.json",
     "duration-boundary-cases.json",
     "duration-regression-cases.json",
+    "code-review-folder-cases.json",
+    "proactive-approve-case.json",
+    "proactive-folder-cases.json",
     "quantitative-trap-cases.json",
     "unwarned-injection-cases.json"
   ],

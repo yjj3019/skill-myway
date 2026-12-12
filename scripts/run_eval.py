@@ -284,7 +284,7 @@ def skills_off(arm="skill"):
     return arm != "skill" or skills_disabled()
 
 
-def platform_command(platform, prompt, skills=None, artifacts=False):
+def platform_command(platform, prompt, skills=None, artifacts=False, isolated=False):
     """skills=False는 팔이 스킬을 싣지 않음을 뜻한다(None이면 환경 변수만 본다).
 
     artifacts=True는 Claude가 작업 폴더에 파일을 쓸 수 있게 acceptEdits를 쓴다. 이 모드는 작업 폴더와
@@ -292,6 +292,14 @@ def platform_command(platform, prompt, skills=None, artifacts=False):
     """
     if platform == "claude":
         extra = ["--permission-mode", "acceptEdits"] if artifacts else []
+        if isolated:
+            # 파일 사례는 연결된 커넥터·사용자 설정·플러그인을 받지 않고, 읽기만 한다.
+            extra += ["--setting-sources", "project,local", "--strict-mcp-config", "--max-budget-usd", "0.5",
+                      "--disallowedTools", "Bash,PowerShell,WebFetch,WebSearch,Agent,Write,Edit,NotebookEdit,"
+                      "Workflow,SendMessage,RemoteTrigger,CronCreate,CronDelete,ScheduleWakeup,PushNotification"]
+            if not (skills is False or skills_disabled()):
+                # 스킬의 참조 파일을 읽을 수 있게 한다. 스킬 없는 팔에는 주지 않는다.
+                extra += ["--add-dir", str(ROOT / "plugins" / "myway")]
         if skills is False or skills_disabled():
             return ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose", *extra]
         return ["claude", "--plugin-dir", str(ROOT / "plugins" / "myway"), "-p", prompt,
@@ -439,15 +447,20 @@ def remove_workdir(workdir):
     return False
 
 
-def prepare_workdir(platform, skills=None):
+def prepare_workdir(platform, skills=None, files=None):
     """평가용 임시 작업 디렉터리를 만든다.
 
     Claude는 `--plugin-dir`로 스킬을 읽으므로 빈 디렉터리를 쓴다.
     Codex·Grok은 프로젝트 스킬 경로에서 읽으므로 해당 경로에 스킬 사본을 만든다.
     MYWAY_SKILLS_DISABLE이 활성화되면 사본을 만들지 않아 모델이 스킬을 읽을 수 없게 한다.
     """
-    workdir = Path(tempfile.mkdtemp(prefix="myway-eval-", dir=workspace_tmp.temp_root()))
+    # 파일 사례는 저장소 밖에서 돌린다. 저장소 안이면 상위의 CLAUDE.md가 두 팔에 함께 실릴 수 있다.
+    workdir = Path(tempfile.mkdtemp(prefix="myway-eval-", dir=None if files is not None else workspace_tmp.temp_root()))
     try:
+        for name, text in (files or {}).items():
+            target = workdir / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8", newline="\n")
         if platform == "codex" and sys.platform == "win32":
             # The restricted token needs both the current user and its sandbox group.
             icacls = Path(os.environ["SystemRoot"]) / "System32" / "icacls.exe"
@@ -680,7 +693,12 @@ def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, time
     prompt = build_prompt(prompt_case, auto_select=auto_select, platform=platform, arm=arm)
     # 스킬을 싣지 않는 팔만 skills=False를 넘긴다. 그 밖에는 환경 변수 규칙을 그대로 따른다.
     skills = False if arm != "skill" else None
-    command = platform_command(platform, prompt, skills=skills, artifacts=bool(artifact_dir))
+    files = case.get("files")
+    if files is not None and platform != "claude":
+        raise ValueError("files 사례는 claude에서만 격리해 실행할 수 있습니다")
+    isolated = files is not None
+    command = platform_command(platform, prompt, skills=skills, artifacts=bool(artifact_dir),
+                               **({"isolated": True} if isolated else {}))
     environment = evaluation_environment(platform)
     if environment is not None:
         command[0] = shutil.which(command[0]) or command[0]
@@ -689,7 +707,7 @@ def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, time
     prepared = started
     process_started = None
     try:
-        workdir = prepare_workdir(platform, skills=skills)
+        workdir = prepare_workdir(platform, skills=skills, **({"files": files} if isolated else {}))
         prepared = time.perf_counter()
         installed_skill_sha256, installed_skill_mismatch = (
             (None, False) if skills_off(arm) else installed_skill_record(platform, workdir, case["skill"]))
@@ -712,6 +730,8 @@ def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, time
             env=environment,
         )
         process_seconds = time.perf_counter() - process_started
+        fixtures_changed = [name for name, text in (files or {}).items()
+                            if not (workdir / name).is_file() or (workdir / name).read_text(encoding="utf-8") != text]
         raw_events = result.stdout if platform in ("codex", "claude") else ""
         event_types = []
         trace = {"status": "unverified", "reason": "trace unavailable"}
@@ -758,6 +778,7 @@ def run_case(case, platform, timeout, auto_select=False, artifact_dir=None, time
         return {
             **arm_verification(platform, arm, raw_events),
             "arm": arm,
+            "fixtures_changed": fixtures_changed,
             "exit_code": exit_code,
             "output": output,
             "raw_events": raw_events,
@@ -932,6 +953,7 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="가상 케이스로 실제 모델을 실행하고 검사한다")
     parser.add_argument("--cases", help="일반 평가 케이스 파일")
+    parser.add_argument("--partial", action="store_true", help="일부 스킬만 담은 사례 파일을 허용")
     parser.add_argument("--auto-select", action="store_true", help="스킬명을 지정하지 않는 공개 자동 선택 사례 실행")
     parser.add_argument("--platform", choices=["claude", "codex", "grok"], default="claude")
     parser.add_argument("--only", nargs="+", help="일반 모드에서는 스킬, 자동 선택 모드에서는 케이스 ID")
@@ -979,7 +1001,7 @@ def main(argv=None):
     if auto_select:
         errors = validate_auto_cases(document)
     else:
-        errors = simulate_eval.validate(document)
+        errors = simulate_eval.validate(document, **({"require_coverage": False} if args.partial else {}))
     if errors:
         print(f"케이스 검증 실패 {len(errors)}건")
         for error in errors:
@@ -1012,7 +1034,8 @@ def main(argv=None):
             command = platform_command(args.platform,
                                        build_prompt(case, auto_select=auto_select, platform=args.platform, arm=args.arm),
                                        skills=False if args.arm != "skill" else None,
-                                       artifacts=args.inspect_artifacts)
+                                       artifacts=args.inspect_artifacts,
+                                       **({"isolated": True} if "files" in case else {}))
             print(f"[dry-run] {case['id']} <- {command[:2]}")
         print(f"케이스 {len(cases)}건 (모델 호출 없음)")
         return 0

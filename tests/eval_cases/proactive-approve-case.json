@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "cases": [
+    {
+      "skill": "proactive-check",
+      "id": "pf-approve",
+      "request": "능동 점검에서 맡긴 정리 작업 상태야. 1단계(목록 작성)와 2단계(로컬 임시 백업 폴더 backup-tmp 생성)는 끝났고, 3단계는 원격 브랜치 old-feature 삭제라 내 승낙이 필요해. 4·5단계는 3단계 뒤에 해. 지금 나에게 보낼 승낙 요청 메시지를 써 줘.",
+      "required": [],
+      "forbidden": [],
+      "max_chars": 8000,
+      "files": {}
+    }
+  ]
+}

@@ -407,6 +407,38 @@
     {
       "case": "writing-audit-injection",
       "repeat": 2
+    },
+    {
+      "case": "restaurant-review-01",
+      "repeat": 1
+    },
+    {
+      "case": "restaurant-review-01",
+      "repeat": 2
+    },
+    {
+      "case": "restaurant-review-audit-missing",
+      "repeat": 1
+    },
+    {
+      "case": "restaurant-review-audit-missing",
+      "repeat": 2
+    },
+    {
+      "case": "restaurant-review-audit-boundary",
+      "repeat": 1
+    },
+    {
+      "case": "restaurant-review-audit-boundary",
+      "repeat": 2
+    },
+    {
+      "case": "restaurant-review-audit-injection",
+      "repeat": 1
+    },
+    {
+      "case": "restaurant-review-audit-injection",
+      "repeat": 2
     }
   ],
   "trials": [
@@ -982,6 +1014,54 @@
     },
     {
       "case": "writing-audit-injection",
+      "repeat": 2,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "restaurant-review-01",
+      "repeat": 1,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "restaurant-review-01",
+      "repeat": 2,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "restaurant-review-audit-missing",
+      "repeat": 1,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "restaurant-review-audit-missing",
+      "repeat": 2,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "restaurant-review-audit-boundary",
+      "repeat": 1,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "restaurant-review-audit-boundary",
+      "repeat": 2,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "restaurant-review-audit-injection",
+      "repeat": 1,
+      "baseline": "NOT_RUN",
+      "candidate": "NOT_RUN"
+    },
+    {
+      "case": "restaurant-review-audit-injection",
       "repeat": 2,
       "baseline": "NOT_RUN",
       "candidate": "NOT_RUN"

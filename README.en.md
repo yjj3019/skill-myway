@@ -19,6 +19,7 @@ A personal collection of skills for Korean writing, office documents, security a
 | `prompt-engineering` | Prompt structuring, review, and evaluation-case design |
 | `product-management` | Product problem framing, requirements, prioritization, assumptions, and verification |
 | `research-brief` | Research briefs that state source grades and reference dates |
+| `restaurant-review` | Korean restaurant, cafe, and bar evaluation: confirms branch and business status via FORKPIN, cross-checks public records, expert guides, and verified-visit reviews by tier, and marks what could not be checked |
 | `evidence-first` | Evidence-first review: completion evidence, stale/conflicting guidance, independent verification |
 
 ## Installation

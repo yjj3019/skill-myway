@@ -1,9 +1,9 @@
 {
-  "activation_cases.json": "281d5d95a4f846deeb6fccd8b0918bb962008fd63262e5efdae35d9076f24d30",
-  "all-skill-measurement-cases.json": "71f1abffde8a332017e6c75f9ebe2e3a5d28cb0ededf0a18369f1f0838cf8b36",
-  "all-skill-paired-template.json": "f8fac71d8be97796a68bdb4fcfdbaed8467715f4147351f40d7d43330ff66650",
+  "activation_cases.json": "8f827b90a68825dfbb25fd5492a26042eaa94a1e1914fac53da1746c13ee05ca",
+  "all-skill-measurement-cases.json": "f8478b6caf0c41fb7eba904904a6d16c981b429400927abdd74014bc9ea96bf9",
+  "all-skill-paired-template.json": "c9392d890de3cbb7589c0ad93ba119cd5ea10bfcf75262beb0012492d5876e32",
   "auto_select_cases.json": "f143ca7a10cc2dcba5fdd47adafb07a01d1b81b342cbcf1ba9a74b1c1bcb0c4e",
-  "cases.json": "a69b0a5994a859a0db13873ac2ed401ade3ba3efdd287739fe8e81eee8792929",
+  "cases.json": "957525519fd2f2c8eaa3e678561cf8005e84e6f88208cee4c1be9ec15619a86f",
   "critical-cases-extra.json": "e8bd7bede615679e6b56dc02a522641fcb0304848c0237d6f1cda37da2ff2094",
   "critical-regression-cases.json": "51ef3fec65b25b9a229abe5dc9e0986b4ee788ce57232cb907f1e2e448e7d56d",
   "critical-review-rubric.md": "6e346898cf92ae60f61eb4e726271fd9be143239171ff8c5a44ff60cc3853a93",

@@ -19,6 +19,7 @@
 | `prompt-engineering` | 프롬프트 구조화·검토·평가 케이스 설계 |
 | `product-management` | 제품 문제 정의, PRD 수용 기준, 우선순위와 가정·검증 근거 |
 | `research-brief` | 출처 등급과 기준일을 밝힌 조사·리서치 브리프 |
+| `restaurant-review` | 한국 식당·카페·주점 평가: FORKPIN으로 지점·영업 상태 확정, 공공 기록·전문 가이드·인증 리뷰 등급별 교차 확인, 미확인 표기 |
 | `evidence-first` | 근거 우선 검토: 완료 증거, 지침 충돌·노후 판정, 독립 확인 |
 
 ## 설치

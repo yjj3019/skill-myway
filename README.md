@@ -10,12 +10,12 @@
 | --- | --- |
 | `writing` | 한국어 블로그·기술 기고·게시글·업무 문서 작성과 편집. 개인정보 점검과 실행 환경별 보정 포함 |
 | `document-authoring` | 기술 문서·매뉴얼·가이드·보고서의 구조, 근거 및 독자 관점 검토 |
-| `visual-design` | 웹 화면·대시보드·시각 자료의 설계, 접근성 및 화면 검증 |
+| `visual-design` | 웹 화면·대시보드·시각 자료의 설계, 접근성 및 화면 검증, 참고 화면 대조, 애니메이션·영상·GIF 확인 |
 | `office-docs` | PPTX·DOCX·XLSX 작성 규격, 장문 DOCX 빌드, HWP/HWPX 원문 읽기 |
-| `rhel-cve` | Red Hat 자료를 바탕으로 Confluence용 한국어 Markdown CVE 리포트 작성: 단건 `CVE-ID_리포트.md`, 다건/RHSB 통합, 명시적 다건 요약, 파일 없는 영향도 검증 답변 지원 |
+| `rhel-cve` | Red Hat 자료를 바탕으로 Confluence용 한국어 Markdown CVE 리포트 작성: 단건 `CVE-ID_리포트.md`, 다건/RHSB 통합, 명시적 다건 요약, 파일 없는 영향도 검증 답변 지원. 지정한 xlsx·표·열 구성 우선, 웹 자료 기준에 Red Hat MCP는 교차 확인용 |
 | `devlog` | Notion에 개발 이력 기록. 연결되지 않으면 `SESSION_LOG.md`에 기록 |
 | `incident-rca` | 장애·오류 원인 분석, 타임라인·가설·근거 분리, 재발 방지 대책 정리 |
-| `code-review` | 코드 변경 리뷰와 테스트 약화 점검, 기존 코드의 기능 구현·버그 수정과 호출 경로 검증 |
+| `code-review` | 코드 변경 리뷰와 테스트 약화 점검, 기존 코드의 기능 구현·버그 수정과 호출 경로 검증, 기준 구현과 똑같이 옮기기·대조, 원인 추적과 회귀 테스트 |
 | `prompt-engineering` | 프롬프트 구조화·검토·평가 케이스 설계 |
 | `product-management` | 제품 문제 정의, PRD 수용 기준, 우선순위와 가정·검증 근거 |
 | `research-brief` | 출처 등급과 기준일을 밝힌 조사·리서치 브리프 |
@@ -103,7 +103,7 @@ python3 scripts/install_skills.py --dest <경로>         # 원하는 위치
 
 ## RHEL CVE 리포트
 
-`rhel-cve`는 CVE ID 하나 또는 Red Hat CVE URL로 단건 Markdown 리포트를 만들고, 여러 CVE/RHSB는 한 파일로 통합합니다. 사용자가 요약 목록을 명시하면 다건 요약 모드를, 단순 영향 질문이면 파일 없는 대화 답변 모드를 유지합니다. 단건·통합 리포트는 스킬에 든 `scripts/check_report.py`(`plugins/myway/skills/rhel-cve/` 아래)로 제목·파일명·고정 섹션·패키지 표 구조를 검사합니다. 검사는 Red Hat 사실이나 출처의 진위를 확인하지 않습니다.
+`rhel-cve`는 CVE ID 하나 또는 Red Hat CVE URL로 단건 Markdown 리포트를 만들고, 여러 CVE/RHSB는 한 파일로 통합합니다. 사용자가 요약 목록을 명시하면 다건 요약 모드를, 단순 영향 질문이면 파일 없는 대화 답변 모드를 유지합니다. xlsx·표·열 구성을 지정하면 그 형식이 리포트 기본 형식보다 우선합니다. 단건·통합 리포트는 스킬에 든 `scripts/check_report.py`(`plugins/myway/skills/rhel-cve/` 아래)로 제목·파일명·고정 섹션·패키지 표 구조를 검사합니다. 검사는 Red Hat 사실이나 출처의 진위를 확인하지 않습니다.
 
 예시와 테스트 입력은 예약된 가상 식별자를 사용합니다. 외부 Red Hat·EPSS·CISA KEV 조회 결과의 최신성은 실제 요청 때 별도로 확인해야 합니다. HTTP 접근 실패·대체 소스·범위 축소·미확인은 리포트에 밝혀야 합니다.
 
@@ -139,7 +139,7 @@ python3 scripts/package_skill.py --skill all            # 업로드용 ZIP 생�
 
 진행 중인 개선 계획과 단계별 상태는 [개선 계획](docs/IMPROVEMENT-PLAN.md)에, 과거의 개선 분석은 [개선 검토](docs/archive/IMPROVEMENT-REVIEW-2026-11-08.md)에 있습니다. 품질 기준은 [품질 기준](docs/QUALITY-BAR.md)에, 스킬 추가·수정 절차는 [스킬 작성 안내](docs/SKILL-AUTHORING.md)에 있습니다. 리뷰 심각도와 증거 기준은 [리뷰 계약](docs/REVIEW-CONTRACT.md)에, 스킬 변경의 품질 비교는 [스킬 평가](docs/EVALUATION.md)에 있습니다. 블라인드 비교 패킷은 `python3 scripts/blind_review.py --help`로, 가상·실제 평가는 `python3 scripts/simulate_eval.py`와 `python3 scripts/run_eval.py --help`로 실행합니다. 검증된 현재 범위와 남은 미검증 항목은 [검증 현황](docs/VERIFICATION.md)을 확인하세요. 과거 실행 결과는 [평가 결과](docs/archive/EVALUATION-RESULTS-2026-11-01.md)에 있습니다.
 
-스킬을 수정할 때는 `VERSION`과 각 플랫폼 매니페스트의 버전을 함께 올립니다. 확인된 항목과 미검증 항목은 [검증 현황](docs/VERIFICATION.md)에 기록합니다.
+스킬을 수정할 때는 `VERSION`과 각 플랫폼 매니페스트의 버전을 함께 올리고, `CHANGELOG.md`와 `README.md`·`README.en.md`를 갱신합니다. 확인된 항목과 미검증 항목은 [검증 현황](docs/VERIFICATION.md)에 기록합니다.
 
 ## 라이선스와 출처
 

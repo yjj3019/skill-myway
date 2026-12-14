@@ -10,12 +10,12 @@ A personal collection of skills for Korean writing, office documents, security a
 | --- | --- |
 | `writing` | Writing and editing Korean blogs, technical posts, articles, and work documents. Includes personal-information checks and per-runtime adjustments |
 | `document-authoring` | Reader-focused technical documents, manuals, guides, reports, and source checks |
-| `visual-design` | Design, accessibility, and visual verification for interfaces and visual content |
+| `visual-design` | Design, accessibility, and visual verification for interfaces and visual content, comparison against a reference screen, and checks for animation, video, and GIF output |
 | `office-docs` | PPTX/DOCX/XLSX authoring specs, long DOCX builds, reading HWP/HWPX sources |
-| `rhel-cve` | Red Hat-based RHEL CVE analysis and Confluence-ready Korean Markdown reports: single-CVE, multi-CVE/RHSB integration, explicit batch summary, and file-free validation answers |
+| `rhel-cve` | Red Hat-based RHEL CVE analysis and Confluence-ready Korean Markdown reports: single-CVE, multi-CVE/RHSB integration, explicit batch summary, and file-free validation answers. A requested xlsx, table, or column layout takes priority; web data is the baseline and Red Hat MCP is used for cross-checking |
 | `devlog` | Logs development history to Notion. Falls back to `SESSION_LOG.md` when not connected |
 | `incident-rca` | Incident and error RCA: separates timeline, hypotheses, and evidence, then regression-prevention actions |
-| `code-review` | Code change review and weakened-test checks; feature work and bug fixes in existing code with call-path verification |
+| `code-review` | Code change review and weakened-test checks; feature work and bug fixes in existing code with call-path verification, porting to behave the same as a reference implementation, and root-cause tracing with regression tests |
 | `prompt-engineering` | Prompt structuring, review, and evaluation-case design |
 | `product-management` | Product problem framing, requirements, prioritization, assumptions, and verification |
 | `research-brief` | Research briefs that state source grades and reference dates |
@@ -103,7 +103,7 @@ Full requirements and unverified items are in [platform support status](docs/PLA
 
 ## RHEL CVE Reports
 
-`rhel-cve` accepts one CVE ID or Red Hat CVE URL for a single Markdown report, and integrates multiple CVEs or an RHSB into one report. It preserves explicit batch-summary requests and answers simple impact questions without creating a file. The skill's own `scripts/check_report.py` (under `plugins/myway/skills/rhel-cve/`) checks report title, filename, fixed sections, and package-table structure. It does not verify the truth of Red Hat data or citations.
+`rhel-cve` accepts one CVE ID or Red Hat CVE URL for a single Markdown report, and integrates multiple CVEs or an RHSB into one report. It preserves explicit batch-summary requests and answers simple impact questions without creating a file. A requested xlsx, table, or column layout takes priority over the default report format. The skill's own `scripts/check_report.py` (under `plugins/myway/skills/rhel-cve/`) checks report title, filename, fixed sections, and package-table structure. It does not verify the truth of Red Hat data or citations.
 
 Examples and test inputs use reserved fictional identifiers. Current Red Hat, EPSS, and CISA KEV values must be checked against live sources for each real request. Report blocked sources, fallback data, reduced scope, and unknown fields explicitly.
 
@@ -139,7 +139,7 @@ The validator checks manifests, version consistency, skill guidance and referenc
 
 The improvement plan in progress and its stage-by-stage status are in [improvement plan](docs/IMPROVEMENT-PLAN.md) (Korean); an earlier assessment is in [improvement review](docs/archive/IMPROVEMENT-REVIEW-2026-11-08.md). Quality criteria are in [quality bar](docs/QUALITY-BAR.md) and the skill authoring process in [skill authoring guide](docs/SKILL-AUTHORING.md). Review severity and evidence criteria are in [review contract](docs/REVIEW-CONTRACT.md), and quality comparisons for skill changes in [skill evaluation](docs/EVALUATION.md). Run blind comparison packets with `python3 scripts/blind_review.py --help`; simulated and real evaluations with `python3 scripts/simulate_eval.py` and `python3 scripts/run_eval.py --help`. See [verification status](docs/VERIFICATION.md) for verified scope and remaining unverified items. Historical execution results are in [evaluation results](docs/archive/EVALUATION-RESULTS-2026-11-01.md).
 
-When changing a skill, bump `VERSION` and the version in every platform manifest. Verified and unverified items are recorded in [verification status](docs/VERIFICATION.md).
+When changing a skill, bump `VERSION` and the version in every platform manifest, and update `CHANGELOG.md`, `README.md`, and `README.en.md`. Verified and unverified items are recorded in [verification status](docs/VERIFICATION.md).
 
 ## License and Sources
 

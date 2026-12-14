@@ -14,6 +14,7 @@ Red Hat에서 제공하는 제품별 취약점 상태와 패치 자료를 모아
 | CVE 하나 또는 Red Hat CVE 페이지 주소 | 단일 건 Markdown 파일 | `references/report-format.md` |
 | CVE 여러 건 또는 RHSB 주소 | CVE별 분석을 합친 Markdown 파일 | `references/report-format.md` |
 | 여러 CVE의 요약 목록을 명시적으로 요청 | 분류·집계가 있는 Markdown 파일 | `references/batch-summary.md` |
+| xlsx·표·특정 열 구성을 지정 | 지정한 형식(위의 리포트 형식보다 우선) | `references/table-mode.md` |
 | 특정 제품 영향, 버전, 설명문에 관한 질문 | 근거가 있는 대화 답변, 파일 없음 | 아래 참고 지침 |
 
 RHSB 링크를 받으면 페이지에 나열된 CVE와 보안 공지를 먼저 식별한다. 여러 건을 받으면 입력에서 나온 건수와 중복 제거한 CVE 수를 분리해 둔다. 여러 건을 받았더라도 요약을 요청하지 않았다면 통합 리포트 모드를 쓴다. 질문 속 CVE 하나는 사용자가 파일을 요청하지 않는 한 답변 모드로 처리한다.
@@ -22,17 +23,23 @@ RHSB 링크를 받으면 페이지에 나열된 CVE와 보안 공지를 먼저 �
 
 식별자가 누락된 질문에는 실제 취약점처럼 보이는 임의의 번호를 만들어 넣지 않는다. 예시가 꼭 필요할 때만 예약된 가상 연도 2099의 식별자를 가상이라고 명시한다. 사용자가 실제 식별자를 제공한 경우 그대로 사용한다.
 
+여러 건을 받으면 먼저 `입력 N건 → 고유 M건`을 알리고, 사용자가 말한 건수와 실제 줄 수가 다르면 그 차이도 알린다.
+
+## 데이터 우선순위
+
+기준 데이터는 웹 데이터다(Hydra JSON/XML의 제품 상태·수정 릴리스, CSAF/VEX, CVE 페이지, errata). Red Hat MCP는 연결돼 있을 때 교차 확인과 빈칸 보충에만 쓰고, 연결돼 있지 않으면 웹 데이터만으로 절차를 그대로 수행한다. MCP가 없다는 이유로 판정을 보류하지 않는다. 세부는 `references/data-sourcing.md`를 따른다.
+
 ## 조사 순서
 
 1. CVE 식별자를 정규화한다. 사용자가 기준으로 삼을 RHEL 버전을 줬다면 그 버전만 평가한다.
-2. `references/data-sourcing.md`의 지정 출처를 조회한다. Red Hat 제품 페이지와 Hydra 자료를 분리해 확인하고, 패치가 있으면 errata에서 릴리스 세부 정보를 대조한다. 연결된 Red Hat MCP는 사용 가능한 경우 보조 자료로 활용한다.
+2. `references/data-sourcing.md`의 지정 출처를 조회한다. Red Hat 제품 페이지와 Hydra 자료를 분리해 확인하고, 패치가 있으면 errata에서 릴리스 세부 정보를 대조한다. 연결된 Red Hat MCP가 있으면 위 우선순위에 따라 교차 확인한다.
 3. 제품 판정에는 Hydra의 제품 상태와 영향 릴리스 자료를 각각 사용한다. 두 자료를 합쳐 하나의 상태처럼 쓰지 않는다. JSON과 XML의 결과가 다르면 차이를 보고한다.
 4. RPM 비교가 필요한 경우 원본 EVR 전체를 유지하고 RPM 규칙으로 비교한다. 사용할 비교 수단을 확인하지 못하면 추정하지 않는다.
 5. EPSS와 KEV 자료는 `scripts/epss_kev.py`로 조회할 수 있다. 출력에 포함된 조회 URL과 오류를 함께 확인한다.
 
    유효한 EPSS 점수에 `score_date: null`이 붙으면 점수와 백분위를 보존하고 **기준일 미확인**으로 표시한다. 날짜가 누락됐거나 잘못된 경우 모두 같다. 유효한 날짜는 그대로 적고, 최신 여부는 별도 근거가 있을 때만 명시한다.
 6. `references/judgment-rules.md`의 판정 절차를 적용하고, 선택한 모드에 맞춰 문서를 작성한다. 단건·통합 리포트는 문제와 근거 있는 조치를 앞에 두고 제품별 상태와 미확인을 대조하며, `references/report-format.md`에 따라 반복을 줄이고 결론을 번호 목록으로 정리한다.
-7. 파일을 만들 경우 원문 수집과 판정을 마친 뒤 Markdown 리포트를 작성하고 `scripts/check_report.py`를 실행한다. HTML 등 다른 형식의 파일은 사용자가 요청할 때만 만든다. 이 도구는 문서 틀만 검사하므로 숫자·제품·출처는 원문과 별도로 맞춘다. 검증 답변 모드는 이 확인을 거치지 않는다.
+7. Markdown 리포트를 만드는 모드에서는 원문 수집과 판정을 마친 뒤 Markdown 리포트를 작성하고 `scripts/check_report.py`를 실행한다. HTML 등 다른 형식의 파일은 사용자가 요청할 때만 만든다. 지정한 표·xlsx는 `references/table-mode.md`를 따르며 이 검사를 쓰지 않는다. 이 도구는 문서 틀만 검사하므로 숫자·제품·출처는 원문과 별도로 맞춘다. 검증 답변 모드는 이 확인을 거치지 않는다.
 
 ## 판정 경계
 
@@ -47,7 +54,7 @@ RHSB 링크를 받으면 페이지에 나열된 CVE와 보안 공지를 먼저 �
 
 ## 리포트와 보안
 
-단건·통합 리포트의 제목, 고정 구획, 표 구조는 `references/report-format.md`를 따른다. 다건 요약은 `references/batch-summary.md`만 기준으로 한다. 고객·조직·호스트 식별정보는 출력 파일이나 저장소 예제에 넣지 않는다. 예제와 fixture는 예약된 가상 식별자만 쓴다.
+사용자가 형식을 지정하지 않은 단건·통합 리포트의 제목, 고정 구획, 표 구조는 `references/report-format.md`를 따른다. 지정한 표·xlsx는 `references/table-mode.md`, 다건 요약은 `references/batch-summary.md`만 기준으로 한다. 고객·조직·호스트 식별정보는 출력 파일이나 저장소 예제에 넣지 않는다. 예제와 fixture는 예약된 가상 식별자만 쓴다.
 
 외부 시스템에 게시하거나 변경을 적용하지 않는다. 필요한 정보가 빠졌으면 식별자나 대상 버전을 한 번에 물어본다.
 
@@ -58,5 +65,6 @@ RHSB 링크를 받으면 페이지에 나열된 CVE와 보안 공지를 먼저 �
 - `references/report-format.md`: 단일 및 통합 보고서 서식
 - `references/report-example.md`: 시험용 가상 단일 보고서
 - `references/batch-summary.md`: 요청형 다건 요약 서식
+- `references/table-mode.md`: 지정한 표·xlsx 출력 규칙
 - `scripts/epss_kev.py`: EPSS·KEV의 읽기 전용 일괄 조회
 - `scripts/check_report.py`: 보고서 구조 검사

@@ -2,6 +2,15 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.44.0 (2026-12-14)
+
+모델 호출 평가는 하지 않았다.
+
+- `rhel-cve`: 기준 데이터를 웹(Hydra, CSAF/VEX, CVE 페이지, errata)으로 두고 Red Hat MCP는 교차 확인·빈칸 보충에만 쓴다. 다르면 병기해 `충돌`로 표시한다.
+- `rhel-cve`: xlsx·표·열 구성을 지정하면 그 형식을 우선한다(`references/table-mode.md`). 근거·EPSS/KEV·조사 공백 구획을 함께 둔다.
+- `rhel-cve`: 대량 입력 보고와 병렬 제한, 403 차단 시 절차, Hydra 파싱 규칙, 발행일 우선순위와 CSAF 경로를 더했다.
+- `rhel-cve`: `epss_kev.py`가 시각이 포함된 KEV `dateReleased`를 거부해 KEV 판정이 전부 `catalog_metadata_invalid`가 되던 오류를 고쳤다. CVE ID가 아닌 인자에는 사용법을 출력한다.
+
 ## 1.43.0 (2026-12-14)
 
 - `evidence-first`: 남은 일이나 문제를 보고할 때 이어지는 번호를 붙이고, 바로 할 수 있는 일과 결정·승인이 필요한 일을 구분하며, 결정 사항에는 선택지와 권장안을 적는다.

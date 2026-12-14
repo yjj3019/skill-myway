@@ -92,7 +92,7 @@ Environment
 - 행 순서는 RHEL 10 → 6, 같은 메이저 안에서는 최신 스트림 먼저. `package_state`와 `affected_release`를 모두 옮긴다.
 - Fixed Package: NVR + 아키텍처(`.x86_64`/`.noarch`). 비교는 원본 EVR에서 epoch를 보존하고 RPM 규칙으로 마친 뒤, 고객 양식이 요구할 때만 표시용 epoch를 생략한다. 미수정은 `미발행 ({fix_state})`, 데이터 없음은 `평가 데이터 없음`, 확인 못 한 값은 `미확인`.
 - RHSA: `[RHSA-YYYY:NNNNN](https://access.redhat.com/errata/RHSA-YYYY:NNNNN)`, 없으면 `-`.
-- Release Date: `YYYY-MM-DD`. 비고에 ELS 채널, errata 본문 미확인, 이상 데이터 여부를 적는다.
+- Release Date: `YYYY-MM-DD`. errata `issue_date`를 우선한다(`data-sourcing.md`의 발행일 규칙). 비고에 ELS 채널, errata 본문 미확인, 이상 데이터 여부를 적는다.
 - 표 아래에 생성일·타임스탬프 등 메타정보를 붙이지 않는다.
 
 ## 간결한 본문 규칙

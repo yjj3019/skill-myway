@@ -29,6 +29,7 @@ REQUEST_AGENT = "skill-myway-rhel-cve/1"
 MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 REQUEST_GROUP_SIZE = 100
 DEFAULT_NETWORK_BUDGET_SECONDS = 45.0
+USAGE = "usage: epss_kev.py CVE-YYYY-NNNN [CVE-YYYY-NNNN ...]"
 KEV_OUTPUT_FIELDS = ("dateAdded", "dueDate", "vulnerabilityName", "knownRansomwareCampaignUse")
 
 
@@ -203,7 +204,8 @@ def query_kev(deadline: float | None = None) -> tuple[dict | None, str | None]:
     if not isinstance(payload, dict) or not isinstance(payload.get("vulnerabilities"), list):
         return None, "catalog_schema_invalid"
     release = payload.get("dateReleased")
-    if parse_date(release) is None:
+    # dateReleased는 시각까지 있는 값이다. 날짜 부분만 검사하고 원본은 그대로 돌려준다.
+    if not isinstance(release, str) or parse_date(release[:10]) is None:
         return None, "catalog_metadata_invalid"
     count = payload.get("count")
     entries = payload["vulnerabilities"]
@@ -274,11 +276,11 @@ def lookup(values: list[str], max_seconds: float = DEFAULT_NETWORK_BUDGET_SECOND
 
 def main(values: list[str]) -> int:
     if not values:
-        print(__doc__, file=sys.stderr)
+        print(__doc__ + "\n" + USAGE, file=sys.stderr)
         return 2
     document, status = lookup(values)
     if document is None:
-        print("Invalid CVE identifier; use CVE-YYYY-NNNN+", file=sys.stderr)
+        print(USAGE, file=sys.stderr)
         return status
     print(json.dumps(document, ensure_ascii=False, allow_nan=False, indent=2))
     return status

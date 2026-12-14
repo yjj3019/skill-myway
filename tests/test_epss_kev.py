@@ -1,4 +1,5 @@
 import importlib.util
+import io
 import json
 import unittest
 from pathlib import Path
@@ -159,6 +160,32 @@ class KevCatalog(unittest.TestCase):
             catalog, error = MODULE.query_kev()
         self.assertIsNone(catalog)
         self.assertEqual(error, "catalog_duplicate_id")
+
+    def test_timestamp_release_is_accepted_and_preserved(self):
+        payload = self.valid_catalog()
+        payload["dateReleased"] = "2099-08-10T20:18:40.5654Z"
+        with mock.patch.object(MODULE, "fetch", return_value=json.dumps(payload)):
+            catalog, error = MODULE.query_kev()
+        self.assertIsNone(error)
+        self.assertEqual(catalog["released"], "2099-08-10T20:18:40.5654Z")
+
+    def test_unusable_release_value_fails_closed(self):
+        for value in (None, 20990810, "", "not-a-date-value"):
+            with self.subTest(value=value):
+                payload = self.valid_catalog()
+                payload["dateReleased"] = value
+                with mock.patch.object(MODULE, "fetch", return_value=json.dumps(payload)):
+                    catalog, error = MODULE.query_kev()
+                self.assertIsNone(catalog)
+                self.assertEqual(error, "catalog_metadata_invalid")
+
+    def test_non_identifier_argument_prints_usage(self):
+        stderr = io.StringIO()
+        with mock.patch.object(MODULE, "fetch", side_effect=AssertionError("network called")), \
+             mock.patch.object(MODULE.sys, "stderr", stderr):
+            code = MODULE.main(["--help"])
+        self.assertEqual(code, 2)
+        self.assertIn("usage:", stderr.getvalue())
 
     def test_good_empty_catalog_is_valid(self):
         with mock.patch.object(MODULE, "fetch", return_value=json.dumps(self.valid_catalog())):

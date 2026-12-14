@@ -910,3 +910,23 @@ Windows에서 저장소 검사와 세 스킬의 형식 검사가 통과했다. �
 - 같은 날 수정 전 상태로 잰 다른 두 사례: 결정 사항 설명(1회는 한 항목에 선택지 누락), 요청 반영 대조(1회는 "일부 반영"을 "미반영"으로 표시). 지침을 더하지 않았다.
 - 한계: 문장을 기준에 맞춰 쓴 뒤 같은 사례로 다시 쟀으므로 다른 사례로의 일반화는 재지 않았다. 스킬 없는 비교군 없음, 독립 판정 아님. 실제 긴 작업 뒤의 보고, 다른 모델, Codex·Grok은 **NOT VERIFIED**.
 - 로컬 원문: `eval-results/style-1214/`(저장소에 넣지 않음).
+
+## 1.43.0 커밋·푸시 뒤 확인 (2026-12-14, 커밋 219bff4)
+
+- `reproduce_check.py` 통과: 637건 실행·실패 0·skip 0, 실행 뒤 추적 파일 변경·새 미추적 파일 없음. GitHub Actions `validate`·`reproduce` 성공. 위 1.42.0 항목의 "커밋 전" 재현 확인과 CI 미검증은 이 결과로 대체한다.
+- 개인 전역 지침에 같은 보고 문장을 두고 스킬을 부르지 않는 요청 2건을 실행: 2/2에서 번호·담당·권장안을 지켰다(작성 모델 판정, 사례당 1회).
+- **NOT VERIFIED**: ZIP 생성, Grok 검증, `openshift-ops`·`ansible-review`의 이 환경 모델 평가, Codex에서의 보고 문장 효과.
+
+## 1.44.0 rhel-cve 보완 (2026-12-14)
+
+확인한 것(공개 자료 직접 조회):
+
+- 수정 전 `query_kev`는 실제 카탈로그에서 `catalog_metadata_invalid`, 수정 후 오류 없이 1826건을 읽었다(`dateReleased` 2026-12-11T20:18:40.5654Z).
+- 안내한 CSAF advisory 경로 형식은 200 응답과 `initial_release_date`를 돌려주었다.
+- Hydra XML에 `PackageState`, `AffectedRelease` 요소가 있다.
+- Red Hat MCP `get_errata_by_id` 1회 조회에서 `issue_date` 필드를 확인했다.
+
+NOT VERIFIED:
+
+- 새 지침을 따른 모델 응답(모델 평가 미실행).
+- Red Hat MCP 제품 상태와 Hydra의 비교(MCP 조회는 발행일 1건만), xlsx 산출물, 셸 403 상황의 동작.

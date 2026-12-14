@@ -295,6 +295,23 @@ class ValidateRepo(unittest.TestCase):
                      "\n```\n[링크](references/test-anchors.md#틀린-앵커)\n```\n", encoding="utf-8")
         self.assertEqual(self.errs(), [])
 
+    def test_skill_must_not_depend_on_files_outside_its_folder(self):
+        ref = self.r / "plugins/myway/skills/writing/references/test-outside.md"
+        for bad in ("`docs/SKILL-AUTHORING.md`를 따른다.", "`scripts/run_tests.py`를 실행한다.", "[옆](../../devlog/SKILL.md)"):
+            ref.write_text(bad + "\n", encoding="utf-8")
+            self.assertTrue(any("test-outside.md" in e for e in self.errs()), bad)
+        for fine in ("skill-myway 저장소에서는 `docs/SKILL-AUTHORING.md`를 따른다.", "[본문](../SKILL.md)", "사용자 프로젝트의 `docs/plan.md`"):
+            ref.write_text(fine + "\n", encoding="utf-8")
+            self.assertEqual(self.errs(), [], fine)
+
+    def test_long_reference_needs_contents_near_the_top(self):
+        ref = self.r / "plugins/myway/skills/writing/references/test-long.md"
+        body = "본문\n" * 101
+        ref.write_text("# 제목\n\n" + body + "## 목차\n", encoding="utf-8")
+        self.assertTrue(any("목차" in e for e in self.errs()))
+        ref.write_text("# 제목\n\n## 목차\n\n" + body, encoding="utf-8")
+        self.assertEqual(self.errs(), [])
+
     def test_sensitive_patterns(self):
         n = self.r / "docs" / "x.md"
         for bad in ("a" * 32, "me@" + "corp.test", "10.1." + "2.3", "/home" + "/someone/x", "ghp_" + "a" * 20, "CVE-" + "2026-12345", "RHSA-" + "2026:1234"):

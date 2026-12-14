@@ -22,6 +22,8 @@
 | `restaurant-review` | 한국 식당·카페·주점 평가: FORKPIN으로 지점·영업 상태 확정, 공공 기록·전문 가이드·인증 리뷰 등급별 교차 확인, 미확인 표기 |
 | `proactive-check` | 맡긴 대상을 살펴 알릴 것만 먼저 보고하고 제안, 실행은 승낙 후. 예약은 호스트 기능이 담당 |
 | `evidence-first` | 근거 우선 검토: 완료 증거, 지침 충돌·노후 판정, 독립 확인 |
+| `openshift-ops` | OpenShift 4 must-gather 오프라인 분석, 폐쇄망 oc-mirror v2 설정·결과 점검, 업데이트 경로와 Operator 호환성 확인. 클러스터 변경 명령은 승인 후 |
+| `ansible-review` | Ansible 플레이북·롤 작성과 검토: FQCN·멱등성·권한 상승·비밀 노출 점검, 문법 검사와 체크 모드 우선, 폐쇄망 컬렉션 반입 |
 
 ## 설치
 

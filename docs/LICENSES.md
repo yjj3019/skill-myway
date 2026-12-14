@@ -445,3 +445,25 @@ MIT 고지는 원문의 복제물에 붙이는 의무다. 이번 추가는 복�
 - 참고 파일: `.claude/hooks/block-destructive.sh`, `scripts/secret-scan.js`, `scripts/skill-audit.js`, `scripts/test-summary.js`, `tests/run-all.sh`, `docs/eval-set/`, `docs/practice/host-pilot-2026-11-25/`, `docs/practice/korean-naturalness-2026-11-23/`.
 - 원본과의 40자 창 대조는 실행하지 않았다(NOT VERIFIED).
 - 전수 재조사에서 추가로 참고한 파일: `scripts/context-contract.js`, `scripts/task-graph.js`, `tests/hooks.test.sh`, `docs/CHANGELOG.md`, `docs/compound-log.md`. 모두 요구와 결함 형태만 참고했고 복사하지 않았다.
+
+## OpenShift·Ansible 스킬 작성 (2026-12-12, 1.42.0)
+
+아래 문단과 표는 인계 문서(기준 커밋 115a08f)의 기록이며 이 환경에서 재확인하지 않았다. "이 저장소에서 새로 썼다", "이번 작업"은 초안 작성 환경을 말한다.
+
+`openshift-ops`와 `ansible-review`의 모든 문장은 이 저장소에서 새로 썼다. 외부 저장소의 파일을 복제하거나 복사하지 않았고 개념만 참고했다. 로컬 사본이 없어 40자 창 대조는 하지 않았다(**NOT VERIFIED**).
+
+| 자료 | 라이선스 | 반영 방법 |
+|---|---|---|
+| Red Hat OpenShift Container Platform 4.19·4.20 문서(docs.redhat.com) | 문서 이용 조건에 따름 | 명령·옵션·파일 경로 같은 사실만 확인해 새 문장으로 적음. 문단을 옮기지 않음 |
+| Red Hat Ansible Automation Platform 2.5·2.7, RHEL 9 문서 | 같음 | ansible-builder, 사설 허브, 문법 검사·vault 사실 확인 |
+| docs.ansible.com(ansible-galaxy, check mode, logging, ansible-lint 프로필) | 문서 이용 조건에 따름 | 옵션의 동작(사실)만 확인 |
+| openshift/agentic-skills | Apache-2.0(이전 분석 문서 기준) | 클러스터 점검·업데이트 스킬을 나누는 구성 개념만 참고 |
+| openshift/openshift-mcp-server | Apache-2.0(이전 분석 문서 기준, 이번에 다시 확인하지 않음) | must-gather 아카이브를 오프라인으로 읽는 기능이 있다는 사실만 참고. 의존하지 않음 |
+| akin-ozer/cc-devops-skills | Apache-2.0(이전 분석 문서 기준, 이번 조회는 제한으로 실패) | 검사 도구가 없을 때 미실행으로 적는 개념만 참고 |
+| leogallego/ai-skills-ansible | GPL-3.0 | 열람·반입하지 않음. 링크 수준 참고 |
+
+- 라이선스 표기 중 "이전 분석 문서 기준"은 이번 작업에서 LICENSE 파일을 다시 열어 보지 않았다는 뜻이다(**NOT VERIFIED**).
+
+2026-12-13 추가 대조(1.42.0): docs.redhat.com의 OCP 4.18~4.21 업데이트·지원·릴리스 노트·폐쇄망 문서와 docs.ansible.com의 컬렉션·vault·check mode·navigator·molecule·lint 문서에서 사실만 확인해 새 문장으로 적었다. 원문과의 문장 대조는 하지 않았다(**NOT VERIFIED**).
+
+검사기의 스킬 폴더 밖 참조 검사와 긴 참조 파일 목차 규칙(1.42.0): 인계 문서가 근거로 든 것은 `redhat-developer/agentic-skills`(MIT)의 자체 완결성 검사와 Claude의 스킬 작성 모범 사례 문서다. 두 자료는 이 환경에서 열지 않았고(**NOT VERIFIED**), 코드 없이 요구만 받아 새로 구현했다.

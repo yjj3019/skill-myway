@@ -19,6 +19,11 @@ import eval_inputs
 
 MAX_SKILL_LINES = 500
 MAX_DESC = 1024
+# 참조 파일이 이 줄 수를 넘으면 앞부분에 목차를 둔다.
+TOC_OVER_LINES = 100
+TOC_WITHIN_LINES = 20
+# 설치하면 저장소의 docs/·scripts/는 함께 가지 않는다. 저장소 작업용 안내만 이 말과 함께 둔다.
+REPO_ONLY_MARKERS = ("skill-myway",)
 # 확장자 허용 목록을 쓰지 않는다. 앞부분으로 텍스트인지와 인코딩(UTF-8·UTF-16)을 판별해 끝까지 읽는다.
 SNIFF_BYTES = 8192
 # 큰 파일은 이 크기로 나눠 읽고, 경계에 걸친 값을 놓치지 않게 앞 조각의 끝을 겹쳐 본다.
@@ -227,6 +232,28 @@ def check_skill_markdown_links(skill, errors):
                 continue
             if anchor not in headings.get(resolved, set()):
                 errors.append(f"{p}: 앵커가 대상 제목과 다름 {match.group(1)}")
+
+
+def check_skill_self_contained(skill, root, errors):
+    """배포하는 스킬 문서가 스킬 폴더 밖 파일에 기대지 않는지 검사한다."""
+    home = skill.resolve()
+    for p in sorted(skill.rglob("*.md")):
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if any(marker in line for marker in REPO_ONLY_MARKERS):
+                continue
+            for ref in re.findall(r"(?<![\w./-])((?:\.\./)+[\w./-]+|(?:docs|scripts)/[\w./-]+\.\w+)", line):
+                if ref.startswith("../"):
+                    if not (p.parent / ref).resolve().is_relative_to(home):
+                        errors.append(f"{p}: 스킬 폴더 밖 경로 {ref}")
+                elif not (skill / ref).exists() and not (p.parent / ref).exists() and (root / ref).exists():
+                    errors.append(f"{p}: 저장소에만 있는 파일 참조 {ref}")
+
+
+def check_reference_toc(skill, errors):
+    for p in sorted((skill / "references").rglob("*.md")):
+        lines = p.read_text(encoding="utf-8").splitlines()
+        if len(lines) > TOC_OVER_LINES and "## 목차" not in lines[:TOC_WITHIN_LINES]:
+            errors.append(f"{p}: {TOC_OVER_LINES}줄 초과 참조 파일은 앞 {TOC_WITHIN_LINES}줄 안에 '## 목차'가 필요함")
 
 
 GIT_LIST_TIMEOUT = 60
@@ -547,6 +574,8 @@ def check_skills(plugin_dirs, errors):
                 if not list(skill.glob(pat)):
                     errors.append(f"{md}: 패턴과 일치하는 파일 없음 {pat}")
             check_skill_markdown_links(skill, errors)
+            check_skill_self_contained(skill, pdir.parent.parent, errors)
+            check_reference_toc(skill, errors)
 
 
 def check_code(root, errors, root_skips=None):

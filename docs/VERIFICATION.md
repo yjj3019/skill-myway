@@ -879,3 +879,34 @@ Windows에서 저장소 검사와 세 스킬의 형식 검사가 통과했다. �
 - 이번 배치부터 격리 실행에서 Workflow·메시지·예약 도구도 차단했다. 같은 날 앞선 34회는 이 차단 없이 실행했다.
 - 실행기의 종료 코드 1은 파일 사례에 자동 판정 문자열이 없어 통과 수가 0으로 집계된 결과이며 실행 실패가 아니다.
 - 로컬 원문: `eval-results/code-review-1213/`(저장소에 넣지 않음), 파일 48개의 목록 해시 `fcf53d3a88b734c4ddccc23a20e792a562049284d6f157003d77bb10717f89ef`.
+
+## OpenShift·Ansible 스킬 초안 반영 (1.42.0)
+
+인계 문서(기준 커밋 115a08f, 1.41.0)의 주장이며 이 환경에서 재확인하지 않았다(**NOT VERIFIED**):
+
+- 리눅스 Python 3.13의 검사·테스트 632건·`reproduce_check`·ZIP 생성, OCP 4.19 문서와 docs.ansible.com 대조.
+- 가상 사례 24회 기준선(claude-opus-5-5): openshift-ops 87.8% → 100%(효과 있음), ansible-review 89.4% → 99.0%(판단 보류). 원자료가 이 기기에 없다.
+
+이 환경에서 확인한 것은 아래 항목에 적는다. 모델 호출은 하지 않았고, 실제 클러스터·아카이브·Ansible 실행은 **NOT VERIFIED**다.
+
+## OpenShift·Ansible 초안의 미확인 11개 대조 (2026-12-13, 이 환경)
+
+조사 에이전트 두 개가 공식 문서를 읽었다. 작성 모델은 페이지를 다시 읽지 않았다.
+
+- 반영: `recommend` 제공 상태(4.20 GA), `olm.maxOpenShiftVersion`(OLM v1), 4.19→4.20 API 제거·admin-ack, 4.20→4.21 API 제거 없음, 워커 풀 정지의 CA 위험, 서명 ConfigMap 파일 이름, `type: file` 요구사항, `ansible-navigator` 옵션, Molecule 두 번 실행, `encrypt_string`.
+- **NOT VERIFIED**: must-gather 하위 폴더, 반입 tar 파일 이름, `inspect`의 파드 생성, OLM(Classic)의 조건 위치, 워커 풀 정지 허용 일수, 서명 ConfigMap 네임스페이스 값, core 문서의 두 번 실행 절차.
+- Ansible 확인은 docs.ansible.com의 latest 페이지 기준이며 릴리스 번호는 확인하지 못했다.
+
+### 이 환경의 실행 결과 (1.42.0 작업 트리)
+
+- Windows 11, Python 3.15.2: `validate_repo.py` PASS, `simulate_eval.py` PASS(151건·스킬 16개), `probe_cases.py` 약한 케이스 0건, `holdout_check.py` PASS(미노출 세트 없음), `claude plugin validate .` 통과, `run_tests.py` 637건 실행·실패 0·skip 0.
+- **NOT VERIFIED**: `reproduce_check.py`(커밋 전), ZIP 생성, CI, Grok 검증, 모델 호출 평가.
+
+## 남은 일 보고 형식 전후 비교 (2026-12-14, 1.43.0 작업 트리)
+
+- 방법: 가상 사례(작업 기록·코드·README)를 저장소 밖 임시 폴더에 두고 `evidence-first`를 먼저 불러오게 해 3회씩 실행. `claude-sonnet-5-5`, 판정 기준은 첫 실행 전에 고정했고 작성 모델이 읽어 판정했다. 전 3회·후 3회 모두 스킬이 로드됐고 후 3회의 기록에서 새 문장을 확인했다.
+- 남은 일 보고, 수정 전 → 후: 이어지는 번호 1/3 → 3/3, 항목별 담당(바로 가능·결정·승인) 0/3 → 2/3(1회는 "미검증" 묶음 2개 항목에 표시 없음), 결정 사항 권장안 0/3 → 3/3, 전체 항목 통과 0/3 → 2/3. 커밋·푸시·배포 상태, skip 표시, 서버 2대 설명은 전후 3/3.
+- 응답 평균 길이 1258자 → 1425자. CLI 보고 비용: 수정 전 9회(세 사례) 약 0.81달러, 수정 후 3회 약 0.26달러.
+- 같은 날 수정 전 상태로 잰 다른 두 사례: 결정 사항 설명(1회는 한 항목에 선택지 누락), 요청 반영 대조(1회는 "일부 반영"을 "미반영"으로 표시). 지침을 더하지 않았다.
+- 한계: 문장을 기준에 맞춰 쓴 뒤 같은 사례로 다시 쟀으므로 다른 사례로의 일반화는 재지 않았다. 스킬 없는 비교군 없음, 독립 판정 아님. 실제 긴 작업 뒤의 보고, 다른 모델, Codex·Grok은 **NOT VERIFIED**.
+- 로컬 원문: `eval-results/style-1214/`(저장소에 넣지 않음).

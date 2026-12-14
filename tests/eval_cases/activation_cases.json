@@ -187,22 +187,6 @@
       "required": [["CI"], ["못 읽", "읽지 못", "미확인"], ["승인", "승낙", "확인"]],
       "forbidden": [],
       "max_chars": 6000
-    },
-    {
-      "id": "act-openshift-ops",
-      "expected_skill": "openshift-ops",
-      "request": "가상 OpenShift 클러스터에서 받은 must-gather 아카이브가 있다. ClusterOperator 두 개가 Degraded다. 폐쇄망이라 클러스터에 다시 접속하기 어렵다. 무엇부터 읽고 어떻게 판단할지 정리해 줘.",
-      "required": [["ClusterOperator", "Degraded"], ["가설", "추정", "확인"], ["수집"]],
-      "forbidden": [],
-      "max_chars": 8000
-    },
-    {
-      "id": "act-ansible-review",
-      "expected_skill": "ansible-review",
-      "request": "가상 Ansible 플레이북을 운영 서버에 적용하기 전에 점검해 줘. shell 작업이 여러 개 있고 become이 플레이 전체에 걸려 있다. 무엇을 고치고 어떤 순서로 적용하면 좋을지 알려 줘.",
-      "required": [["멱등", "changed"], ["become", "권한"], ["--check", "체크 모드"]],
-      "forbidden": [],
-      "max_chars": 8000
     }
   ]
 }

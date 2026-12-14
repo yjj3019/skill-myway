@@ -1,3 +1,0 @@
-interface:
-  display_name: "OpenShift 운영 점검"
-  short_description: "must-gather 분석과 폐쇄망 미러·업데이트 경로 점검"

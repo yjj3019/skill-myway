@@ -958,3 +958,8 @@ NOT VERIFIED:
 - 두 팔 모두 할인율 0 처리의 특이 동작을 알렸고 실행하지 못했다고 밝혔다. 차이는 보고 형식에서만 보였다(스킬 있음은 대조표).
 - 이 크기에서는 천장이라 `parity.md`의 효과를 보일 수 없다. 여러 파일·화면이 얽힌 실제 크기의 이식은 NOT VERIFIED다.
 - 커밋 6343030은 `reproduce_check` 통과, GitHub Actions `validate`·`reproduce` 성공이다.
+
+## 1.46.0 스킬 두 개 제거 (2026-12-14)
+
+- 저장소 검사와 테스트로만 확인한다. 모델 호출은 하지 않았다.
+- NOT VERIFIED: 제거 뒤 OpenShift·Ansible 요청에서의 모델 동작, 다른 스킬이 대신 발동하는지.

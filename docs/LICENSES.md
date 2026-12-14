@@ -467,3 +467,16 @@ MIT 고지는 원문의 복제물에 붙이는 의무다. 이번 추가는 복�
 2026-12-13 추가 대조(1.42.0): docs.redhat.com의 OCP 4.18~4.21 업데이트·지원·릴리스 노트·폐쇄망 문서와 docs.ansible.com의 컬렉션·vault·check mode·navigator·molecule·lint 문서에서 사실만 확인해 새 문장으로 적었다. 원문과의 문장 대조는 하지 않았다(**NOT VERIFIED**).
 
 검사기의 스킬 폴더 밖 참조 검사와 긴 참조 파일 목차 규칙(1.42.0): 인계 문서가 근거로 든 것은 `redhat-developer/agentic-skills`(MIT)의 자체 완결성 검사와 Claude의 스킬 작성 모범 사례 문서다. 두 자료는 이 환경에서 열지 않았고(**NOT VERIFIED**), 코드 없이 요구만 받아 새로 구현했다.
+
+## 디자인·개발 지침 참고 (2026-12-14, 1.45.0)
+
+아래 자료의 개념을 참고해 한국어로 새로 썼다. 문장·코드·예시·자산은 복사하지 않았다. 라이선스는 GitHub 저장소 정보 기준이다. 지침 파일은 하위 에이전트(haiku)가 읽었고 일부 파일은 앞부분만 읽었다. 커밋은 2026-12-14에 확인한 HEAD다.
+
+- obra/superpowers@522986da(MIT): systematic-debugging, test-driven-development, verification-before-completion
+- mattpocock/skills@dc4eb4d7(MIT): diagnosing-bugs, tdd
+- addyosmani/agent-skills@57d90c8b(MIT): debugging-and-error-recovery, api-and-interface-design, deprecation-and-migration
+- flohoeller/affectui@137c5ad0(MIT): SKILL.md, checklist.md
+- jakubkrehel/skills@f8457b0f(MIT): better-motion, better-typography, better-colors, viewport-audit
+- pbakaus/impeccable@e6b98ead(Apache-2.0): audit, critique-rubric, craft-floor
+- remotion-dev/skills@95b307d6: 라이선스 파일이 없어 아이디어만 참고했다.
+- Anthropic 공학 글 migrating-api-to-rust, building-c-compiler: 대조 방법의 개념만 참고했다.

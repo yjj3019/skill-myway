@@ -2,6 +2,14 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.45.0 (2026-12-14)
+
+외부 자료를 참고해 새로 썼다. fable 모델이 초안을 검토했다. 바뀐 설명은 점검 요청 3회와 비발동 요청 2회로만 확인했고 다른 지침의 모델 평가는 하지 않았다.
+
+- `code-review`: 기준 구현과 같게 만들기·점검(`references/parity.md`), 원인 추적과 회귀 테스트(`references/debugging.md`).
+- `visual-design`: 모션·영상·GIF 확인(`references/motion-video.md`), 화면 점검 항목과 참고 화면 대조(`design-harness.md`).
+- 두 스킬 설명에 "기준 구현과 똑같이", "애니메이션·영상·GIF" 단서를 더했다.
+
 ## 1.44.0 (2026-12-14)
 
 모델 호출 평가는 하지 않았다.

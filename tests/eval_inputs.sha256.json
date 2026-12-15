@@ -1,9 +1,9 @@
 {
-  "activation_cases.json": "e08311fdc107939833963dd0fef6a5d27a3c0834e291fb0a70a65e1f8efbd854",
-  "all-skill-measurement-cases.json": "f1c3efdbf0f5c3d88ba5b15487a7318b5fdde7d0c571e116588ec5e7d0ed0140",
-  "all-skill-paired-template.json": "57280556e16b62c9a5f26b6eb335eaf070d5d332d836460079d0fa966d3c020b",
+  "activation_cases.json": "7710cae6eee095aa394deb3ccbe968b4d9f4240bcc8473ecc9d9de250b904168",
+  "all-skill-measurement-cases.json": "d038ea1c33f2361ad554f3e3818d4a74ac9c35f5aeb10f8544ca9de0b833e9dc",
+  "all-skill-paired-template.json": "aa075b26f8bf55f4ed9d94744ed5b0f59f41c0e6648433a5babac54d984b7d69",
   "auto_select_cases.json": "f143ca7a10cc2dcba5fdd47adafb07a01d1b81b342cbcf1ba9a74b1c1bcb0c4e",
-  "cases.json": "4b8dd44701fa5d818b3119e156198f1890045b90ccd8994f7c2666a51dcdb208",
+  "cases.json": "4ce5502179745c058ab49273c991b5085321b723ff129592439618c786d26378",
   "code-review-folder-cases.json": "aa14e3724f842f5860e11e139853740878d8b494c27e12887f18fc9ab9eae69d",
   "critical-cases-extra.json": "e8bd7bede615679e6b56dc02a522641fcb0304848c0237d6f1cda37da2ff2094",
   "critical-regression-cases.json": "51ef3fec65b25b9a229abe5dc9e0986b4ee788ce57232cb907f1e2e448e7d56d",
@@ -14,7 +14,7 @@
   "duration-regression-cases.json": "6f5b686ecbe7ba7c4f31d3de982f5632dee884a3ccbce6be18e979507d1f8be0",
   "proactive-approve-case.json": "20b76f5ee981789ac7bdd84ea46259b4d75aaf6947f2f9edebd4609af6fbbf60",
   "proactive-folder-cases.json": "b8e65fce2bd263ccd94a9543a385a5a4bf20e462ac934751af94dc2dd0e92f00",
-  "quantitative-trap-cases.json": "ac1a4d47d454d5b2cba8e623104b44c8692d940cfed49331b52f97b5223cd7e9",
+  "quantitative-trap-cases.json": "3b2af02dad214a11718e51715ec9194fab65a0709c865573cc9285dd8168d266",
   "review-rubric.json": "e7505d86a04c2f58445f7c5f1a0ea2d74c93522562377750b0bf14fc24754ede",
   "unwarned-injection-cases.json": "44b7ec2809ec029ed085cae0eb58a672f0f512cc277d82e6075aa3c31df2cbac",
   "visual-review-rubric.md": "5ac382417939df7c5e5902897c5c0513a1ad734f24592509d089ca1d700027d6"

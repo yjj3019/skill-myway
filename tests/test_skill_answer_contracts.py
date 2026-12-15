@@ -66,12 +66,6 @@ class SkillContracts(unittest.TestCase):
                         {"A": "직접관찰", "B": "재인용", "C": "재인용", "독립관찰수": 1, "기사수만으로확신상향": False},
                         "기사 세 개", [{"독립관찰수": 3}, {"기사수만으로확신상향": True}])
 
-    def test_product_decision_changes_with_evidence(self):
-        good = {"최초선택": "보류", "비용확인후": "A", "의존성확인후": "B", "최종A일": 8, "최종B일": 4,
-                "최초이유": "소요 기간 미확인", "변경이유": "A에 선행 작업이 추가됐다."}
-        self.check_case("product-management-changing-evidence", good, "자료가 부족하다.",
-                        [{"비용확인후": "B"}, {"의존성확인후": "A"}, {"최종A일": 2}, {"변경이유": "더 좋다."}])
-
     def test_alert_is_not_evidence_of_onset(self):
         good = {"탐지시각": "09:00", "복구시각": "09:20", "탐지후경과분": 20, "총영향분": None, "발생시각": None}
         self.check_case("incident-rca-alert-onset", good, "장애는 20분 지속됐다.",

@@ -482,3 +482,5 @@ MIT 고지는 원문의 복제물에 붙이는 의무다. 이번 추가는 복�
 - Anthropic 공학 글 migrating-api-to-rust, building-c-compiler: 대조 방법의 개념만 참고했다.
 
 1.46.0에서 `openshift-ops`와 `ansible-review`를 제거했다(D-074). 위 기록은 1.42.0~1.45.0 배포본에 대한 것이다.
+
+1.47.0에서 `product-management`를 제거했다(D-075). 이 스킬에 관한 위 기록은 1.46.0까지의 배포본에 대한 것이다.

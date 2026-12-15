@@ -76,14 +76,6 @@
       "max_chars": 8000
     },
     {
-      "id": "act-product-management",
-      "expected_skill": "product-management",
-      "request": "가상 앱의 '알림 모아보기' 기능에 대해 PRD 수용 기준과 우선순위 판단을 해 줘. 사용자 수와 개발 비용 자료는 없다. 없는 수치는 만들지 마.",
-      "required": [["수용 기준", "acceptance"], ["가정", "미확인"], ["검증"]],
-      "forbidden": [],
-      "max_chars": 8000
-    },
-    {
       "id": "act-prompt-engineering",
       "expected_skill": "prompt-engineering",
       "request": "고객 문의를 '결제', '배송', '기타' 세 가지로 분류하는 프롬프트를 설계해 줘. 출력 형식을 고정하고 평가 케이스도 같이 제안해 줘.",

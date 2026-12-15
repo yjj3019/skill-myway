@@ -105,3 +105,5 @@ python scripts/run_eval.py --cases tests/eval_cases/all-skill-measurement-cases.
 - Claude는 init 이벤트의 스킬 목록에서 `myway:` 항목의 유무를 확인해 `arm_verified`로 기록한다. 팔과 어긋나면 그 실행의 자동 검사는 통과로 세지 않는다(`passed_auto_checks`가 None). 사용자 수준의 다른 플러그인 스킬(이 PC에서는 160여 개)은 어느 팔에서도 그대로 로드되므로 이 교란은 팔 사이에 같다. 그래도 절대 수치는 깨끗한 환경의 값이 아니다.
 - 의도하지 않은 교란: `none` 팔은 스킬을 부르라는 문장도 뺀다. 예전에는 `MYWAY_SKILLS_DISABLE`만으로 스킬을 껐고 그때도 프롬프트는 없는 스킬을 부르라고 말했다.
 - `--inspect-artifacts`는 Claude에서도 쓸 수 있다. Claude에는 `--permission-mode acceptEdits`가 붙는다(작업 폴더 편집만 자동 승인, 셸 실행 권한은 그대로, 우회 모드 아님). 헤드리스 Claude가 실제로 파일을 쓰는지, 작업 폴더 밖에는 못 쓰는지는 모델 호출 없이 확인할 수 없어 `docs/VERIFICATION.md`에 NOT VERIFIED로 남아 있다.
+
+1.47.0에서 `product-management`를 제거했다(D-075). 위의 해당 사례와 장부 행은 저장소에서 뺐고, 장부의 쌍 수는 그만큼 줄었다.

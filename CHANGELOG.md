@@ -2,6 +2,17 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.48.0 (2026-12-15)
+
+새 도구는 단위 시험으로 확인했다. 기준선 측정(EVR 판정, `code-review` 설계 브리핑, `prompt-engineering` 최적화)은 모두 천장이거나 차이가 없어 효과는 미증명이다(`docs/VERIFICATION.md`).
+
+- 강점 기준(S1~S8)을 `docs/QUALITY-BAR.md`에 더했다(D-076). 자동 게이트가 아니라 사람이 읽는 판정이다.
+- `rhel-cve`: `scripts/evr_compare.py`를 더했다. RPM EVR 비교기이며 실제 `rpm` 6.0.2의 비교 출력(문자열 2,704쌍, EVR 전체 1,849쌍)과 대조한다. 패키지 이름이 붙은 입력은 거부한다. 비교 수단이 없어 보류하던 자리를 채운다.
+- `code-review`: `scripts/parity_run.py`를 더했다. 기준과 이식본에 같은 사례를 넣어 종료 코드·stdout·stderr가 처음 달라지는 사례를 낸다.
+- `prompt-engineering`: `scripts/check_skill_md.py`와 본문 5절을 더했다. SKILL.md의 형식·길이·경로 존재를 공식 사양 기준으로 검사하고, 스킬 후보 조건에 "없으면 무엇이 틀리는가"와 강점 자산 질문을 넣었다.
+- `restaurant-review`: FORKPIN을 키 없이 실제로 호출해 필드를 대조했다. 상세 조회의 인허가 상태는 `identity.license_status`에 있다고 고쳤다.
+- `writing`: `check_edit_tokens.py`를 저장소 `scripts/`에서 스킬 폴더로 옮겼다. 설치본에서도 쓸 수 있다.
+
 ## 1.47.0 (2026-12-15)
 
 - `product-management` 스킬을 제거했다(D-075). 평가 사례와 매니페스트·README의 설명도 함께 뺐다. 이전 본문은 1.46.0(커밋 d3c7843)에 있다.

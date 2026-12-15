@@ -12,11 +12,11 @@
 | `document-authoring` | 기술 문서·매뉴얼·가이드·보고서의 구조, 근거 및 독자 관점 검토 |
 | `visual-design` | 웹 화면·대시보드·시각 자료의 설계, 접근성 및 화면 검증, 참고 화면 대조, 애니메이션·영상·GIF 확인 |
 | `office-docs` | PPTX·DOCX·XLSX 작성 규격, 장문 DOCX 빌드, HWP/HWPX 원문 읽기 |
-| `rhel-cve` | Red Hat 자료를 바탕으로 Confluence용 한국어 Markdown CVE 리포트 작성: 단건 `CVE-ID_리포트.md`, 다건/RHSB 통합, 명시적 다건 요약, 파일 없는 영향도 검증 답변 지원. 지정한 xlsx·표·열 구성 우선, 웹 자료 기준에 Red Hat MCP는 교차 확인용 |
+| `rhel-cve` | Red Hat 자료를 바탕으로 Confluence용 한국어 Markdown CVE 리포트 작성: 단건 `CVE-ID_리포트.md`, 다건/RHSB 통합, 명시적 다건 요약, 파일 없는 영향도 검증 답변 지원. 지정한 xlsx·표·열 구성 우선, 웹 자료 기준에 Red Hat MCP는 교차 확인용, RPM EVR 비교기 포함 |
 | `devlog` | Notion에 개발 이력 기록. 연결되지 않으면 `SESSION_LOG.md`에 기록 |
 | `incident-rca` | 장애·오류 원인 분석, 타임라인·가설·근거 분리, 재발 방지 대책 정리 |
-| `code-review` | 코드 변경 리뷰와 테스트 약화 점검, 기존 코드의 기능 구현·버그 수정과 호출 경로 검증, 기준 구현과 똑같이 옮기기·대조, 원인 추적과 회귀 테스트 |
-| `prompt-engineering` | 프롬프트 구조화·검토·평가 케이스 설계 |
+| `code-review` | 코드 변경 리뷰와 테스트 약화 점검, 기존 코드의 기능 구현·버그 수정과 호출 경로 검증, 기준 구현과 똑같이 옮기기·대조(대조 실행기 포함), 원인 추적과 회귀 테스트 |
+| `prompt-engineering` | 프롬프트 구조화·검토·평가 케이스 설계, SKILL.md 형식·제한 검사기 |
 | `research-brief` | 출처 등급과 기준일을 밝힌 조사·리서치 브리프 |
 | `restaurant-review` | 한국 식당·카페·주점 평가: FORKPIN으로 지점·영업 상태 확정, 공공 기록·전문 가이드·인증 리뷰 등급별 교차 확인, 미확인 표기 |
 | `proactive-check` | 맡긴 대상을 살펴 알릴 것만 먼저 보고하고 제안, 실행은 승낙 후. 예약은 호스트 기능이 담당 |

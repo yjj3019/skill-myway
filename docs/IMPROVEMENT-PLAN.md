@@ -38,7 +38,7 @@ G4를 3/3으로 올리는 것은 환경이 준비된 뒤의 별도 목표다. �
 
 | 위치 | 검사기 | 시험 |
 |---|---|---|
-| `scripts/` | `validate_repo.py`, `simulate_eval.py`, `check_office.py`, `check_edit_tokens.py`, `design_review_gate.py`, `compare_evaluations.py`, `review_evaluation.py`, `reproduce_check.py`, `run_tests.py`(건수 하한), `package_skill.py`(라이선스 검사) | 10개 모두 있음 |
+| `scripts/` | `validate_repo.py`, `simulate_eval.py`, `check_office.py`, `check_edit_tokens.py`(1.48.0부터 `plugins/myway/skills/writing/scripts/`), `design_review_gate.py`, `compare_evaluations.py`, `review_evaluation.py`, `reproduce_check.py`, `run_tests.py`(건수 하한), `package_skill.py`(라이선스 검사) | 10개 모두 있음 |
 | 스킬 | `rhel-cve/scripts/check_report.py`, `visual-design/scripts/check_design_review.py`, `evidence-first/scripts/check_evidence_answer.py` | 3개 모두 있음 |
 | 신규 | `visual-design/scripts/check_contrast.py`(D-1) | 아직 없는 파일 |
 

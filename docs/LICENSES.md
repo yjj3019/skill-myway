@@ -484,3 +484,5 @@ MIT 고지는 원문의 복제물에 붙이는 의무다. 이번 추가는 복�
 1.46.0에서 `openshift-ops`와 `ansible-review`를 제거했다(D-074). 위 기록은 1.42.0~1.45.0 배포본에 대한 것이다.
 
 1.47.0에서 `product-management`를 제거했다(D-075). 이 스킬에 관한 위 기록은 1.46.0까지의 배포본에 대한 것이다.
+
+1.48.0에서 `rhel-cve/scripts/evr_compare.py`를 더했다. rpm(GPL)의 소스나 시험표를 옮기지 않고, rpm-version(7) 설명(rpm.org, 2026-12-15 열람)의 비교 규칙을 보고 조각 나누기 방식으로 새로 구현했다. 시험 정답(`tests/fixtures/rpm_vercmp_6.0.2.tsv`)은 이 저장소가 정한 문자열 쌍을 설치된 `rpm` 6.0.2로 실행해 얻은 출력이며 rpm의 시험표가 아니다. `prompt-engineering/scripts/check_skill_md.py`의 제한 값은 Agent Skills 사양과 Claude Code 문서(2026-12-15 열람)를 읽고 값만 적었다. 두 문서의 본문은 옮기지 않았다. `parity_run.py`는 외부 자료 없이 새로 썼다.

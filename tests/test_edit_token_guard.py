@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_edit_tokens.py"
+SCRIPT = Path(__file__).resolve().parent.parent / "plugins/myway/skills/writing/scripts/check_edit_tokens.py"
 SPEC = importlib.util.spec_from_file_location("check_edit_tokens", SCRIPT)
 guard = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(guard)

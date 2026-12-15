@@ -12,6 +12,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "plugins/myway/skills/writing/scripts"))
 import check_edit_tokens  # noqa: E402
 import run_eval  # noqa: E402
 import validate_repo  # noqa: E402

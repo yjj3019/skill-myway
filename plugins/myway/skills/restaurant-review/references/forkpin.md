@@ -1,6 +1,6 @@
 # FORKPIN 사용 규칙
 
-FORKPIN은 한국 인허가 업소 레지스트리다. 이 문서는 2026-12-12에 공개 안내 페이지(`https://forkpin.kr/agent`, `https://forkpin.kr/llms.txt`)를 읽고 이 저장소에서 새로 정리한 것이다. 값과 규칙은 바뀔 수 있으므로 호출 전에 두 페이지를 다시 읽고, 이 문서와 다르면 페이지를 따른다.
+FORKPIN은 한국 인허가 업소 레지스트리다. 이 문서는 2026-12-12에 공개 안내 페이지(`https://forkpin.kr/agent`, `https://forkpin.kr/llms.txt`)를 읽고 이 저장소에서 새로 정리한 것이다. 2026-12-15에 키 없이 세 조회와 지역 목록을 실제로 호출해 아래 필드·값 중 `outcome`(`identified`, `results`, `clarify`), `next_action`, `coverage`, `count`, `next_cursor`, `business.status`(`open`)·`license_status`, `identity`, `source`·`read_on`·`owner_confirmed`, 405의 `correct_call`, 400의 `missing_fields`가 일치함을 확인했다. `closed`, `branch_conflict`, `unknown_places`, `conditions`, 429·504는 보지 못했다. 값과 규칙은 바뀔 수 있으므로 호출 전에 두 페이지를 다시 읽고, 이 문서와 다르면 페이지를 따른다.
 
 ## 호출
 
@@ -35,7 +35,7 @@ FORKPIN은 한국 인허가 업소 레지스트리다. 이 문서는 2026-12-12�
 | `outcome: failed` | 실패 | 실패로 보고, 없다고 말하지 않음 |
 | 응답의 `next_action` | 다음 단계 안내 | 따른다 |
 
-- 영업 상태는 `business.status`·`identity.status`(`open`, `closed`, `unknown`), 인허가 상태는 `business.license_status`다. 둘을 섞어 쓰지 않는다.
+- 영업 상태는 `business.status`(검색 카드)·`identity.status`(상세 조회)(`open`, `closed`, `unknown`), 인허가 상태는 `business.license_status`(검색 카드)·`identity.license_status`(상세 조회)다. 둘을 섞어 쓰지 않는다.
 - 사실 값에는 `source`, `read_on`(KST), `owner_confirmed`가 붙는다. 업주 확인 메뉴는 표시된다. 그대로 인용한다.
 - 조건 값은 `{state, tier, source}` 꼴이고 `state`는 `met`, `not_met`, `unknown`이다. `projected`는 기록됐으나 확인되지 않은 값이다.
 - `unknown`은 기록이 없다는 뜻이다. "없다", "안 된다"로 바꿔 쓰지 않는다.

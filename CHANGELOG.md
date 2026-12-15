@@ -2,6 +2,15 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.50.0 (2026-12-15)
+
+모델 호출 평가는 하지 않았다. 새 도구는 단위 시험으로만 확인했고 효과는 미증명이다.
+
+- `writing`: `check_edit_tokens.py`에 `--auto`를 더했다. 원문에서 수치·코드·명령·URL을 자동으로 뽑아 편집 전후 횟수를 대조하고 부정 표현 증감은 참고 신호로 낸다.
+- `research-brief`: `scripts/check_sources.py`를 더했다. 브리프가 인용한 주소를 열람 기록(주소 목록이나 대화 기록)과 대조해 열람 기록 있음·검색 결과에만·기록 없음으로 나눈다.
+- `document-authoring`: `scripts/check_doc.py`를 더했다. 코드 블록 닫힘, 표 열 수, 상대 링크, 제목 단계, 자리표시자, 절차 문서의 확인·실패 시 조치 유무를 검사한다.
+- 외부 도구(lychee, kiwipiepy, textlint 등)는 조사만 했고 넣지 않았다. 후보와 라이선스 확인은 `docs/VERIFICATION.md`에 있다.
+
 ## 1.49.0 (2026-12-15)
 
 기준선을 더 재고 `prompt-engineering`에 반복 평가 도구를 더했다. `code-review`는 바꾸지 않았다.

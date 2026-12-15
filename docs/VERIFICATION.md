@@ -1012,3 +1012,10 @@ NOT VERIFIED:
 - `prompt_eval.py`: 단위 시험 8건(각 기대 기준, 코드펜스가 붙은 답의 JSON 실패, 불안정 사례, 실행 오류는 통과가 아님, 잘못된 사례 파일). **NOT VERIFIED**: 실제 모델 호출로 돌려 본 것(시험은 가짜 모델), 모델이 이 도구를 스스로 쓰는지, 도구를 쓰면 프롬프트 최적화 결과가 좋아지는지.
 - **NOT RUN**: `code-review` 셸을 켠 이식 비교(이전에 이식 과제가 세 번 천장이고 사용자 용도가 설계 브리핑이라 하지 않음).
 
+## 1.50.0 새 검사기와 기술 스택 조사 (2026-12-15)
+
+- `check_edit_tokens.py --auto`: 단위 시험 6건(종류별 추출, 동일 텍스트, 수치·명령 변경 검출, 부정 증감은 신호일 뿐 실패 아님, 항목 비공개 기본값, 종료 코드). 기존 시험 31건 통과. **NOT VERIFIED**: 단위 목록 밖 표기(예: 영문 단위 "3 people"), 한국어 부정 표현의 의미 변화 검출력.
+- `check_sources.py`: 단위 시험 7건(주소 정규화, 텍스트·JSONL 기록, 열람·검색 결과·기록 없음 구분, 검색 도구 입력 주소는 열람이 아님, 기준일 표기, 종료 코드). **NOT VERIFIED**: 실제 Claude Code 대화 기록 파일로 돌려 본 것(시험은 이 도구가 가정한 JSONL 모양의 합성 입력), 다른 호스트의 기록 형식.
+- `check_doc.py`: 단위 시험 12건. 이 저장소의 `README.md`·`docs/*.md`에 돌려 거짓 양성 확인: 오류 0건, 경고 3건(`DECISIONS.md`·`VERIFICATION.md`의 H1 여러 개, `PLATFORMS.md` 절차 문서의 실패 시 조치 없음). 경고 내용은 사실이다. **NOT VERIFIED**: 영문 문서, 긴 문서에서의 거짓 양성률.
+- 기술 스택 조사(GitHub API·PyPI·npm, 2026-12-15): lychee Apache-2.0, Vale MIT, Kiwi·kiwipiepy Apache-2.0(0.26.0), trafilatura·htmldate Apache-2.0, markdownlint·textlint·pdfminer.six·mermaid-cli MIT, pandoc GPL-2.0, mdBook MPL-2.0. 설치·동작은 확인하지 않았다. 한국어 품질, `kiwipiepy` 띄어쓰기 교정 지원, 공식 맞춤법 검사 API 존재 여부는 미확인.
+

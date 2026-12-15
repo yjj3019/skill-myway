@@ -72,25 +72,110 @@ def compare(source: str, edited: str, protected: object, whole_tokens: bool = Fa
     return rows
 
 
+UNITS = ("개월", "만원", "시간", "퍼센트", "명", "건", "개", "대", "곳", "회", "번", "초", "분", "일", "주", "월", "년", "원", "억", "만", "배", "%",
+         "ms", "KB", "MB", "GB", "TB", "kB", "Hz", "px", "s")
+NUMBER = re.compile(r"(?<![0-9A-Za-z_])[-+]?\d[\d,]*(?:\.\d+)?(?:" + "|".join(re.escape(u) for u in UNITS) + r")?")
+INLINE_CODE = re.compile(r"`([^`\n]{1,200})`")
+URL = re.compile(r"https?://[^\s)>\]\"'`]+")
+FENCE = re.compile(r"^```[^\n]*\n(.*?)^```[ \t]*$", re.S | re.M)
+NEGATION = ("않", "없", "아니", "못", "불가", "금지", "never", "not ", "no ", "n't")
+
+
+def extract_protected(source: str) -> list[tuple[str, str]]:
+    """원문에서 보호할 문자열을 자동으로 뽑는다. (종류, 문자열) 목록. 중복은 한 번만 낸다.
+
+    종류: number(단위가 붙은 수치), code(인라인 코드), command(코드블록의 줄과 `$ ` 줄), url.
+    부정 표현은 문장을 고쳐 쓰면 횟수가 정당하게 달라지므로 여기서 뽑지 않고 negation_signals로 따로 센다.
+    """
+    found: list[tuple[str, str]] = []
+    seen: set[str] = set()
+
+    def add(kind: str, value: str) -> None:
+        value = value.strip()
+        if value and len(value) <= MAX_ITEM_CHARS and value not in seen:
+            seen.add(value)
+            found.append((kind, value))
+
+    for match in URL.finditer(source):
+        add("url", match.group(0).rstrip(".,;"))
+    for block in FENCE.findall(source):
+        for line in block.splitlines():
+            add("command", line)
+    for line in source.splitlines():
+        if line.startswith("$ "):
+            add("command", line)
+    for match in INLINE_CODE.finditer(source):
+        add("code", match.group(1))
+    stripped = URL.sub(" ", INLINE_CODE.sub(" ", FENCE.sub(" ", source)))
+    for match in NUMBER.finditer(stripped):
+        add("number", match.group(0).rstrip(".,"))
+    return found
+
+
+def negation_signals(source: str, edited: str) -> list[dict]:
+    """부정 표현 개수의 전후 차이. 판정이 아니라 사람이 볼 신호다."""
+    rows = []
+    for word in NEGATION:
+        before, after = source.lower().count(word), edited.lower().count(word)
+        if before != after:
+            rows.append({"marker": word.strip(), "source_count": before, "edited_count": after})
+    return rows
+
+
+def compare_auto(source: str, edited: str, show_items: bool = False) -> dict:
+    items = extract_protected(source)
+    truncated = len(items) > MAX_ITEMS
+    rows = []
+    for index, (kind, value) in enumerate(items[:MAX_ITEMS], 1):
+        pattern = whole_pattern(value)
+        before, after = len(pattern.findall(source)), len(pattern.findall(edited))
+        if before == 0:
+            continue
+        row = {"index": index, "kind": kind, "source_count": before, "edited_count": after,
+               "status": "MATCH" if before == after else "CHANGED"}
+        if show_items:
+            row["item"] = value
+        rows.append(row)
+    return {"items": rows, "truncated": truncated, "negation_signals": negation_signals(source, edited)}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, help="original UTF-8 text file")
     parser.add_argument("--edited", required=True, help="edited UTF-8 text file")
-    parser.add_argument("--protected", required=True, help="UTF-8 JSON array of explicit literal strings")
+    parser.add_argument("--protected", help="UTF-8 JSON array of explicit literal strings")
+    parser.add_argument("--auto", action="store_true",
+                        help="extract numbers with units, inline code, command lines and URLs from the source automatically")
+    parser.add_argument("--show-items", action="store_true", help="with --auto, print the extracted strings")
     parser.add_argument("--whole-tokens", action="store_true",
                         help="do not count a literal that sits inside a longer number or ASCII identifier")
     args = parser.parse_args(argv)
     try:
+        if not args.protected and not args.auto:
+            raise ValueError("--protected or --auto is required")
         source = read_utf8(args.source, MAX_TEXT_BYTES)
         edited = read_utf8(args.edited, MAX_TEXT_BYTES)
-        protected = json.loads(read_utf8(args.protected, MAX_LIST_BYTES))
-        rows = compare(source, edited, protected, whole_tokens=args.whole_tokens)
+        if args.auto:
+            report = compare_auto(source, edited, show_items=args.show_items)
+            rows = report["items"]
+            if args.protected:
+                explicit = compare(source, edited, json.loads(read_utf8(args.protected, MAX_LIST_BYTES)),
+                                   whole_tokens=args.whole_tokens)
+                rows = rows + [{**row, "kind": "explicit"} for row in explicit]
+        else:
+            rows = compare(source, edited, json.loads(read_utf8(args.protected, MAX_LIST_BYTES)),
+                           whole_tokens=args.whole_tokens)
+            report = {}
     except (OSError, UnicodeError, ValueError, RecursionError):
         print("Invalid or unreadable input; no comparison performed.", file=sys.stderr)
         return 2
     changed = sum(row["status"] == "CHANGED" for row in rows)
-    print(json.dumps({"status": "MATCH" if not changed else "CHANGED", "items": rows,
-                      "semantics": "NOT VERIFIED"}, ensure_ascii=False, indent=2))
+    out = {"status": "MATCH" if not changed else "CHANGED", "items": rows, "semantics": "NOT VERIFIED"}
+    if args.auto:
+        out["truncated"] = report["truncated"]
+        out["negation_signals"] = report["negation_signals"]
+        out["note"] = "negation_signals는 판정이 아니라 사람이 볼 신호이며 종료 코드에 영향을 주지 않는다"
+    print(json.dumps(out, ensure_ascii=False, indent=2))
     return 1 if changed else 0
 
 

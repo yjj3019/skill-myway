@@ -104,6 +104,18 @@ class Check(unittest.TestCase):
         r = self.report(body="절대 반드시 중요 " * 4)
         self.assertTrue(any("강조어" in w for w in r["warnings"]))
 
+    def test_dot_path_uses_real_folder_name(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = make(tmp)
+            old = os.getcwd()
+            os.chdir(folder)
+            try:
+                self.assertEqual(MODULE.check(Path("."))["errors"], [])
+                self.assertEqual(MODULE.check(Path("SKILL.md"))["errors"], [])
+            finally:
+                os.chdir(old)
+
     def test_cli_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
             good = make(tmp)

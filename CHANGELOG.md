@@ -2,6 +2,15 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.49.0 (2026-12-15)
+
+기준선을 더 재고 `prompt-engineering`에 반복 평가 도구를 더했다. `code-review`는 바꾸지 않았다.
+
+- `prompt-engineering`: `scripts/prompt_eval.py`를 더했다. 프롬프트 파일과 사례 파일(입력과 기대 기준)을 반복 실행해 사례별 통과율·불안정한 사례를 내고 이전 보고서와 비교한다. 모델 호출 명령은 사용자가 정한다. 본문 3절에 쓰는 법을 더했다.
+- `prompt-engineering`: `check_skill_md.py`가 `.`처럼 상대 경로로 폴더를 줄 때 이름을 비교하지 못하던 결함을 고쳤다.
+- `code-review`: 구현 전 설계 브리핑용 참조 문서를 시험했으나 효과가 없어 넣지 않았다(`docs/VERIFICATION.md`).
+- 측정 결과는 `docs/VERIFICATION.md`의 "1.49.0 추가 기준선"에 있다. `incident-rca` 시간 계산과 `rhel-cve` 스트림 판정은 천장이라 계산기·파서를 만들지 않았다.
+
 ## 1.48.0 (2026-12-15)
 
 새 도구는 단위 시험으로 확인했다. 기준선 측정(EVR 판정, `code-review` 설계 브리핑, `prompt-engineering` 최적화)은 모두 천장이거나 차이가 없어 효과는 미증명이다(`docs/VERIFICATION.md`).

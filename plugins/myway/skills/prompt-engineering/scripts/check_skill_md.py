@@ -80,7 +80,7 @@ def check(target: Path) -> dict:
     skill_md = target / "SKILL.md" if target.is_dir() else target
     if skill_md.name != "SKILL.md" or not skill_md.is_file():
         raise ValueError(f"SKILL.md를 찾지 못했다: {target}")
-    folder = skill_md.parent
+    folder = skill_md.parent.resolve()
     text = skill_md.read_text(encoding="utf-8")
     errors: list[str] = []
     warnings: list[str] = []

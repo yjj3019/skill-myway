@@ -94,6 +94,7 @@ HWP/HWPX 원문 읽기 요청은 `references/hwp-read.md`를 따른다. 읽기�
 - 시각 디자인 판단이 필요하고 visual-design을 사용할 수 있으면 함께 적용한다. 독립 설치에서는 이 스킬의 포맷별 시각 검증을 따른다. 사용자 양식을 유지한다.
 - 새 문서·발표자료·대형 통합문서는 `references/preview-first.md` 절차를 따른다. 기존 파일의 작은 수정이나 이미 승인한 동일 구성 후속 작업은 재확인을 생략한다.
 - PDF 작업은 `references/pdf.md`를 따른다. 공식 document skills(PDF·DOCX·PPTX·XLSX)는 필요하면 마켓플레이스에서 설치해 쓰고, 그 구현을 복사하지 않는다.
+- PPTX를 만들거나 고친 뒤 `scripts/check_pptx_geometry.py <파일>`로 화면 밖 도형, 글자 도형의 겹침, 작은 글자, 넘침 추정, 전면 이미지 슬라이드를 구조에서 확인한다. 렌더한 결과를 대신하지 않으며 통과가 시각 품질이나 편집성을 보증하지 않는다.
 - 리뷰 심각도와 증거 요건은 `references/review-contract.md`를 따른다. 실행하지 않은 검증을 완료로 쓰지 않는다.
 
 ## 특정 정보가 필요할 때

@@ -88,6 +88,7 @@ description: 장애·오류·성능 저하의 원인을 근거로 분석해 RCA 
 
 - `references/debugging.md`: 수정 전 원인 조사 절차(재현·범위 축소·계측·가설 검증·회귀 테스트)
 - `references/report-format.md`: RCA 보고서 형식
+- `scripts/check_rca_report.py`: 보고서 안의 경과 시간 재계산, 날짜·시간대 누락, 근거·출처 빈칸, 신뢰도와 사실 수 불일치, 완료 조치의 확인 방법 누락을 찾는 검사기. 통과는 문서 안의 일관성이며 원인 판단이 옳다는 뜻이 아니다
 
 ## 특정 정보가 필요할 때
 

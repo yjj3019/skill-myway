@@ -1019,3 +1019,9 @@ NOT VERIFIED:
 - `check_doc.py`: 단위 시험 12건. 이 저장소의 `README.md`·`docs/*.md`에 돌려 거짓 양성 확인: 오류 0건, 경고 3건(`DECISIONS.md`·`VERIFICATION.md`의 H1 여러 개, `PLATFORMS.md` 절차 문서의 실패 시 조치 없음). 경고 내용은 사실이다. **NOT VERIFIED**: 영문 문서, 긴 문서에서의 거짓 양성률.
 - 기술 스택 조사(GitHub API·PyPI·npm, 2026-12-15): lychee Apache-2.0, Vale MIT, Kiwi·kiwipiepy Apache-2.0(0.26.0), trafilatura·htmldate Apache-2.0, markdownlint·textlint·pdfminer.six·mermaid-cli MIT, pandoc GPL-2.0, mdBook MPL-2.0. 설치·동작은 확인하지 않았다. 한국어 품질, `kiwipiepy` 띄어쓰기 교정 지원, 공식 맞춤법 검사 API 존재 여부는 미확인.
 
+## 1.51.0 새 검사기 5개와 외부 조사 (2026-12-16)
+
+- 단위 시험: `check_diff_weakening` 11건, `check_rca_report` 8건, `check_citations` 5건, `check_contrast` 8건, `check_pptx_geometry` 10건. 모두 깨뜨린 입력에서 해당 신호를 내고 깨끗한 입력에서 내지 않는지, 종료 코드 계약(2 또는 3이 통과로 읽히지 않음)을 고정한다. `check_diff_weakening`은 줄 내용이 출력에 없음도 확인한다.
+- **NOT VERIFIED**: 실제 PowerPoint·Keynote가 만든 PPTX에서의 오탐률(시험은 이 도구가 가정한 최소 XML. 이 PC의 python-pptx 기본 템플릿과 `.myway-tmp`의 `default.pptx`는 손상돼 쓰지 못함), 그룹 도형·레이아웃 상속 좌표(상속은 '계산 못 한 도형 수'로만 센다), 한글 넘침 추정 계수(렌더 비교로 보정 안 됨), 다단 CSS·`calc()`·CSS 중첩 규칙에서의 대비 계산, 실제 저장소 diff에서의 오탐률, 영문 RCA 보고서.
+- **NOT VERIFIED**: 효과(이 검사기가 모델 산출물의 결함을 실제로 줄이는지). 기준선 미측정.
+- 외부 조사: Kaggle 에이전트 백서는 로그인 제한으로 제목만 읽혀 내용을 조사하지 못했다(NOT VERIFIED). 웹 글 5건은 요약 도구가 정리한 본문이며 원문 대조를 하지 않았다. 각 저장소의 성능·점수 수치는 자체 주장이며 재현하지 못했다. `huashu-design` 재라이선스 효력, PatternFly 약관은 미확인.

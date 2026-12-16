@@ -38,6 +38,7 @@ description: 웹·앱 화면, 발표자료, 문서, 이미지, 인포그래픽�
 - 예정 화면의 누락을 확인할 때는 먼저 원본·예상 캡처 목록과 픽셀 크기를 고정한다. 실제 PNG를 얻은 후 `scripts/check_design_review.py`에 독립 계획과 관측 기록을 전달한다. 입력 예시는 `references/assessment.md`에 있다. 포함된 Python 검사기는 `scripts/LICENSE`의 Apache-2.0 조건을 따른다.
 - 화면별 측정 기록을 요청받으면 항목마다 측정값·단위와 화면 안의 위치를 함께 적는다. 예를 들어 본문 잘림은 화면 너비와 잘린 요소 수를 기록한다. 확인하지 못한 항목은 이유를 적고, 측정값 0과 구분한다.
 - 렌더한 화면의 대비·누름 영역·넘침 같은 항목과 참고 화면과 같게 만드는 요청은 `references/design-harness.md`의 화면 점검 항목, 애니메이션·영상·GIF 산출물은 `references/motion-video.md`를 적용한다.
+- CSS가 있으면 `scripts/check_contrast.py <css>`로 글자·배경 색 쌍의 대비를 라이트·다크 각각 계산한다. 계산할 수 없는 쌍(그라디언트·이미지·알파 배경·풀리지 않는 변수)은 통과로 세지 않고 '계산 불가'로 보고하며, 실제로 겹쳐 렌더되는 배경은 렌더한 화면에서 따로 확인한다.
 - 점수 비교가 요청되면 `references/assessment.md`에서 검토 조건·필수 결함과 선택형 배점 예시를 확인한다.
 - 비교·과정·구조 같은 콘텐츠의 시각 구조를 정할 때는 `references/editorial-layout.md`, 이미지 제작은 `references/art-direction.md`, 형식 간 출력과 검수는 `references/media-production.md`를 적용한다. 각 참고 자료가 필요한 작업에서 실제로 열 수 없으면 그 한계를 남긴다.
 - 여러 화면·페이지의 생성과 검토를 반복하거나 상태를 이어받아야 한다면 `references/design-harness.md`의 작업 계약·검토 근거·중단 조건을 적용한다. 지침은 보안 격리나 다른 에이전트의 참여를 보장하지 않는다.

@@ -486,3 +486,11 @@ MIT 고지는 원문의 복제물에 붙이는 의무다. 이번 추가는 복�
 1.47.0에서 `product-management`를 제거했다(D-075). 이 스킬에 관한 위 기록은 1.46.0까지의 배포본에 대한 것이다.
 
 1.48.0에서 `rhel-cve/scripts/evr_compare.py`를 더했다. rpm(GPL)의 소스나 시험표를 옮기지 않고, rpm-version(7) 설명(rpm.org, 2026-12-15 열람)의 비교 규칙을 보고 조각 나누기 방식으로 새로 구현했다. 시험 정답(`tests/fixtures/rpm_vercmp_6.0.2.tsv`)은 이 저장소가 정한 문자열 쌍을 설치된 `rpm` 6.0.2로 실행해 얻은 출력이며 rpm의 시험표가 아니다. `prompt-engineering/scripts/check_skill_md.py`의 제한 값은 Agent Skills 사양과 Claude Code 문서(2026-12-15 열람)를 읽고 값만 적었다. 두 문서의 본문은 옮기지 않았다. `parity_run.py`는 외부 자료 없이 새로 썼다.
+
+## 2026-12-16 외부 저장소·글 조사와 검사기 5개 작성 (1.51.0)
+
+- 조사한 자료(GitHub API의 SPDX 값, 2026-12-15): AGPL-3.0 `iron-laws`·`MROffice`·`dashi-ppt-skill`, GPL-3.0 `blender-plugin`, MIT `ref-to-pptx-skill`·`agent-skills`·`apple-design-skill`·`rederive`·`FreeHand`·`ui-ux-pro-max-skill`·`huashu-design`·`codex-ppt-skill`, Apache-2.0 `demolab`·`stitch-skills`·`archify`. 웹 글 7건과 PatternFly 사이트는 사실·아이디어만 읽었다. 저장소는 클론하지 않고 API로 읽었으며 외부 코드를 실행하지 않았다.
+- 새로 쓴 것: `code-review/scripts/check_diff_weakening.py`, `incident-rca/scripts/check_rca_report.py`, `evidence-first/scripts/check_citations.py`, `visual-design/scripts/check_contrast.py`, `office-docs/scripts/check_pptx_geometry.py`와 시험 5개. 어느 외부 파일의 코드·정규식·문구·데이터 표도 옮기지 않았다. WCAG 대비 공식은 W3C 사양의 공개 수식이다.
+- 아이디어만 참고한 것: 종료 코드로 '검토 미실시'를 구분하는 구조(`agent-skills`의 바닥선 가드 문서, MIT), 점검 엔진과 별개 코드가 숫자를 다시 계산하는 설계(`iron-laws`, AGPL: 개념만), 인용 위치를 grep으로 확인하는 절차(`rederive`, MIT), 계약 기반 기하 감사·전면 이미지 탐지(`ref-to-pptx-skill`, MIT; `dashi`·`MROffice`는 AGPL이라 개념만).
+- 쓰지 않은 것: `huashu-design`(2026-05에 개인용 제한 라이선스에서 MIT로 바뀐 것을 확인했으나 재라이선스의 법적 효력은 검증하지 못함)과 PatternFly(사이트 본문·Red Hat 상표·글꼴 약관 미확인)는 구현에 쓰지 않았고 아이디어 차용에 한정한다. `apple-design-skill`의 HIG 전문은 Apple 저작물이라 MIT 범위 밖이다. `dashi-ppt-skill`은 하위 패키지가 독점 라이선스이고 문서 간 표기가 달라 쓰지 않는다.
+- NOT VERIFIED: 각 저장소 이력 전체와의 문자열 대조(새 코드가 짧고 구조가 다르며 외부 파일을 열어 둔 채 쓰지 않았다는 점에 근거), 법률 의견 아님.

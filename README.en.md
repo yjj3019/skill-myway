@@ -10,17 +10,17 @@ A personal collection of skills for Korean writing, office documents, security a
 | --- | --- |
 | `writing` | Writing and editing Korean blogs, technical posts, articles, and work documents. Includes personal-information checks and per-runtime adjustments. Auto-compares numbers, code, commands and URLs before and after an edit |
 | `document-authoring` | Reader-focused technical documents, manuals, guides, reports, and source checks. Includes a checker for code blocks, tables, links and procedure elements |
-| `visual-design` | Design, accessibility, and visual verification for interfaces and visual content, comparison against a reference screen, and checks for animation, video, and GIF output |
-| `office-docs` | PPTX/DOCX/XLSX authoring specs, long DOCX builds, reading HWP/HWPX sources |
+| `visual-design` | Design, accessibility, and visual verification for interfaces and visual content, comparison against a reference screen, a CSS contrast calculator, and checks for animation, video, and GIF output |
+| `office-docs` | PPTX/DOCX/XLSX authoring specs, long DOCX builds, reading HWP/HWPX sources, a PPTX geometry checker |
 | `rhel-cve` | Red Hat-based RHEL CVE analysis and Confluence-ready Korean Markdown reports: single-CVE, multi-CVE/RHSB integration, explicit batch summary, and file-free validation answers. A requested xlsx, table, or column layout takes priority; web data is the baseline and Red Hat MCP is used for cross-checking; includes an RPM EVR comparator |
 | `devlog` | Logs development history to Notion. Falls back to `SESSION_LOG.md` when not connected |
-| `incident-rca` | Incident and error RCA: separates timeline, hypotheses, and evidence, then regression-prevention actions |
+| `incident-rca` | Incident and error RCA: separates timeline, hypotheses, and evidence, then regression-prevention actions, with a report self-consistency checker |
 | `code-review` | Code change review and weakened-test checks; feature work and bug fixes in existing code with call-path verification, porting to behave the same as a reference implementation (with a parity runner), and root-cause tracing with regression tests |
 | `prompt-engineering` | Prompt structuring, review, and evaluation-case design, plus a repeated-evaluation tool and a SKILL.md format and limit checker |
 | `research-brief` | Research briefs that state source grades and reference dates. Includes a checker that matches cited URLs against the opened-sources log |
 | `restaurant-review` | Korean restaurant, cafe, and bar evaluation: confirms branch and business status via FORKPIN, cross-checks public records, expert guides, and verified-visit reviews by tier, and marks what could not be checked |
 | `proactive-check` | Proactive check of what you hand over: reports only what needs you, suggests next steps, acts only after you say yes; scheduling is left to the host |
-| `evidence-first` | Evidence-first review: completion evidence, stale/conflicting guidance, independent verification |
+| `evidence-first` | Evidence-first review: completion evidence, stale/conflicting guidance, independent verification, with a citation-location checker |
 
 ## Installation
 

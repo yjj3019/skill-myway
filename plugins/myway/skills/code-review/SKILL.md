@@ -115,6 +115,7 @@ description: 코드 리뷰, PR 리뷰, 변경 검토, 머지 전 점검, 보안 
 
 - `references/parity.md`: 이식·재구현·"똑같이" 요청의 동작 목록, 대조, 보고
 - `scripts/parity_run.py`: 기준과 이식본에 같은 사례를 넣어 처음 달라지는 사례를 찾는 대조 실행기
+- `scripts/check_diff_weakening.py`: diff에서 테스트 삭제·단언 감소·skip 추가·사유 없는 검사 침묵·정책 파일 변경·완화된 임계값을 위치만 보고하는 후보 탐지기. 종료 코드 2는 검토를 하지 못했다는 뜻이며 0도 문제 없음을 뜻하지 않는다
 - `references/debugging.md`: 재현, 가설 확인, 회귀 테스트
 - `references/review-workflow.md`: 리뷰 요청 패킷, 5축 리뷰, 피드백 수용 순서, 품질 기준 약화 신호, 최소 변경 확인
 - `references/security.md`: 신뢰 경계·STRIDE·OWASP 점검, 의존성·공급망, LLM 출력 취급

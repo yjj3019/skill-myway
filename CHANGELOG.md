@@ -2,6 +2,16 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.51.0 (2026-12-16)
+
+모델 호출 평가는 하지 않았다. 새 검사기 5개는 단위 시험으로만 확인했고 효과는 미증명이다. 외부 저장소와 글은 읽기 전용으로 조사했고 코드·문구를 옮기지 않았다(D-079, `docs/LICENSES.md`).
+
+- `code-review`: `scripts/check_diff_weakening.py`. diff의 테스트 삭제·단언 감소·skip 추가·사유 없는 검사 침묵·정책 파일 변경·완화된 임계값을 위치만 보고한다(줄 내용은 출력하지 않는다). 종료 코드 2는 검토 미실시.
+- `incident-rca`: `scripts/check_rca_report.py`. 경과 시간 재계산, 날짜·시간대 누락, 근거·출처 빈칸, 신뢰도와 사실 수 불일치, 완료 조치의 확인 방법 누락. 형식이 다르면 통과가 아니라 종료 코드 2.
+- `evidence-first`: `scripts/check_citations.py`. 보고서의 `경로:줄`·`경로::심볼` 인용이 실제로 있는지 확인한다.
+- `visual-design`: `scripts/check_contrast.py`. CSS 색 쌍의 WCAG 대비를 라이트·다크 각각 계산하고, 계산할 수 없는 쌍은 통과로 세지 않는다.
+- `office-docs`: `scripts/check_pptx_geometry.py`. 화면 밖, 글자 도형 겹침, 작은 글자, 넘침 추정, 전면 이미지 슬라이드.
+
 ## 1.50.0 (2026-12-15)
 
 모델 호출 평가는 하지 않았다. 새 도구는 단위 시험으로만 확인했고 효과는 미증명이다.

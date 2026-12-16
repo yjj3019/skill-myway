@@ -11,7 +11,7 @@
 | `writing` | 한국어 블로그·기술 기고·게시글·업무 문서 작성과 편집. 개인정보 점검과 실행 환경별 보정 포함. 편집 전후 수치·코드·명령·URL 자동 대조 |
 | `document-authoring` | 기술 문서·매뉴얼·가이드·보고서의 구조, 근거 및 독자 관점 검토. 코드 블록·표·링크·절차 요소 검사기 포함 |
 | `visual-design` | 웹 화면·대시보드·시각 자료의 설계, 접근성 및 화면 검증, 참고 화면 대조, 애니메이션·영상·GIF 확인. CSS 색 대비 계산기 포함 |
-| `office-docs` | PPTX·DOCX·XLSX 작성 규격, 장문 DOCX 빌드, HWP/HWPX 원문 읽기. PPTX 기하 검사기 포함 |
+| `office-docs` | PPTX·DOCX·XLSX 작성 규격, 장문 DOCX 빌드, HWP/HWPX 원문 읽기. PPTX 기하·양식 잔여 문구·차트 데이터 검사기 포함 |
 | `rhel-cve` | Red Hat 자료를 바탕으로 Confluence용 한국어 Markdown CVE 리포트 작성: 단건 `CVE-ID_리포트.md`, 다건/RHSB 통합, 명시적 다건 요약, 파일 없는 영향도 검증 답변 지원. 지정한 xlsx·표·열 구성 우선, 웹 자료 기준에 Red Hat MCP는 교차 확인용, RPM EVR 비교기 포함 |
 | `devlog` | Notion에 개발 이력 기록. 연결되지 않으면 `SESSION_LOG.md`에 기록 |
 | `incident-rca` | 장애·오류 원인 분석, 타임라인·가설·근거 분리, 재발 방지 대책 정리. 보고서 내부 모순 검사기 포함 |

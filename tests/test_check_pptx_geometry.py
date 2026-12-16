@@ -133,5 +133,91 @@ class Regression(unittest.TestCase):
                 self.assertEqual(M.main([str(p)]), 2)
 
 
+class Boundaries(unittest.TestCase):
+    """변이 시험에서 살아남은 경계 비교를 고정한다(경계 위는 통과, 1 EMU 넘으면 발견)."""
+
+    def oob(self, x, y, w, h):
+        return (1, "out-of-bounds") in codes([[sp("경계", x, y, w, h)]])[0]
+
+    def test_shape_touching_the_slide_edges_is_inside(self):
+        self.assertFalse(self.oob(0, 0, W, H))
+
+    def test_one_emu_over_each_edge_is_out_of_bounds(self):
+        self.assertTrue(self.oob(0, 0, W + 1, H))
+        self.assertTrue(self.oob(0, 0, W, H + 1))
+        self.assertTrue(self.oob(-1, 0, W, H))
+        self.assertTrue(self.oob(0, -1, W, H))
+        self.assertFalse(self.oob(1, 1, W - 1, H - 1))
+
+    def test_full_image_threshold_is_ninety_percent_inclusive(self):
+        exact = codes([[pic("정확히90", 0, 0, W, int(0.9 * H))]])[0]
+        below = codes([[pic("조금작음", 0, 0, W, int(0.9 * H) - 1)]])[0]
+        self.assertIn((1, "full-image-slide"), exact)
+        self.assertNotIn((1, "full-image-slide"), below)
+
+    def test_findings_cap_is_exclusive_at_the_limit(self):
+        def total(n):
+            shapes = [sp(f"밖{i}", W + 10, 0, 100, 100) for i in range(n)]
+            with tempfile.TemporaryDirectory() as tmp:
+                return M.analyze(make(tmp, [shapes]))
+        at = total(M.MAX_FINDINGS)
+        over = total(M.MAX_FINDINGS + 1)
+        self.assertFalse(at["findings_truncated"])
+        self.assertEqual(len(at["findings"]), M.MAX_FINDINGS)
+        self.assertTrue(over["findings_truncated"])
+        self.assertEqual(over["findings_total"], M.MAX_FINDINGS + 1)
+
+    def test_text_stats_cjk_ranges_and_spaces(self):
+        def stats(t):
+            el = M.ET.fromstring(f'<p:sp {NS}><p:txBody><a:p><a:r><a:t>{t}</a:t></a:r></a:p></p:txBody></p:sp>')
+            paras, _ = M.text_stats(el)
+            return paras[0][:2] if paras else (0, 0)
+        for ch in ("\uac00", "\ud7a3", "\u3040", "\u30ff", "\u4e00", "\u9fff"):
+            self.assertEqual(stats(ch), (1, 0), hex(ord(ch)))
+        for ch in ("\uabff", "\ud7a4", "\u303f", "\u3100", "\u4dff", "\ua000"):
+            self.assertEqual(stats(ch), (0, 1), hex(ord(ch)))
+        self.assertEqual(stats("a b"), (0, 2))  # 공백은 세지 않는다
+
+
+class MoreBoundaries(unittest.TestCase):
+    """2차 변이 시험에서 남은 생존 변이를 고정한다."""
+
+    def test_graphic_frame_position_is_read_from_p_xfrm(self):
+        frame = ('<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="5" name="표프레임"/></p:nvGraphicFramePr>'
+                 f'<p:xfrm><a:off x="{W}" y="0"/><a:ext cx="1000" cy="1000"/></p:xfrm></p:graphicFrame>')
+        got, r = codes([[frame]])
+        self.assertIn((1, "out-of-bounds"), got)
+        self.assertEqual(r["findings"][0]["shape"], "표프레임")
+
+    def test_finding_names_the_shape_and_falls_back_to_the_tag(self):
+        got, r = codes([[sp("이름있음", W, 0, 1000, 1000)]])
+        self.assertEqual(r["findings"][0]["shape"], "이름있음")
+        bare = ('<p:cxnSp><p:spPr><a:xfrm><a:off x="%d" y="0"/><a:ext cx="1000" cy="1000"/></a:xfrm></p:spPr></p:cxnSp>' % W)
+        self.assertEqual(codes([[bare]])[1]["findings"][0]["shape"], "cxnSp")
+
+    def test_inherited_position_small_text_threshold_is_exclusive(self):
+        at = codes([[sp("경계글자", 0, 0, 0, 0, "글자", sz=1000, with_xfrm=False)]])[0]
+        below = codes([[sp("경계글자", 0, 0, 0, 0, "글자", sz=999, with_xfrm=False)]])[0]
+        self.assertNotIn((1, "small-text"), at)
+        self.assertIn((1, "small-text"), below)
+
+    def test_overlap_threshold_is_twenty_percent_of_the_smaller_shape(self):
+        def overlap(offset):
+            a = sp("A", 0, 0, 1000000, 1000000, "가")
+            b = sp("B", offset, 0, 1000000, 1000000, "나")
+            return (1, "overlap") in codes([[a, b]])[0]
+        self.assertFalse(overlap(800001))   # 겹침 19.9999%
+        self.assertTrue(overlap(799999))    # 겹침 20.0001%
+
+    def test_either_doctype_or_entity_alone_is_refused(self):
+        for marker in ("<!DOCTYPE a>", "<!ENTITY a 'b'>"):
+            with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):
+                p = Path(tmp) / "x.pptx"
+                with zipfile.ZipFile(p, "w") as z:
+                    z.writestr("ppt/presentation.xml", f'<p:presentation {NS}><p:sldSz cx="{W}" cy="{H}"/></p:presentation>')
+                    z.writestr("ppt/slides/slide1.xml", f'<p:sld {NS}>{marker}<p:cSld><p:spTree/></p:cSld></p:sld>')
+                self.assertEqual(M.main([str(p)]), 2, marker)
+
+
 if __name__ == "__main__":
     unittest.main()

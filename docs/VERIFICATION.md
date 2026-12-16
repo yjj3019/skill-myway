@@ -1049,5 +1049,18 @@ NOT VERIFIED:
 - 미노출 세트: 해시 일치(`holdout_check.py --dir`) PASS. **NOT VERIFIED**: 사례가 스킬 효과를 실제로 변별하는지(모델 실행을 하지 않았다). 이 세트로 효과를 주장하지 않는다.
 - **NOT VERIFIED**: A/A 노이즈 기준은 측정하지 않았다. 따라서 어떤 비교도 `IMPROVED`/`WORSENED`로 판정할 수 없다.
 - **NOT VERIFIED**: `os.link` 폴백은 실제 미지원 파일시스템이 아니라 모의 `os`로 시험했다. 이 PC의 설치 위치에서 `--force` 설치 흐름은 시험했으나 다른 OS는 실행하지 않았다.
-- HWPX: `yoorrard/hangeul-gosu` 커밋 `658db25`(MIT)를 `~/.hangeul-gosu`에 받아 `~/.claude/skills/hangeul-gosu`에 설치했다(이 저장소 밖). 쪽 채움 렌더러(크로미움 다운로드)는 설치하지 않았다. 이 저장소의 스킬과 동작이 겹치지 않는지는 확인하지 않았다 → NOT VERIFIED.
+- HWPX: `yoorrard/hangeul-gosu` 커밋 `658db25`(MIT)를 `~/.hangeul-gosu`에 받아 `~/.claude/skills/hangeul-gosu`에 설치했다(이 저장소 밖). 쪽 채움 렌더러(크로미움 다운로드)는 설치하지 않았다. 이 저장소의 스킬과 동작이 겹치지 않는지는 확인하지 않았다 → NOT VERIFIED. 설치 후 `tools/selftest.py`(렌더러 없이)는 185건 중 185건 통과, 종료 코드 0이었다(2026-12-16). 자체 시험이 만든 견본에서의 결과이며 사용자의 실제 HWPX 문서로는 시험하지 않았다.
+
+## 1.54.0 A/A 노이즈 추정 (2026-12-16, 문서만 갱신)
+
+- 새 모델 호출 없이 기존 약한 모델(haiku) 기준선 36회(`eval-results/audit-1214/t4`, git 제외)에서 같은 팔의 반복끼리 비교했다. 사례별 항목 통과율의 반복 간 절대 차이: 36쌍 평균 0.028, 최대 0.25, 0이 아닌 쌍 11%.
+- 팔 간 차이는 proactive-check −0.028, code-review 0.0으로 반복 간 변동 안이다. 항목 수준 짝은 개선 3건·악화 4건이어서 부호검정 p는 1.0이다(`compare_evaluations.sign_test_p(3, 4)`). 따라서 두 스킬 모두 "차이 없음"이며 `D-080`의 결론(천장, 문장 추가 없음)을 뒷받침한다.
+- **NOT VERIFIED**: 이 노이즈는 3회 반복 × 6사례의 작은 표본이고 채점 모델의 변동이 섞여 있다. 사례 내 항목은 독립이 아니다. 더 어려운 사례나 다른 모델에서의 노이즈는 측정하지 않았다. 승인받은 모델 호출 측정은 하지 않았다.
+
+## 1.54.0 변이 시험 재측정 (2026-12-16, 문서만 갱신)
+
+- 저장소 밖의 임시 스크립트로 새 검사기 10개에 연산자 변이(`==`↔`!=`, `<`↔`<=`, `and`↔`or`, `+ 1`→`+ 0`, `not` 제거, `return 1/3`→`return 0`)를 파일당 20개씩 무작위(시드 1214) 적용하고 해당 시험 모듈을 돌렸다. 유효 195건 중 139건 사망, 56건 생존으로 생존율 28.7%다(문법 오류 변이 0건). 소스는 모두 원상 복구했고 `git status`로 확인했다.
+- 파일별 생존: `check_edit_tokens` 6/20, `check_diff_weakening` 6/20, `check_rca_report` 6/20, `check_citations` 4/18, `check_contrast` 8/20, `check_pptx_geometry` 11/20, `check_sources` 5/19, `check_doc` 0/20, `check_template_residue` 4/18, `check_chart_data` 6/20.
+- 생존 변이의 상당수가 경계 비교(`>`↔`>=`)다. 동등 변이(결과가 같아지는 변이)인지 시험 공백인지는 구분하지 않았다 → **NOT VERIFIED**. 가장 많이 산 `check_pptx_geometry`(11/20)는 경계값 시험을 더하는 것이 다음 작업이다.
+- 이 도구는 저장소에 넣지 않았다. 감사의 34건 표본(7건 생존, 20.6%)과 표본이 달라 직접 비교하지 않는다.
 

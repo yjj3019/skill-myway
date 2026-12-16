@@ -41,4 +41,5 @@ if __name__ == "__main__":
     try:
         print(reconcile(json.load(sys.stdin, object_pairs_hook=unique_members)))
     except (KeyError, TypeError, ValueError, RecursionError) as error:
-        sys.exit(f"Invalid snapshot: {error}")
+        print(f"Invalid snapshot: {error}", file=sys.stderr)
+        sys.exit(2)  # 입력 오류는 2(다른 검사기와 같은 규칙)

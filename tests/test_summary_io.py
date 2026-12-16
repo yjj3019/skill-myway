@@ -78,3 +78,36 @@ class SummaryPublication(unittest.TestCase):
                 winners = [n for n in pool.map(publish, (1, 2)) if n is not None]
             self.assertEqual(winners, [json.loads(target.read_bytes())["writer"]])
             self.assertEqual(list(target.parent.iterdir()), [target])
+
+
+class LinkFallback(unittest.TestCase):
+    """독립 감사 P0-19: 하드링크를 지원하지 않는 파일시스템."""
+
+    @staticmethod
+    def fake_os():
+        import errno
+        import os as real
+
+        class FakeOs:
+            name = "posix"  # pathlib가 쓰는 전역 os.name은 건드리지 않고 이 모듈의 os만 흉내 낸다
+
+            def __getattr__(self, attr):
+                return getattr(real, attr)
+
+            @staticmethod
+            def link(*args, **kwargs):
+                raise OSError(errno.EPERM, "no links")
+
+        return FakeOs()
+
+    def test_falls_back_to_exclusive_create_when_link_is_unsupported(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(atomic_output, "os", self.fake_os()):
+            target = Path(tmp) / "out.bin"
+            with atomic_output.new_output(target) as stream:
+                stream.write(b"abc")
+            self.assertEqual(target.read_bytes(), b"abc")
+            with self.assertRaises(FileExistsError):
+                with atomic_output.new_output(target) as stream:
+                    stream.write(b"zzz")
+            self.assertEqual(target.read_bytes(), b"abc")
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], ["out.bin"])

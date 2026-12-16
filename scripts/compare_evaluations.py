@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Summarize declared paired judgments without calling models or promoting results."""
 import json
+import math
 import os
 import stat
 import sys
@@ -24,7 +25,7 @@ def _label(value):
     return type(value) is str and 0 < len(value) <= 200 and value == value.strip() and not any(ord(c) < 32 for c in value)
 
 
-def summarize(record):
+def summarize(record, noise_margin=None):
     """Count declared trial pairs; matching declarations do not establish truth."""
     _object(record, ("schema_version", "judgment_source", "context", "planned", "trials"))
     if type(record["schema_version"]) is not int or record["schema_version"] not in (1, 2):
@@ -93,7 +94,56 @@ def summarize(record):
             "missing_context": missing, "different_context": different, "pairs": counts,
             "status_counts": {side: {status: side_counts[side][status] for status in VERDICTS}
                               for side in ("baseline", "candidate")},
+            "statistics": statistics(counts, noise_margin),
             "note": "Counts summarize declarations only; evidence, independence and quality are not verified."}
+
+
+def wilson(successes, total, z=1.96):
+    """Wilson 95% 신뢰구간(비율). 판정 완료 표본이 0이면 None."""
+    if total <= 0:
+        return None
+    p = successes / total
+    denom = 1 + z * z / total
+    center = (p + z * z / (2 * total)) / denom
+    half = z * math.sqrt(p * (1 - p) / total + z * z / (4 * total * total)) / denom
+    return [round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)]
+
+
+def sign_test_p(better, worse):
+    """짝을 이룬 개선·악화 수에 대한 양쪽 정확 부호검정 p값. 동률은 빼고 센다."""
+    n = better + worse
+    if n == 0:
+        return None
+    k = min(better, worse)
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / (2 ** n)
+    return round(min(1.0, 2 * tail), 6)
+
+
+def statistics(counts, noise_margin):
+    """불확실성 요약. 같은 검사를 만든 쪽이 정한 사례라 모집단으로의 일반화는 주장하지 않는다.
+
+    noise_margin이 None이면 같은 팔을 반복 실행한 변동(A/A)이 없다는 뜻이고, 이때 차이가 작으면 판정하지 않는다.
+    """
+    better, worse = counts["fail_to_pass"], counts["pass_to_fail"]
+    judged = counts["judged"]
+    base_pass = counts["pass_to_pass"] + counts["pass_to_fail"]
+    cand_pass = counts["pass_to_pass"] + counts["fail_to_pass"]
+    net = (better - worse) / judged if judged else None
+    p_value = sign_test_p(better, worse)
+    if judged == 0:
+        verdict = "NO_JUDGED_PAIRS"
+    elif p_value is not None and p_value >= 0.05:
+        verdict = "INCONCLUSIVE"  # 차이가 우연과 구별되지 않는다
+    elif noise_margin is None:
+        verdict = "INCONCLUSIVE_NO_NOISE_BASELINE"  # 유의해 보여도 A/A 변동 측정이 없으면 단정하지 않는다
+    elif net is not None and abs(net) <= noise_margin:
+        verdict = "INCONCLUSIVE"
+    else:
+        verdict = "IMPROVED" if net > 0 else "WORSENED"
+    return {"net_improvement_ratio": None if net is None else round(net, 4), "sign_test_p_two_sided": p_value,
+            "wilson95_baseline_pass": wilson(base_pass, judged), "wilson95_candidate_pass": wilson(cand_pass, judged),
+            "noise_margin": noise_margin, "statistical_verdict": verdict,
+            "note": "Sign test assumes independent pairs; repeats of one case are not independent. Verdict is advisory and never promotes a result."}
 
 
 def read_record(path):
@@ -115,11 +165,21 @@ def read_record(path):
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
+    margin = None
+    if len(args) == 3 and args[1] == "--noise-margin":
+        try:
+            margin = float(args[2])
+        except ValueError:
+            margin = -1.0
+        if not 0.0 <= margin <= 1.0:
+            print("--noise-margin must be a number from 0 to 1", file=sys.stderr)
+            return 2
+        args = args[:1]
     if len(args) != 1:
-        print("Usage: compare_evaluations.py RECORD.json", file=sys.stderr)
+        print("Usage: compare_evaluations.py RECORD.json [--noise-margin 0..1]", file=sys.stderr)
         return 2
     try:
-        report = summarize(read_record(args[0]))
+        report = summarize(read_record(args[0]), margin)
     except (OSError, ValueError, UnicodeError, RecursionError):
         print("Invalid or unreadable comparison record", file=sys.stderr)
         return 1

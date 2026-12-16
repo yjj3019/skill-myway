@@ -105,3 +105,50 @@ class ComparisonTests(unittest.TestCase):
             oversized = subprocess.run([sys.executable, str(ROOT / "scripts/compare_evaluations.py"), str(path)],
                                        capture_output=True, text=True, timeout=20)
             self.assertNotEqual(oversized.returncode, 0)
+
+
+class StatisticsTests(unittest.TestCase):
+    """정확 부호검정, Wilson 구간, 노이즈 기준 판정."""
+
+    def test_sign_test_known_values(self):
+        self.assertEqual(compare_evaluations.sign_test_p(0, 0), None)
+        self.assertEqual(compare_evaluations.sign_test_p(5, 0), 0.0625)   # 2 * (1/32)
+        self.assertEqual(compare_evaluations.sign_test_p(1, 1), 1.0)
+        self.assertEqual(compare_evaluations.sign_test_p(10, 0), 0.001953)  # 2 * (1/1024)
+        self.assertEqual(compare_evaluations.sign_test_p(3, 7), compare_evaluations.sign_test_p(7, 3))
+
+    def test_wilson_known_values(self):
+        low, high = compare_evaluations.wilson(8, 10)
+        self.assertAlmostEqual(low, 0.4902, places=3)
+        self.assertAlmostEqual(high, 0.9433, places=3)
+        self.assertEqual(compare_evaluations.wilson(0, 0), None)
+        self.assertEqual(compare_evaluations.wilson(10, 10)[1], 1.0)
+
+    def test_small_samples_are_inconclusive_even_when_all_pairs_improve(self):
+        counts = {"judged": 4, "fail_to_pass": 4, "pass_to_fail": 0, "pass_to_pass": 0, "fail_to_fail": 0}
+        out = compare_evaluations.statistics(counts, 0.05)
+        self.assertEqual(out["statistical_verdict"], "INCONCLUSIVE")  # p=0.125
+
+    def test_significant_difference_needs_noise_baseline(self):
+        counts = {"judged": 20, "fail_to_pass": 12, "pass_to_fail": 0, "pass_to_pass": 5, "fail_to_fail": 3}
+        self.assertEqual(compare_evaluations.statistics(counts, None)["statistical_verdict"], "INCONCLUSIVE_NO_NOISE_BASELINE")
+        self.assertEqual(compare_evaluations.statistics(counts, 0.1)["statistical_verdict"], "IMPROVED")
+        self.assertEqual(compare_evaluations.statistics(counts, 0.7)["statistical_verdict"], "INCONCLUSIVE")
+
+    def test_worsened_and_no_pairs(self):
+        counts = {"judged": 20, "fail_to_pass": 0, "pass_to_fail": 12, "pass_to_pass": 5, "fail_to_fail": 3}
+        self.assertEqual(compare_evaluations.statistics(counts, 0.1)["statistical_verdict"], "WORSENED")
+        empty = {"judged": 0, "fail_to_pass": 0, "pass_to_fail": 0, "pass_to_pass": 0, "fail_to_fail": 0}
+        self.assertEqual(compare_evaluations.statistics(empty, 0.1)["statistical_verdict"], "NO_JUDGED_PAIRS")
+
+    def test_summarize_includes_statistics_and_cli_noise_margin(self):
+        report = compare_evaluations.summarize(fixture())
+        self.assertIn("statistics", report)
+        self.assertEqual(report["statistics"]["statistical_verdict"], "INCONCLUSIVE")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "r.json"
+            path.write_text(json.dumps(fixture()), encoding="utf-8")
+            ok = subprocess.run([sys.executable, str(ROOT / "scripts/compare_evaluations.py"), str(path), "--noise-margin", "0.1"], capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0)
+            bad = subprocess.run([sys.executable, str(ROOT / "scripts/compare_evaluations.py"), str(path), "--noise-margin", "2"], capture_output=True, text=True)
+            self.assertEqual(bad.returncode, 2)

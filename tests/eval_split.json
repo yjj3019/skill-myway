@@ -26,7 +26,13 @@
   "holdout": {
     "storage": "저장소 밖 폴더. 저장소에는 파일 이름·sha256·사례 수만 선언한다",
     "path_env": "MYWAY_HOLDOUT_DIR",
-    "status": "NOT AUTHORED",
-    "files": []
+    "status": "SEALED",
+    "files": [
+      {
+        "name": "holdout-cases-01.json",
+        "sha256": "bc5fa29979476069bca819a5044a38780c3b517adcfe97ec0d53593d8754cd78",
+        "cases": 8
+      }
+    ]
   }
 }

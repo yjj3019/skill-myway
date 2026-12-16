@@ -37,11 +37,14 @@ class RepositorySplit(unittest.TestCase):
         present = {path.name for path in holdout_check.CASES_DIR.iterdir() if path.is_file()}
         self.assertEqual(present, declared)
 
-    def test_no_hold_out_has_been_authored_yet(self):
+    def test_declared_hold_out_is_sealed_with_hash_only(self):
         # 이 상태를 바꾸는 사람은 이 시험과 docs/VERIFICATION.md를 함께 고친다.
         split = holdout_check.load_split()
-        self.assertEqual(split["holdout"]["status"], "NOT AUTHORED")
-        self.assertEqual(split["holdout"]["files"], [])
+        self.assertEqual(split["holdout"]["status"], "SEALED")
+        self.assertEqual([(f["name"], f["cases"]) for f in split["holdout"]["files"]], [("holdout-cases-01.json", 8)])
+        # 저장소에는 이름·해시·건수만 있고 사례 본문은 없다
+        self.assertFalse((holdout_check.CASES_DIR / "holdout-cases-01.json").exists())
+        self.assertEqual(holdout_check.check_split(split), [])
 
 
 class StrictSplit(unittest.TestCase):

@@ -1043,3 +1043,11 @@ NOT VERIFIED:
 - **NOT VERIFIED**: P0-19 `atomic_output`·`install_skills`의 `os.link` 미지원 파일시스템 폴백(정적 분석만, 미수정). P0-22 CI 30분 한도 대비 실측 시간(독립 감사 환경 1106초, 실제 CI 미측정). P0-23 `python3`만 적힌 문서 표기. `devlog/reconcile.py`의 입력 오류 종료 코드. 감사의 변이 시험에서 살아남은 7건 중 이번에 경계 시험을 더한 대비·구간·`xfail` 관련 외의 변이는 재측정하지 않았다.
 - **NOT VERIFIED**: 이 수정이 실제 사용자 문서에서 오탐·미탐을 줄이는지. 시험 입력은 만든 쪽이 가정한 최소 입력이다.
 
+## 1.54.0 평가 통계와 미노출 세트 (2026-12-16)
+
+- 통계 함수는 알려진 값으로 시험했다(부호검정 `5:0`→0.0625, `10:0`→0.001953, Wilson 8/10→[0.4902, 0.9433]).
+- 미노출 세트: 해시 일치(`holdout_check.py --dir`) PASS. **NOT VERIFIED**: 사례가 스킬 효과를 실제로 변별하는지(모델 실행을 하지 않았다). 이 세트로 효과를 주장하지 않는다.
+- **NOT VERIFIED**: A/A 노이즈 기준은 측정하지 않았다. 따라서 어떤 비교도 `IMPROVED`/`WORSENED`로 판정할 수 없다.
+- **NOT VERIFIED**: `os.link` 폴백은 실제 미지원 파일시스템이 아니라 모의 `os`로 시험했다. 이 PC의 설치 위치에서 `--force` 설치 흐름은 시험했으나 다른 OS는 실행하지 않았다.
+- HWPX: `yoorrard/hangeul-gosu` 커밋 `658db25`(MIT)를 `~/.hangeul-gosu`에 받아 `~/.claude/skills/hangeul-gosu`에 설치했다(이 저장소 밖). 쪽 채움 렌더러(크로미움 다운로드)는 설치하지 않았다. 이 저장소의 스킬과 동작이 겹치지 않는지는 확인하지 않았다 → NOT VERIFIED.
+

@@ -45,3 +45,12 @@ class Recovery(unittest.TestCase):
         self.assertEqual(decision("pending", [entry | {"body": "other"}]), "conflict")
         self.assertEqual(decision("ready", [entry | {"entry_id": "other"}]), "append")
         self.assertEqual(decision("ready", [], complete=False), "hold")
+
+
+class ExitCodeContract(unittest.TestCase):
+    def test_invalid_snapshot_is_input_error_2_on_stderr(self):
+        import subprocess, sys
+        r = subprocess.run([sys.executable, str(SCRIPT)], input="not json", capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("Invalid snapshot", r.stderr)
+        self.assertEqual(r.stdout, "")

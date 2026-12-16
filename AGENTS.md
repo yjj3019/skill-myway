@@ -4,5 +4,5 @@
 
 ```
 python3 scripts/validate_repo.py
-python3 scripts/run_tests.py
+python3 scripts/run_tests.py   # Windows는 python
 ```

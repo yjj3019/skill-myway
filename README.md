@@ -136,6 +136,8 @@ python3 scripts/package_skill.py --skill all            # 업로드용 ZIP 생�
 
 진행 중인 개선 계획과 단계별 상태는 [개선 계획](docs/IMPROVEMENT-PLAN.md)에, 과거의 개선 분석은 [개선 검토](docs/archive/IMPROVEMENT-REVIEW-2026-11-08.md)에 있습니다. 품질 기준은 [품질 기준](docs/QUALITY-BAR.md)에, 스킬 추가·수정 절차는 [스킬 작성 안내](docs/SKILL-AUTHORING.md)에 있습니다. 리뷰 심각도와 증거 기준은 [리뷰 계약](docs/REVIEW-CONTRACT.md)에, 스킬 변경의 품질 비교는 [스킬 평가](docs/EVALUATION.md)에 있습니다. 블라인드 비교 패킷은 `python3 scripts/blind_review.py --help`로, 가상·실제 평가는 `python3 scripts/simulate_eval.py`와 `python3 scripts/run_eval.py --help`로 실행합니다. 검증된 현재 범위와 남은 미검증 항목은 [검증 현황](docs/VERIFICATION.md)을 확인하세요. 과거 실행 결과는 [평가 결과](docs/archive/EVALUATION-RESULTS-2026-11-01.md)에 있습니다.
 
+품질 체계의 영역별 측정 방법과 현재 측정 상태는 [성숙도 평가 기준](docs/MATURITY.md)(초안, 점수는 측정한 항목에만 매김)에 있습니다.
+
 스킬을 수정할 때는 `VERSION`과 각 플랫폼 매니페스트의 버전을 함께 올리고, `CHANGELOG.md`와 `README.md`·`README.en.md`를 갱신합니다. 확인된 항목과 미검증 항목은 [검증 현황](docs/VERIFICATION.md)에 기록합니다.
 
 ## 라이선스와 출처

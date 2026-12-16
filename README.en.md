@@ -136,6 +136,8 @@ The validator checks manifests, version consistency, skill guidance and referenc
 
 The improvement plan in progress and its stage-by-stage status are in [improvement plan](docs/IMPROVEMENT-PLAN.md) (Korean); an earlier assessment is in [improvement review](docs/archive/IMPROVEMENT-REVIEW-2026-11-08.md). Quality criteria are in [quality bar](docs/QUALITY-BAR.md) and the skill authoring process in [skill authoring guide](docs/SKILL-AUTHORING.md). Review severity and evidence criteria are in [review contract](docs/REVIEW-CONTRACT.md), and quality comparisons for skill changes in [skill evaluation](docs/EVALUATION.md). Run blind comparison packets with `python3 scripts/blind_review.py --help`; simulated and real evaluations with `python3 scripts/simulate_eval.py` and `python3 scripts/run_eval.py --help`. See [verification status](docs/VERIFICATION.md) for verified scope and remaining unverified items. Historical execution results are in [evaluation results](docs/archive/EVALUATION-RESULTS-2026-11-01.md).
 
+The measurement method and current measured state for each quality area are in the [maturity criteria](docs/MATURITY.md) (Korean draft; scores are assigned only to measured items).
+
 When changing a skill, bump `VERSION` and the version in every platform manifest, and update `CHANGELOG.md`, `README.md`, and `README.en.md`. Verified and unverified items are recorded in [verification status](docs/VERIFICATION.md).
 
 ## License and Sources

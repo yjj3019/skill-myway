@@ -288,7 +288,7 @@ def main(argv=None):
         result = check(args[0], manifest, plan)
     except (OSError, ValueError, RecursionError, TypeError, SyntaxError, zlib.error) as exc:
         print(f"Invalid or unreadable design review evidence: {exc}", file=sys.stderr)
-        return 1
+        return 2  # 입력 오류는 다른 검사기와 같이 2(1은 검사 결과 불합격)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     if plan is not None:
         return 0 if result["plan_coverage"]["status"] == "PASS" and result["verdict"] != "FAIL" else 1

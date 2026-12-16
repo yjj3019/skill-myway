@@ -11,7 +11,7 @@
   full-image-slide 그림 하나가 슬라이드의 90% 이상을 덮음(편집 불가한 이미지 슬라이드 후보)
   position-inherited 좌표가 레이아웃에서 상속돼 이 검사로 알 수 없는 도형 수(계산 불가로 따로 센다)
 렌더한 결과를 대신하지 않는다. 넘침 추정 계수는 렌더 비교로 보정되지 않은 값이므로 '추정'이다.
-종료 코드: 0 발견 없음, 1 발견 있음, 2 열 수 없음·형식 오류. 0은 '시각적으로 문제 없음'이 아니다.
+종료 코드: 0 발견 없음, 1 발견 있음, 2 열 수 없음·형식 오류, 3 발견은 없으나 좌표를 알 수 없는(상속·그룹) 도형이 있어 일부만 검사함. 0은 '시각적으로 문제 없음'이 아니다.
 """
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ NS = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main", "p": "http:/
 EMU_PT = 12700
 MAX_PART = 16 * 1024 * 1024
 MAX_SLIDES = 500
+MAX_FINDINGS = 200
 
 
 def read_part(z: zipfile.ZipFile, name: str) -> ET.Element:
@@ -35,7 +36,7 @@ def read_part(z: zipfile.ZipFile, name: str) -> ET.Element:
     if info.file_size > MAX_PART:
         raise ValueError("파트가 너무 크다: " + name)
     data = z.read(name)
-    if b"<!DOCTYPE" in data[:2048] or b"<!ENTITY" in data[:4096]:
+    if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
         raise ValueError("DTD가 포함된 XML은 읽지 않는다")
     return ET.fromstring(data)
 
@@ -122,8 +123,11 @@ def analyze(path: Path, min_pt: float = 10.0) -> dict:
             texty = []
             for s in items:
                 if s["box"] is None:
-                    if s["tag"] != "grpSp":
-                        inherited += 1
+                    inherited += 1  # 그룹 포함: 좌표를 이 검사로 알 수 없는 도형
+                    if s["tag"] == "sp":
+                        _, sizes0 = text_stats(s["el"])
+                        if sizes0 and min(sizes0) < min_pt:
+                            findings.append({"slide": idx, "code": "small-text", "shape": s["name"], "note": f"{min(sizes0):g}pt"})
                     continue
                 x, y, w, h = s["box"]
                 if x < 0 or y < 0 or x + w > sw or y + h > sh:
@@ -146,7 +150,9 @@ def analyze(path: Path, min_pt: float = 10.0) -> dict:
                     small = min(a[2] * a[3], b[2] * b[3])
                     if small and inter(a, b) > 0.2 * small:
                         findings.append({"slide": idx, "code": "overlap", "shape": f"{texty[i]['name']} / {texty[j]['name']}"})
-    return {"slides": len(names), "slide_size_emu": [sw, sh], "findings": findings, "position_inherited": inherited}
+    truncated = len(findings) > MAX_FINDINGS
+    return {"slides": len(names), "slide_size_emu": [sw, sh], "findings": findings[:MAX_FINDINGS], "findings_truncated": truncated,
+            "findings_total": len(findings), "position_inherited": inherited}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -166,8 +172,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         for x in f:
             print(f"[{x['code']}] 슬라이드 {x['slide']} {x['shape']} {x.get('note', '')}".rstrip())
-        print(f"슬라이드 {report['slides']}장, 발견 {len(f)}건, 좌표 상속으로 계산 못 한 도형 {report['position_inherited']}개. 렌더 결과를 대신하지 않는다.")
-    return 1 if f else 0
+        print(f"슬라이드 {report['slides']}장, 발견 {report['findings_total']}건(출력 {len(f)}건), 좌표를 알 수 없어 계산 못 한 도형 {report['position_inherited']}개. 렌더 결과를 대신하지 않는다.")
+    if f:
+        return 1
+    return 3 if report["position_inherited"] else 0
 
 
 if __name__ == "__main__":

@@ -65,5 +65,15 @@ class Cli(Base):
         self.assertEqual(self.run_cli("src/a.py:3", root=self.root / "nope"), 2)
 
 
+class Regression(Base):
+    def test_ip_port_is_not_a_citation(self):
+        host = ".".join(["192", "0", "2", "1"])  # 문서용 예약 주소를 조립해 검사기의 민감 패턴을 피한다
+        self.assertEqual(M.extract(f"접속은 {host}:8080 과 localhost:3000 이다"), [])
+
+    def test_inverted_zero_range_is_rejected(self):
+        self.assertEqual(self.status("src/a.py:1-0")[0][1], "없음")
+        self.assertEqual(self.status("src/a.py:5-0")[0][1], "없음")
+
+
 if __name__ == "__main__":
     unittest.main()

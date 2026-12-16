@@ -4,6 +4,7 @@
 사용: python check_rca_report.py 보고서.md [--json]
 
 검사 항목(문서 안의 일관성만 본다):
+  timeline-time-invalid   존재하지 않는 시각(24:00, 02-30, 범위 밖 시간대)
   timeline-date-missing   타임라인 시각에 날짜가 없음
   timeline-order          시각이 앞선 행보다 이르다
   timeline-tz-mixed       시간대 표기가 행마다 다르다
@@ -43,13 +44,17 @@ def sections(text: str) -> dict[int, list[str]]:
     return out
 
 
-def table(lines: list[str]) -> list[list[str]]:
+def table_with_header(lines: list[str]) -> tuple[list[str], list[list[str]]]:
     rows = []
     for line in lines:
         s = line.strip()
         if s.startswith("|") and not re.match(r"^\|[\s:|-]+\|?$", s):
             rows.append([c.strip() for c in s.strip("|").split("|")])
-    return rows[1:] if rows else []
+    return (rows[0], rows[1:]) if rows else ([], [])
+
+
+def table(lines: list[str]) -> list[list[str]]:
+    return table_with_header(lines)[1]
 
 
 def parse_time(cell: str):
@@ -57,13 +62,22 @@ def parse_time(cell: str):
     if not m:
         return None
     y, mo, d, h, mi, s, tz = m.groups()
+    if int(h) > 23 or int(mi) > 59 or int(s or 0) > 59:
+        return {"invalid": True}
+    if y:
+        try:
+            datetime(int(y), int(mo), int(d))
+        except ValueError:
+            return {"invalid": True}
     off = None
     if tz:
         off = TZ_OFFSET.get(tz.upper(), None)
         if off is None:
             sign = 1 if tz[0] == "+" else -1
             digits = tz[1:].replace(":", "")
-            off = sign * (int(digits[:2]) + int(digits[2:]) / 60)
+            off = sign * (int(digits[:2]) + int(digits[2:] or 0) / 60)
+            if abs(off) > 14:
+                return {"invalid": True}
     return {"date": (int(y), int(mo), int(d)) if y else None, "h": int(h), "m": int(mi), "s": int(s or 0), "tz": tz.upper() if tz else None, "off": off}
 
 
@@ -75,7 +89,15 @@ def to_dt(t):
 
 def claims(text: str) -> list[tuple[float, str]]:
     found = []
+    consumed = []
+    for m in re.finditer(r"(약\s*)?(\d+)\s*시간\s*(\d+)\s*분", text):
+        ctx = text[max(0, m.start() - 12): m.end() + 12]
+        consumed.append((m.start(), m.end()))
+        if re.search(r"지속|경과|걸렸|소요|총|동안|영향", ctx):
+            found.append((int(m.group(2)) * 60 + int(m.group(3)), m.group(0)))
     for m in re.finditer(r"(약\s*)?(\d+(?:\.\d+)?)\s*(분|시간)", text):
+        if any(a <= m.start() < b for a, b in consumed):
+            continue
         ctx = text[max(0, m.start() - 12): m.end() + 12]
         if re.search(r"지속|경과|걸렸|소요|총|동안|영향", ctx):
             minutes = float(m.group(2)) * (60 if m.group(3) == "시간" else 1)
@@ -92,21 +114,26 @@ def check(text: str) -> tuple[list[dict], bool]:
     def add(code, where, note=""):
         f.append({"code": code, "where": where, "note": note})
 
-    rows = table(sec[3])
+    header, rows = table_with_header(sec[3])
+    tcol = next((i for i, h in enumerate(header) if "시각" in h or "시간" in h or h.lower() in ("time", "timestamp")), 0)
+    ecol = next((i for i, h in enumerate(header) if "근거" in h or h.lower() == "evidence"), 2)
     times = []
     for i, row in enumerate(rows, 1):
-        t = parse_time(row[0]) if row else None
+        t = parse_time(row[tcol]) if len(row) > tcol else None
         if t is None:
+            continue
+        if t.get("invalid"):
+            add("timeline-time-invalid", f"타임라인 {i}행", "존재하지 않는 시각·날짜·시간대")
             continue
         if t["date"] is None:
             add("timeline-date-missing", f"타임라인 {i}행")
         times.append((i, t))
-        if len(row) > 2 and row[2].strip().lower() in EMPTY:
+        if len(row) > ecol and row[ecol].strip().lower() in EMPTY:
             add("timeline-no-evidence", f"타임라인 {i}행")
     zones = {t["tz"] for _, t in times if t["tz"]}
     if len(zones) > 1 or (zones and any(t["tz"] is None for _, t in times)):
         add("timeline-tz-mixed", "타임라인", "표기된 시간대가 일정하지 않다")
-    complete = bool(times) and all(t["date"] for _, t in times)
+    complete = bool(times) and all(t["date"] for _, t in times) and not any(f_["code"] == "timeline-time-invalid" for f_ in f)
     if complete:
         prev = None
         for i, t in times:

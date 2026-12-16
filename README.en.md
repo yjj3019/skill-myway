@@ -84,9 +84,9 @@ python3 scripts/install_skills.py --target grok         # ~/.grok/skills
 python3 scripts/install_skills.py --dest <path>         # any location
 ```
 
-To update a copy installation, back up the installed directories and any local edits, pull the repository, then run `python3 scripts/install_skills.py --target codex --force`. The default skips existing names. Force replaces each matching skill directory in the selected target. Restore the saved directories to their original locations to recover a copy installation. A `--link` installation follows the checkout as it changes. To recover it, use the original revision and reconnect with `--link --force`.
+To update a copy installation, pull the repository, then run `python3 scripts/install_skills.py --target codex --force`. The default skips existing names. Force replaces each matching skill directory but first moves the previous installation (including local edits and added files) to `.myway-backups/<timestamp>/<skill>` (a hidden folder inside the install folder) and prints that path. Copy the preserved directory back to recover. A `--link` installation follows the checkout as it changes. To recover it, use the original revision and reconnect with `--link --force`.
 
-Run `python3 scripts/doctor.py --platform codex` to check the CLI and skill files in the default direct installation. For a custom `--dest`, check `<skill>/SKILL.md` in that directory. Restart the agent to load the updated skills.
+Run `python3 scripts/doctor.py --platform codex` to check the CLI and skill files in the default direct installation (a marketplace plugin install record counts as installed; without `--platform`, a platform with neither CLI nor skills is reported as not applicable and skipped). For a custom `--dest`, check `<skill>/SKILL.md` in that directory. Restart the agent to load the updated skills.
 
 ## Paths Read per Platform
 

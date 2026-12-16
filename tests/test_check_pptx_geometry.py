@@ -103,5 +103,35 @@ class Cli(unittest.TestCase):
                 self.assertEqual(M.main([str(p)]), 2)
 
 
+class Regression(unittest.TestCase):
+    """독립 감사 P0-10, P0-12."""
+
+    def test_inherited_only_deck_is_exit_3_not_0(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            p = make(tmp, [[sp("상속", 0, 0, 0, 0, "텍스트", with_xfrm=False)]])
+            self.assertEqual(M.main([str(p)]), 3)
+
+    def test_small_text_is_found_even_without_position(self):
+        got, _ = codes([[sp("상속작은글", 0, 0, 0, 0, "작은 글자", sz=600, with_xfrm=False)]])
+        self.assertIn((1, "small-text"), got)
+
+    def test_findings_are_capped(self):
+        shapes = [sp(f"밖{i}", 9000000, 0, 2000000, 100000, "x") for i in range(500)]
+        with tempfile.TemporaryDirectory() as tmp:
+            r = M.analyze(make(tmp, [shapes]))
+        self.assertEqual(len(r["findings"]), M.MAX_FINDINGS)
+        self.assertTrue(r["findings_truncated"])
+        self.assertGreater(r["findings_total"], M.MAX_FINDINGS)
+
+    def test_doctype_after_first_4kb_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "x.pptx"
+            pad = " " * 6000
+            with zipfile.ZipFile(p, "w") as z:
+                z.writestr("ppt/presentation.xml", f'<p:presentation xmlns:p="x">{pad}<!DOCTYPE a></p:presentation>')
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(M.main([str(p)]), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

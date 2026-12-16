@@ -6,6 +6,7 @@
   프로젝트 한정은 --dest <저장소>/.claude/skills 또는 <저장소>/.agents/skills를 쓴다.
   --link: 복사 대신 심볼릭 링크(저장소를 pull하면 바로 반영, Windows는 권한 필요)
 같은 이름의 기존 스킬이 있으면 건드리지 않고 건너뛴다. 덮어쓰려면 --force.
+--force는 기존 설치 폴더를 지우지 않고 설치 폴더 안의 숨김 폴더 `<설치 폴더>/.myway-backups/<시각>/<스킬>`로 옮겨 둔다(사용자가 고친 파일 보존).
 """
 import argparse
 import ctypes
@@ -52,6 +53,9 @@ def publish_without_replacing(staged, target):
         raise OSError(error, os.strerror(error), str(target))
 
 
+BACKUPS = []
+
+
 def install_one(skill, target, link, force, checked_files):
     if not force and (target.exists() or target.is_symlink()):
         return False
@@ -59,6 +63,7 @@ def install_one(skill, target, link, force, checked_files):
     staged = work / "new"
     backup = work / "previous"
     keep_backup = False
+    published = False
     try:
         if link:
             staged.symlink_to(skill, target_is_directory=True)
@@ -89,8 +94,19 @@ def install_one(skill, target, link, force, checked_files):
                     keep_backup = True
                     raise OSError(f"기존 설치 복구 필요: {backup}") from exc
             raise
+        published = True
         return True
     finally:
+        if published and force and (backup.exists() or backup.is_symlink()):
+            # 이전 설치를 지우지 않고 숨김 폴더(점으로 시작해 스킬 목록에 잡히지 않는다)로 보존한다.
+            stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+            kept = target.parent / ".myway-backups" / stamp / target.name
+            try:
+                kept.parent.mkdir(parents=True, exist_ok=True)
+                backup.rename(kept)
+                BACKUPS.append(str(kept))
+            except OSError:
+                keep_backup = True  # 옮기지 못하면 작업 폴더째 남겨 데이터를 잃지 않는다
         if not keep_backup:
             shutil.rmtree(work)
 
@@ -145,6 +161,8 @@ def main(argv=None):
         print(f"[{d}] 설치:", ", ".join(done) or "없음")
         if skipped:
             print("  건너뜀(이미 존재, --force로 덮어쓰기):", ", ".join(skipped))
+        for kept in BACKUPS:
+            print("  이전 설치 보존:", kept)
     print("에이전트를 재시작하면 목록에 나타납니다.")
     return 0
 

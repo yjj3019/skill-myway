@@ -22,7 +22,7 @@ import re
 import sys
 
 ARCH_SUFFIX = re.compile(r"\.(x86_64|noarch|aarch64|s390x|ppc64le|i[3-6]86|src)$")
-EPOCH = re.compile(r"^(\d+):(.*)$")
+EPOCH = re.compile(r"^([0-9]+):(.*)$")
 
 
 TOKEN = re.compile(r"[~^]|[0-9]+|[A-Za-z]+")

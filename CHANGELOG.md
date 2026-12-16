@@ -2,6 +2,26 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.53.0 (2026-12-16)
+
+독립 감사가 재현한 결함 수정이다. 새 기능이 아니라 기존 검사기의 오판·충돌·누락을 고쳤다. 스킬 문장 추가는 없다(D-057, D-080). 모델 호출 평가는 하지 않았고 단위 시험으로만 확인했다.
+
+- `writing/check_edit_tokens.py`: 하이픈으로 이어진 구간·날짜(`10-20%`, `2026-12-15`)의 뒤쪽 값이 바뀌어도 못 잡던 것을 한 항목으로 세어 잡는다. CRLF 문서에서 명령 줄이 안 뽑히던 것, 코드펜스 정규식의 제곱 시간(10만 자에 50초), 항목이 0개이거나 256개 상한에서 잘린 결과가 MATCH로 읽히던 것을 고쳤다. 새 종료 코드 3(`INCOMPLETE`)은 통과가 아니다.
+- `code-review/check_diff_weakening.py`: 테스트 파일을 테스트가 아닌 경로로 이름 변경하며 단언을 지우는 우회(`test-moved-out`), 항상 성공으로 만드는 패턴(`|| true`, `continue-on-error: true`, `assert True`, 실패 종료 코드를 0으로 변경), 넓은 예외 처리 추가(`broad-except`) 신호를 더했다.
+- `rhel-cve/evr_compare.py`: 아라비아-인도 숫자 등 비ASCII 숫자를 epoch로 받던 것을 거부한다.
+- `incident-rca/check_rca_report.py`: `24:00`·`02-30`·범위 밖 시간대에서 트레이스백으로 죽던 것을 `timeline-time-invalid` 발견으로 바꿨다. `2시간 30분`을 합산하고, 시각 열을 머리글 이름으로 찾는다.
+- `evidence-first/check_citations.py`: `주소:포트`를 인용으로 읽던 것과 `a.py:5-0` 같은 뒤집힌 범위 허용을 고쳤다.
+- `research-brief/check_sources.py`: 잘린 JSONL 기록이 텍스트 모드로 바뀌어 검색 결과 주소가 열람으로 세어지던 것과, 열람 도구의 `prompt` 같은 다른 필드의 주소가 열람으로 세어지던 것을 고쳤다. 해석하지 못한 줄 수를 알린다.
+- `office-docs`: `check_pptx_geometry`는 좌표를 알 수 없는(상속·그룹) 도형만 있으면 종료 3, 발견 200건 상한을 둔다. `check_chart_data`는 큰 범위를 펼치기 전에 크기를 확인하고, 대조한 범위가 0이면 종료 3이다. 세 검사기의 DTD 거부를 파트 전체로 넓혔고, `check_template_residue`는 `Woo님`을 `OO님`으로 오탐하지 않는다.
+- `visual-design/check_contrast.py`: 깊은 중첩에서 죽던 것을 종료 2로, 다크에서 덮어쓴 규칙을 라이트 색으로 평가하던 것을 병합해 평가하도록 고쳤다.
+- `document-authoring/check_doc.py`: 한 줄 코드펜스 오탐, 인라인 코드 속 링크 오탐, 빈 문서 통과, 헤딩 수에 대한 제곱 처리를 고쳤다.
+- `prompt-engineering/check_skill_md.py`: `--strict`(선택 표시로 죽은 경로를 봐주지 않고 줄 수 초과를 오류로 본다)와 중복 frontmatter 키 오류를 더했다.
+- `scripts/install_skills.py`: `--force`가 이전 설치(사용자가 고친 파일과 추가한 파일 포함)를 지우지 않고 `<설치 폴더>/.myway-backups/<시각>/<스킬>`로 옮긴다.
+- `scripts/doctor.py`: 마켓플레이스 플러그인 설치 기록을 스킬 설치로 인정하고, `--platform` 없이 실행하면 CLI도 스킬도 없는 플랫폼은 '해당 없음'으로 건너뛴다.
+- 종료 코드 통일: `rhel-cve/check_report.py`와 `design_review_gate`의 입력 오류를 1에서 2로 바꿨다(1은 검사 불합격). 이 종료 코드에 의존하던 호출자가 있으면 갱신해야 한다.
+- `scripts/run_tests.py`: 하한을 33파일·630건에서 44파일·800건으로 올렸다.
+- `docs/LICENSES.md`·`docs/DECISIONS.md`(D-024): anthropics/skills의 폴더별 라이선스 사실을 정정했다. 복사하지 않는 방침은 그대로다.
+
 ## 1.52.0 (2026-12-16)
 
 모델 호출 평가 없이 단위 시험으로만 확인했다. 효과는 미증명이다. 문장 추가는 없다(D-057, 기준선 결과는 D-080).

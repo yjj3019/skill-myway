@@ -98,5 +98,36 @@ class Check(unittest.TestCase):
             self.assertEqual(MODULE.main([str(Path(tmp) / "none.md")]), 2)
 
 
+class Regression(unittest.TestCase):
+    """독립 감사 P0-15."""
+
+    def run_doc(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "d.md"
+            p.write_text(text, encoding="utf-8")
+            return MODULE.check(p)
+
+    def test_one_line_fence_is_not_an_unclosed_block(self):
+        r = self.run_doc("# 제목\n\n본문\n\n```python print(1)```\n\n다음 문장\n")
+        self.assertEqual(r["errors"], [])
+
+    def test_link_inside_inline_code_is_not_checked(self):
+        r = self.run_doc("# 제목\n\n문법은 `[x](nope.md)` 처럼 쓴다\n")
+        self.assertEqual(r["errors"], [])
+        r = self.run_doc("# 제목\n\n실제 [x](nope.md) 링크\n")
+        self.assertEqual(len(r["errors"]), 1)
+
+    def test_empty_document_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.run_doc("  \n\n")
+
+    def test_many_headings_run_in_linear_time(self):
+        import time
+        text = "".join(f"## 절 {i}\n내용\n" for i in range(20000))
+        start = time.time()
+        self.run_doc("# 제목\n" + text)
+        self.assertLess(time.time() - start, 10)
+
+
 if __name__ == "__main__":
     unittest.main()

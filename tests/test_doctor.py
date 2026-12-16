@@ -53,5 +53,37 @@ class DoctorTests(unittest.TestCase):
             self.assertFalse(doctor.checks_for("grok", home=tmp)[1].found)
 
 
+class PluginInstallAndAbsentPlatforms(unittest.TestCase):
+    """독립 감사 P0-18."""
+
+    def test_marketplace_plugin_record_counts_as_skills_installed(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(doctor.shutil, "which", return_value="/usr/bin/claude"):
+            record = Path(tmp) / ".claude" / "plugins" / "installed_plugins.json"
+            record.parent.mkdir(parents=True)
+            self.assertEqual(doctor.run(["claude"], home=tmp), 1)  # 기록 없음: 실패
+            record.write_text('{"plugins": {"myway@skill-myway": []}}', encoding="utf-8")
+            self.assertEqual(doctor.run(["claude"], home=tmp), 0)
+
+    def test_unrelated_plugin_record_does_not_count(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(doctor.shutil, "which", return_value="/usr/bin/claude"):
+            record = Path(tmp) / ".claude" / "plugins" / "installed_plugins.json"
+            record.parent.mkdir(parents=True)
+            record.write_text('{"plugins": {"other@market": []}}', encoding="utf-8")
+            self.assertEqual(doctor.run(["claude"], home=tmp), 1)
+
+    def test_all_mode_skips_platform_with_no_cli_and_no_skills_but_explicit_does_not(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(doctor.shutil, "which", return_value=None):
+            self.assertEqual(doctor.run(["grok"], home=tmp, skip_absent=True), 0)
+            self.assertEqual(doctor.run(["grok"], home=tmp), 1)
+
+    def test_all_mode_still_fails_when_cli_present_but_skills_missing(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(doctor.shutil, "which", return_value="/usr/bin/grok"):
+            self.assertEqual(doctor.run(["grok"], home=tmp, skip_absent=True), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

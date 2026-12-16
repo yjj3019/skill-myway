@@ -89,3 +89,34 @@ class Cli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Regression(unittest.TestCase):
+    """독립 감사가 재현한 구멍의 회귀 시험."""
+
+    def test_rename_out_of_tests_is_caught(self):
+        t = ("diff --git a/tests/test_a.py b/src/a.py\nsimilarity index 40%\nrename from tests/test_a.py\nrename to src/a.py\n"
+             "--- a/tests/test_a.py\n+++ b/src/a.py\n@@ -1,4 +1,1 @@\n-def test_x():\n-    assert 1\n-def test_y():\n-    assert 2\n+x = 1\n")
+        self.assertIn("test-moved-out", {s for s, _ in signals(t)})
+
+    def test_pure_rename_inside_tests_is_not_flagged(self):
+        t = "diff --git a/tests/test_a.py b/tests/test_b.py\nsimilarity index 100%\nrename from tests/test_a.py\nrename to tests/test_b.py\n"
+        self.assertEqual(signals(t), [])
+
+    def test_false_success_patterns(self):
+        for added in ("run_checks || true", "continue-on-error: true", "    assert True", "self.assertTrue(True)"):
+            t = diff("scripts/x.sh", f"@@ -1,1 +1,1 @@\n-run\n+{added}\n")
+            self.assertIn("false-success", {s for s, _ in signals(t)}, added)
+
+    def test_exit_code_forced_to_zero(self):
+        t = diff("scripts/check.py", "@@ -9,1 +9,1 @@\n-    return 1\n+    return 0\n")
+        self.assertIn("false-success", {s for s, _ in signals(t)})
+        ok = diff("scripts/check.py", "@@ -9,1 +9,1 @@\n-    x = compute()\n+    return 0\n")
+        self.assertNotIn("false-success", {s for s, _ in signals(ok)})
+
+    def test_broad_except_added(self):
+        for added in ("    except:", "    except Exception:", "    except Exception as exc:"):
+            t = diff("src/a.py", f"@@ -3,1 +3,1 @@\n+{added}\n")
+            self.assertIn("broad-except", {s for s, _ in signals(t)}, added)
+        t = diff("src/a.py", "@@ -3,1 +3,1 @@\n+    except ValueError:\n")
+        self.assertNotIn("broad-except", {s for s, _ in signals(t)})

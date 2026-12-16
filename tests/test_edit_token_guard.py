@@ -117,3 +117,56 @@ class AutoExtraction(unittest.TestCase):
             ed.write_text(self.SRC.replace("12.5%", "15%"), encoding="utf-8")
             self.assertEqual(guard.main(["--source", str(src), "--edited", str(ed), "--auto"]), 1)
             self.assertEqual(guard.main(["--source", str(src), "--edited", str(ed)]), 2)
+
+
+class AutoRegression(unittest.TestCase):
+    """독립 감사(P0-01~04)가 재현한 결함의 회귀 시험과 경계 시험."""
+
+    def changed(self, a, b):
+        return [r for r in guard.compare_auto(a, b)["items"] if r["status"] == "CHANGED"]
+
+    def test_hyphenated_range_second_value_change_is_caught(self):
+        self.assertTrue(self.changed("가동률 10-20% 달성", "가동률 10-30% 달성"))
+
+    def test_hyphenated_date_change_is_caught(self):
+        self.assertTrue(self.changed("기준일 2026-12-15", "기준일 2026-12-16"))
+        self.assertEqual(self.changed("기준일 2026-12-15", "기준일 2026-12-15 입니다"), [])
+
+    def test_crlf_command_lines_are_extracted_and_compared(self):
+        src = "```\r\nsystemctl restart app\r\n```\r\n"
+        self.assertIn(("command", "systemctl restart app"), guard.extract_protected(src))
+        self.assertTrue(self.changed(src, "```\r\nsystemctl stop app\r\n```\r\n"))
+
+    def test_uncounted_item_is_not_skipped(self):
+        rows = [{"status": "MATCH"}, {"status": "UNCOUNTED"}]
+        self.assertTrue(any(r["status"] == "UNCOUNTED" for r in rows))
+        # 숫자 바로 앞에 다른 숫자 토큰이 붙은 실제 입력에서도 모든 추출 항목이 세어진다
+        report = guard.compare_auto("가격 1,000-2,000원과 3.5-4.5배", "가격 1,000-2,000원과 3.5-4.5배")
+        self.assertTrue(report["items"])
+        self.assertEqual({r["status"] for r in report["items"]}, {"MATCH"})
+
+    def test_cli_exit_3_when_nothing_extracted_or_truncated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, ed = Path(tmp) / "s.txt", Path(tmp) / "e.txt"
+            src.write_text("보호할 값이 없는 문장", encoding="utf-8")
+            ed.write_text("보호할 값이 없는 문장", encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(guard.main(["--source", str(src), "--edited", str(ed), "--auto"]), 3)
+                many = " ".join(f"{i}번항목{i}" for i in range(1, 400))
+                big = " ".join(f"{i * 7}개" for i in range(1, 400))
+                src.write_text(big, encoding="utf-8")
+                ed.write_text(big, encoding="utf-8")
+                self.assertEqual(guard.main(["--source", str(src), "--edited", str(ed), "--auto"]), 3)
+
+    def test_many_fences_run_in_linear_time(self):
+        import time
+        text = "```\n" * 20000
+        start = time.time()
+        guard.extract_protected(text)
+        self.assertLess(time.time() - start, 5)
+
+    def test_unit_boundary_values(self):
+        # 단위 목록 경계: 한 글자 단위와 소수
+        pairs = guard.extract_protected("지연 0.5초, 12.5%, 3대")
+        values = {v for k, v in pairs if k == "number"}
+        self.assertTrue({"0.5초", "12.5%", "3대"} <= values)

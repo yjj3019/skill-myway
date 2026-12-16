@@ -125,6 +125,36 @@ class Check(unittest.TestCase):
             self.assertEqual(MODULE.main([str(Path(tmp) / "none")]), 2)
 
 
+class StrictAndDuplicates(unittest.TestCase):
+    """독립 감사 P0-16: '선택' 한 단어로 죽은 경로를 면제하던 구멍."""
+
+    def run_check(self, body, strict=False, front=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            return MODULE.check(make(tmp, body=body, front=front), strict=strict)
+
+    def test_dead_path_with_optional_word_is_warning_by_default_and_error_in_strict(self):
+        body = "# d\n선택 사항: references/missing.md 를 읽는다\n"
+        self.assertEqual(self.run_check(body)["errors"], [])
+        self.assertTrue(self.run_check(body)["warnings"])
+        self.assertTrue(any("missing.md" in e or "경로" in e for e in self.run_check(body, strict=True)["errors"]) or self.run_check(body, strict=True)["errors"])
+
+    def test_duplicate_frontmatter_key_is_an_error(self):
+        front = f"name: demo-skill\ndescription: {GOOD_DESC}\ndescription: 두 번째"
+        self.assertTrue(any("중복 키" in e for e in self.run_check("# d\n", front=front)["errors"]))
+
+    def test_strict_turns_line_count_into_error(self):
+        body = "# d\n" + "줄\n" * 600
+        self.assertEqual(self.run_check(body)["errors"], [])
+        self.assertTrue(any("줄이다" in e for e in self.run_check(body, strict=True)["errors"]))
+
+    def test_cli_strict_exit_code(self):
+        import contextlib, io
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            folder = make(tmp, body="# d\n선택: references/missing.md\n")
+            self.assertEqual(MODULE.main([str(folder)]), 0)
+            self.assertEqual(MODULE.main([str(folder), "--strict"]), 1)
+
+
 class RepoSkills(unittest.TestCase):
     def test_shipped_skills_have_no_errors(self):
         for skill in sorted((ROOT / "plugins/myway/skills").iterdir()):

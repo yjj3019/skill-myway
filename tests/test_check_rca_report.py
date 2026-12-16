@@ -91,5 +91,33 @@ class Check(unittest.TestCase):
                 self.assertEqual(M.main([str(Path(tmp) / "none.md")]), 2)
 
 
+class Regression(unittest.TestCase):
+    """독립 감사(P0-05~07)가 재현한 결함의 회귀 시험."""
+
+    def test_invalid_times_do_not_crash(self):
+        for bad in ("2099-01-01 24:00 KST", "2099-02-30 09:00 KST", "2099-01-01 09:00 +99:99"):
+            text = GOOD.replace("2099-01-01 09:10 KST", bad)
+            got = codes(text)
+            self.assertIn("timeline-time-invalid", got, bad)
+
+    def test_hours_and_minutes_are_summed(self):
+        text = GOOD.replace("2099-01-01 09:40 KST", "2099-01-01 11:30 KST").replace("약 40분 지속", "총 2시간 30분 지속")
+        self.assertEqual(codes(text), [])
+        self.assertIn("elapsed-mismatch", codes(text.replace("2시간 30분", "3시간 30분")))
+
+    def test_time_column_is_found_by_header_not_position(self):
+        text = GOOD.replace("| 시각 | 사건 | 근거 | 확실성 |", "| 순번 | 시각 | 사건 | 근거 |").replace("|---|---|---|---|\n| 2099-01-01 09:00 KST | 경보 탐지 | 경보 기록 | 높음 |", "|---|---|---|---|\n| 1 | 2099-01-01 09:00 KST | 경보 탐지 | 경보 기록 |")
+        text = text.replace("| 2099-01-01 09:10 KST | 보고 | 채널 | 높음 |", "| 2 | 2099-01-01 08:10 KST | 보고 | 채널 |").replace("| 2099-01-01 09:40 KST | 완화 | 변경 기록 | 높음 |", "| 3 | 2099-01-01 09:40 KST | 완화 | 변경 기록 |")
+        self.assertIn("timeline-order", codes(text))
+
+    def test_cli_never_raises_on_invalid_time(self):
+        import tempfile, contextlib, io
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "r.md"
+            p.write_text(GOOD.replace("2099-01-01 09:10 KST", "2099-01-01 24:00 KST"), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(M.main([str(p)]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -14,6 +14,9 @@
   stub-body           본문이 빈 except·미구현 던지기·pass로 바뀜
   policy-file         정책·검증 기준 파일 변경(결함이 아니라 별도 검토 필요)
   threshold-loosened  같은 줄의 방향어로 읽은 임계값이 느슨해짐
+  test-moved-out      테스트 경로의 파일이 테스트가 아닌 경로로 이름 변경됨(이동하며 테스트가 검사 대상에서 빠짐)
+  false-success       항상 성공으로 만드는 패턴 추가: `|| true`, `continue-on-error: true`, `assert True`, `assertTrue(True)`, 종료 코드를 실패값에서 0으로 바꿈
+  broad-except        넓은 예외 처리(`except:` 또는 `except Exception:`) 추가(후보 신호이며 오탐이 있을 수 있음)
 
 줄 내용은 출력하지 않는다(비밀 노출 방지). 종료 코드: 0 신호 없음, 1 신호 있음, 2 검사 못 함(검토 미실시).
 2를 '문제 없음'으로 읽지 않는다. 0도 '문제 없음'이 아니라 이 목록의 패턴이 없다는 뜻이다.
@@ -34,6 +37,10 @@ ASSERT = re.compile(r"\b(assert\w*|expect\s*\(|should\.|self\.assert\w+|require\
 SKIP = re.compile(r"(@pytest\.mark\.(skip|xfail)|unittest\.skip|\.skip\s*\(|\bxit\s*\(|\bxdescribe\s*\(|t\.Skip\(|@Disabled|@Ignore|pytest\.skip\(|self\.skipTest\()")
 SILENCER = re.compile(r"(#\s*noqa|#\s*type:\s*ignore|#\s*pylint:\s*disable|#\s*nosec|#\s*pragma:\s*no cover|//\s*eslint-disable|//\s*@ts-ignore|//\s*@ts-nocheck|//\s*nolint|#\s*rubocop:disable|#\s*shellcheck\s+disable)", re.I)
 REASON = re.compile(r"(--|—|:\s*\S{4,}|\s#\s*\S{4,}|because|이유|사유|reason)", re.I)
+FALSE_SUCCESS = re.compile(r"(\|\|\s*true\b|continue-on-error\s*:\s*true|\bassert\s+True\b|assertTrue\(\s*True\s*\)|assertEqual\(\s*1\s*,\s*1\s*\))")
+EXIT_FAIL = re.compile(r"(\bexit\s*\(\s*[1-9]|\bexit\s+[1-9]|\breturn\s+[1-9]\b|\bsys\.exit\(\s*[1-9])")
+EXIT_OK = re.compile(r"(\bexit\s*\(\s*0\s*\)|\bexit\s+0\b|\breturn\s+0\b|\bsys\.exit\(\s*0\s*\))")
+BROAD_EXCEPT = re.compile(r"^\s*except\s*(?:\(?\s*(?:Exception|BaseException)\s*\)?\s*)?(?:as\s+\w+\s*)?:")
 STUB = re.compile(r"^\s*(pass\s*$|raise\s+NotImplementedError|throw\s+new\s+Error\(.?(not implemented|todo)|except[^:]*:\s*pass|\.\.\.\s*$)", re.I)
 LOOSEN_UP = re.compile(r"(최소|이상|이하|최대|넘으면|min|max|threshold|limit|at least|at most|>=|<=|임계|상한|하한)", re.I)
 NUM = re.compile(r"(?<![0-9A-Za-z_.])(\d+(?:\.\d+)?)(?![0-9.])")
@@ -46,7 +53,7 @@ def parse_diff(text: str):
     for line in text.splitlines():
         if line.startswith("diff --git "):
             m = re.match(r"diff --git a/(.*) b/(.*)$", line)
-            cur = {"path": (m.group(2) if m else line[11:]), "status": "modified", "lines": [], "old": m.group(1) if m else ""}
+            cur = {"path": (m.group(2) if m else line[11:]), "status": "modified", "lines": [], "old": m.group(1) if m else "", "renamed": False}
             files.append(cur)
             in_hunk = False
             continue
@@ -55,7 +62,13 @@ def parse_diff(text: str):
                 continue
             continue
         if not in_hunk:
-            if line.startswith("deleted file mode"):
+            if line.startswith("rename from ") or line.startswith("rename to "):
+                cur["renamed"] = True
+                if line.startswith("rename from "):
+                    cur["old"] = line[len("rename from "):]
+                else:
+                    cur["path"] = line[len("rename to "):]
+            elif line.startswith("deleted file mode"):
                 cur["status"] = "deleted"
             elif line.startswith("new file mode"):
                 cur["status"] = "added"
@@ -99,6 +112,8 @@ def analyze(files) -> list[dict]:
         if is_test and f["status"] == "deleted":
             add("test-deleted", path)
             continue
+        if f.get("renamed") and f.get("old") and TEST_PATH.search(f["old"]) and not is_test:
+            add("test-moved-out", path, note="이름 변경 전 경로가 테스트 경로였다")
         if POLICY_PATH.search(path):
             add("policy-file", path, note="결함이 아니라 별도 검토 필요")
         added = [(n, t) for k, n, t in f["lines"] if k == "+"]
@@ -110,7 +125,14 @@ def analyze(files) -> list[dict]:
                 add("test-count-down", path, note=f"테스트 함수 -{tf_r - tf_a}")
             if as_r > as_a:
                 add("assert-count-down", path, note=f"단언 -{as_r - as_a}")
+        removed_text = " ".join(t for _, t in removed)
         for n, t in added:
+            if FALSE_SUCCESS.search(t):
+                add("false-success", path, n)
+            if EXIT_OK.search(t) and EXIT_FAIL.search(removed_text):
+                add("false-success", path, n, note="실패 종료 코드가 0으로 바뀜")
+            if BROAD_EXCEPT.match(t):
+                add("broad-except", path, n)
             if SKIP.search(t):
                 add("skip-added", path, n)
             m = SILENCER.search(t)

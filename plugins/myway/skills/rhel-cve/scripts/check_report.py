@@ -260,8 +260,8 @@ def main(argv):
     try:
         issues = check(argv[0])
     except (OSError, UnicodeError) as error:
-        print(f"FAIL: {error}", file=sys.stderr)
-        return 1
+        print(f"입력 오류: {error}", file=sys.stderr)
+        return 2
     if issues:
         print(f"FAIL ({len(issues)})")
         for issue in issues:

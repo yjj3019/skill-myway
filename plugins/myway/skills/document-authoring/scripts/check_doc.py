@@ -39,7 +39,9 @@ def split_blocks(lines: list[str]):
     for number, line in enumerate(lines, 1):
         match = FENCE_OPEN.match(line)
         if open_block is None:
-            if match:
+            if match and line.count(match.group(2)) >= 2 and line.rstrip().endswith(match.group(2)):
+                outside.append((number, ""))  # 한 줄짜리 ```코드```는 블록이 아니다
+            elif match:
                 open_block = {"start": number, "fence": match.group(2), "lang": match.group(3).lower(), "lines": []}
             else:
                 outside.append((number, line))
@@ -71,6 +73,8 @@ def table_errors(outside) -> list[str]:
 
 def check(path: Path, commands: bool = False) -> dict:
     text = path.read_text(encoding="utf-8")
+    if not text.strip():
+        raise ValueError("검사할 내용이 없다(빈 문서)")
     lines = text.splitlines()
     outside, blocks, unclosed = split_blocks(lines)
     errors: list[str] = []
@@ -80,8 +84,9 @@ def check(path: Path, commands: bool = False) -> dict:
         errors.append(f"{unclosed}줄에서 연 코드 블록이 닫히지 않았다")
     errors.extend(table_errors(outside))
 
+    inline = re.compile(r"(`+)(?:(?!\1).)+?\1")
     for number, line in outside:
-        for target in LINK.findall(line):
+        for target in LINK.findall(inline.sub("", line)):
             if re.match(r"^(https?:|mailto:|#|tel:)", target):
                 continue
             rel = unquote(target.split("#", 1)[0].split("?", 1)[0])
@@ -98,10 +103,13 @@ def check(path: Path, commands: bool = False) -> dict:
         if previous and level > previous + 1:
             warnings.append(f"{number}줄 제목 단계가 건너뛴다(H{previous} 다음 H{level}): {title}")
         previous = level
+    import bisect
+    nonblank = [n for n, l in outside if l.strip()]  # outside는 줄 번호 오름차순
+    block_starts = sorted(b["start"] for b in blocks)
     for index, (number, level, title) in enumerate(headings):
         nxt = headings[index + 1][0] if index + 1 < len(headings) else len(lines) + 1
-        body = [l for n, l in outside if number < n < nxt and l.strip()]
-        in_block = any(b["start"] > number and b["start"] < nxt for b in blocks)
+        body = bisect.bisect_left(nonblank, nxt) - bisect.bisect_right(nonblank, number)
+        in_block = bisect.bisect_left(block_starts, nxt) - bisect.bisect_right(block_starts, number) > 0
         if not body and not in_block and not (index + 1 < len(headings) and headings[index + 1][1] > level):
             warnings.append(f"{number}줄 절이 비어 있다: {title}")
 
@@ -135,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         report = check(args.document, commands=args.commands)
-    except (OSError, UnicodeDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
         print(f"입력 오류: {exc}", file=sys.stderr)
         return 2
     if args.json:

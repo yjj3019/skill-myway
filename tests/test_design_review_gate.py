@@ -232,7 +232,7 @@ class DesignReviewGateTests(unittest.TestCase):
         path.write_text(json.dumps(self.manifest), encoding="utf-8")
         self.assertEqual(gate.main([str(self.root), str(path)]), 1)
         path.write_text('{"schema_version":1,"schema_version":1}', encoding="utf-8")
-        self.assertEqual(gate.main([str(self.root), str(path)]), 1)
+        self.assertEqual(gate.main([str(self.root), str(path)]), 2)
 
 
 if __name__ == "__main__":

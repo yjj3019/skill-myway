@@ -81,5 +81,25 @@ class Cli(unittest.TestCase):
         self.assertEqual(MODULE.main(["--brief", "nope.md", "--opened", "nope.txt"]), 2)
 
 
+class Regression(unittest.TestCase):
+    """독립 감사 P0-09: 잘린 JSONL과 다른 필드의 주소."""
+
+    def test_truncated_jsonl_stays_jsonl_and_search_results_are_not_opened(self):
+        good = jsonl(tool_use("2", "WebSearch", query="q"), tool_result("2", "결과 https://example.org/b"))
+        truncated = good + '\n{"type": "assistant", "message": {"content": [{"type": "tool_use", "na'
+        brief = "기준일 2099-01-01 https://example.org/b"
+        r = MODULE.check(brief, truncated)
+        self.assertEqual(r["log_format"], "대화 기록(JSONL)")
+        self.assertEqual(r["rows"][0]["status"], "검색 결과에만 있음")
+        self.assertEqual(r["unparsed_log_lines"], 1)
+
+    def test_url_in_prompt_field_is_not_an_open(self):
+        log = jsonl(tool_use("1", "WebFetch", url="https://example.com/a", prompt="참고 https://example.net/c 도 보라"))
+        r = MODULE.check("기준일 2099-01-01 https://example.com/a https://example.net/c", log)
+        by = {x["url"]: x["status"] for x in r["rows"]}
+        self.assertEqual(by["https://example.com/a"], "열람 기록 있음")
+        self.assertEqual(by["https://example.net/c"], "열람 기록 없음")
+
+
 if __name__ == "__main__":
     unittest.main()

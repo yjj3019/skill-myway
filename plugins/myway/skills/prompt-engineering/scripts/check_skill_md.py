@@ -66,6 +66,8 @@ def parse_frontmatter(lines: list[str]) -> tuple[dict, list[str]]:
             notes.append(f"키: 값 형식이 아닌 줄: {raw[:40]!r}")
             continue
         key, value = (part.strip() for part in raw.split(":", 1))
+        if key in data:
+            notes.append(f"중복 키: {key}")
         if value in (">", "|", ">-", "|-"):
             notes.append(f"{key}: 여러 줄 YAML 블록은 한 줄로 합쳐 검사함")
             data[key] = ""
@@ -76,7 +78,7 @@ def parse_frontmatter(lines: list[str]) -> tuple[dict, list[str]]:
     return data, notes
 
 
-def check(target: Path) -> dict:
+def check(target: Path, strict: bool = False) -> dict:
     skill_md = target / "SKILL.md" if target.is_dir() else target
     if skill_md.name != "SKILL.md" or not skill_md.is_file():
         raise ValueError(f"SKILL.md를 찾지 못했다: {target}")
@@ -88,7 +90,8 @@ def check(target: Path) -> dict:
     if front_lines is None:
         return {"path": str(skill_md), "errors": ["--- 로 감싼 frontmatter가 없다"], "warnings": [], "stats": {}}
     data, notes = parse_frontmatter(front_lines)
-    warnings.extend(notes)
+    for note in notes:
+        (errors if strict or note.startswith("중복 키") else warnings).append(note)
 
     name = data.get("name")
     if not isinstance(name, str) or not name:
@@ -128,7 +131,7 @@ def check(target: Path) -> dict:
 
     line_count = len(text.splitlines())
     if line_count > MAX_BODY_LINES:
-        warnings.append(f"SKILL.md가 {line_count}줄이다(사양은 {MAX_BODY_LINES}줄 미만을 권장, 상세는 references/로)")
+        (errors if strict else warnings).append(f"SKILL.md가 {line_count}줄이다(사양은 {MAX_BODY_LINES}줄 미만을 권장, 상세는 references/로)")
     for line in body.splitlines():
         for found in REF_RE.finditer(line):
             ref = found.group(1).rstrip(".,)")
@@ -137,7 +140,7 @@ def check(target: Path) -> dict:
                 continue  # 자리표시자나 폴더 이름은 파일 존재를 검사하지 않는다
             if (folder / ref).exists():
                 continue
-            if OPTIONAL.search(line):
+            if OPTIONAL.search(line) and not strict:
                 warnings.append(f"선택으로 표시된 경로가 이 폴더에 없다(설치본에서 건너뛰는지 확인): {ref}")
             else:
                 errors.append(f"본문이 가리키는 경로가 없다: {ref}")
@@ -152,9 +155,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="SKILL.md 형식·제한 검사")
     parser.add_argument("target", type=Path)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--strict", action="store_true", help="선택 표시로 깨진 경로를 봐주지 않고 줄 수 초과를 오류로 본다")
     args = parser.parse_args(argv)
     try:
-        report = check(args.target)
+        report = check(args.target, strict=args.strict)
     except (ValueError, OSError, UnicodeDecodeError) as exc:
         print(f"입력 오류: {exc}", file=sys.stderr)
         return 2

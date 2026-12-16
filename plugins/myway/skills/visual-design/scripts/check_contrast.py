@@ -28,8 +28,13 @@ def strip_comments(css: str) -> str:
     return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
 
 
+MAX_NESTING = 20
+
+
 def parse_blocks(css: str, ctx: tuple = ()) -> list[tuple[tuple, str, dict]]:
-    """(문맥, 선택자, 선언) 목록. @media 등 중첩 블록을 문맥으로 쌓는다."""
+    """(문맥, 선택자, 선언) 목록. @media 등 중첩 블록을 문맥으로 쌓는다. 중첩이 MAX_NESTING을 넘으면 ValueError."""
+    if len(ctx) > MAX_NESTING:
+        raise ValueError("at-규칙 중첩이 너무 깊다")
     out, i, n = [], 0, len(css)
     while i < n:
         j = css.find("{", i)
@@ -151,12 +156,25 @@ def analyze(css: str) -> dict:
                     themes["light"][k] = v
     themes["dark"] = {**themes["light"], **themes["dark"]}
     has_dark = any(is_dark(c, s) for c, s, _ in blocks)
+    def base(sel: str) -> str:
+        sel = re.sub(r"\[data-(?:theme|color-scheme|mode)=[\"']?dark[\"']?\]|\.dark-mode|\.theme-dark|\.dark\b", "", sel)
+        return re.sub(r"\s+", " ", sel).strip()
+
+    dark_override = {}
+    for ctx, sel, decls in blocks:
+        if is_dark(ctx, sel):
+            dark_override.setdefault(base(sel), {}).update(decls)
     rows, uncomputable = [], []
     for theme in ("light", "dark"):
         if theme == "dark" and not has_dark:
             continue
         for ctx, sel, decls in blocks:
             if is_dark(ctx, sel) != (theme == "dark") and not (theme == "dark" and not is_dark(ctx, sel)):
+                continue
+            if theme == "dark" and not is_dark(ctx, sel):
+                # 같은 선택자를 다크에서 덮어쓰면 덮어쓴 값을 합쳐 평가한다(라이트 값을 다크 쌍으로 잘못 보지 않는다)
+                decls = {**decls, **dark_override.get(base(sel), {})}
+            elif theme == "dark" and is_dark(ctx, sel) and not any(k in decls for k in ("color", "background", "background-color")):
                 continue
             fg_raw = decls.get("color")
             bg_raw = decls.get("background-color") or (decls.get("background") if decls.get("background") and "gradient" not in decls["background"] and "url(" not in decls["background"] else None)
@@ -190,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
         if a.css.stat().st_size > MAX_BYTES:
             raise ValueError("파일이 너무 크다")
         report = analyze(a.css.read_text(encoding="utf-8"))
-    except (OSError, ValueError, UnicodeDecodeError) as exc:
+    except (OSError, ValueError, UnicodeDecodeError, RecursionError) as exc:
         print(f"입력 오류: {exc}", file=sys.stderr)
         return 2
     if not report["rows"] and not report["uncomputable"]:

@@ -9,7 +9,7 @@
   cache-unverifiable  수식 범위나 통합문서 셀을 읽지 못해 대조하지 못함(통과로 세지 않고 따로 센다)
 읽는 것은 차트의 `c:val`·`c:cat`의 `c:f`(예 Sheet1!$B$2:$B$5)와 `c:numCache`, 통합문서 시트 XML의 숫자 셀뿐이다. 문자열 캐시는
 공유 문자열을 풀어 비교한다. 렌더 결과를 대신하지 않는다.
-종료 코드: 0 문제 없고 대조 불가도 없음, 1 문제 있음, 2 열 수 없음·차트 없음, 3 문제는 없으나 대조 불가가 있음.
+종료 코드: 0 문제 없고 대조 불가도 없으며 대조한 범위가 1개 이상, 1 문제 있음, 2 열 수 없음·차트 없음, 3 문제는 없으나 대조 불가가 있음.
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def load(z: zipfile.ZipFile, name: str) -> ET.Element:
     if z.getinfo(name).file_size > MAX_PART:
         raise ValueError("파트가 너무 크다")
     data = z.read(name)
-    if b"<!DOCTYPE" in data[:2048] or b"<!ENTITY" in data[:4096]:
+    if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
         raise ValueError("DTD가 포함된 XML은 읽지 않는다")
     return ET.fromstring(data)
 
@@ -51,6 +51,8 @@ def expand(ref: str):
     if not m:
         return None
     c1, r1, c2, r2 = m.group(1), int(m.group(2)), m.group(3) or m.group(1), int(m.group(4) or m.group(2))
+    if r2 < r1 or col_num(c2) < col_num(c1) or (r2 - r1 + 1) * (col_num(c2) - col_num(c1) + 1) > 10000:
+        return None
     cells = []
     for r in range(r1, r2 + 1):
         for c in range(col_num(c1), col_num(c2) + 1):
@@ -74,7 +76,7 @@ def workbook_cells(blob: bytes) -> dict[str, dict[str, str]]:
         out = {}
         for sh in wb.iter(M + "sheet"):
             target = rels.get(sh.get(R + "id"), "")
-            path = posixpath.normpath(posixpath.join("xl", target)) if not target.startswith("/") else target.lstrip("/")
+            path = posixpath.normpath(posixpath.join("xl", target)) if not target.startswith("/") else posixpath.normpath(target.lstrip("/"))
             cells = {}
             for c in load(wz, path).iter(M + "c"):
                 v = c.find(M + "v")
@@ -93,7 +95,7 @@ def number_equal(a: str, b: str) -> bool:
 
 
 def analyze(path: Path) -> dict:
-    findings, unverifiable, charts = [], [], 0
+    findings, unverifiable, charts, compared = [], [], 0, 0
     with zipfile.ZipFile(path) as z:
         names = z.namelist()
         for name in sorted(n for n in names if re.fullmatch(r"(ppt|word)/charts/chart\d+\.xml", n)):
@@ -127,8 +129,9 @@ def analyze(path: Path) -> dict:
                 if not m or cells is None or m.group(1) not in book:
                     unverifiable.append({"chart": name, "reason": f"수식 범위를 풀지 못함: {ref_text[:40]}"})
                     continue
-                pts = {int(p.get("idx")): (p.findtext(C + "v") or "") for p in cache.findall(C + "pt")}
+                pts = {int(p.get("idx") or -1): (p.findtext(C + "v") or "") for p in cache.findall(C + "pt")}
                 sheet = book[m.group(1)]
+                compared += 1
                 for idx, cached in pts.items():
                     if idx >= len(cells):
                         findings.append({"code": "cache-mismatch", "chart": name, "where": f"{ref_text[:40]} #{idx}", "note": "캐시 점이 범위보다 많다"})
@@ -138,7 +141,7 @@ def analyze(path: Path) -> dict:
                         findings.append({"code": "cache-mismatch", "chart": name, "where": f"{m.group(1)}!{cells[idx]}", "note": f"캐시 {cached[:20]} / 통합문서 {sheet[cells[idx]][:20]}"})
     if charts == 0:
         raise ValueError("차트가 없다")
-    return {"charts": charts, "findings": findings, "unverifiable": unverifiable}
+    return {"charts": charts, "compared_ranges": compared, "findings": findings, "unverifiable": unverifiable}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -161,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"차트 {report['charts']}개, 문제 {len(report['findings'])}건, 대조 불가 {len(report['unverifiable'])}건. 렌더 결과를 대신하지 않는다.")
     if report["findings"]:
         return 1
-    return 3 if report["unverifiable"] else 0
+    return 3 if (report["unverifiable"] or report["compared_ranges"] == 0) else 0
 
 
 if __name__ == "__main__":

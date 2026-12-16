@@ -15,7 +15,7 @@ import re
 import sys
 from pathlib import Path
 
-CITE = re.compile(r"`?(?P<path>(?:[\w.\-]+/)*[\w.\-]+\.[A-Za-z0-9]{1,8})(?::(?P<a>\d+)(?:-(?P<b>\d+))?)?(?:::(?P<sym>[\w.$]+))?`?")
+CITE = re.compile(r"`?(?P<path>(?:[\w.\-]+/)*[\w.\-]+\.[A-Za-z][A-Za-z0-9]{0,7})(?::(?P<a>\d+)(?:-(?P<b>\d+))?)?(?:::(?P<sym>[\w.$]+))?`?")
 MAX_FILE = 8 * 1024 * 1024
 WITH_POSITION = re.compile(r"[\w.\-/]+\.[A-Za-z0-9]{1,8}(?::\d+|::[\w.$]+)")
 
@@ -49,7 +49,7 @@ def verify(cite: dict, root: Path, context: int) -> dict:
     if target.stat().st_size > MAX_FILE:
         return {**row, "status": "확인 못 함", "reason": "파일이 너무 크다"}
     lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
-    start, end = cite["start"], cite["end"] or cite["start"]
+    start, end = cite["start"], (cite["end"] if cite["end"] is not None else cite["start"])
     if start is not None:
         if start < 1 or end < start:
             return {**row, "status": "없음", "reason": "줄 번호가 올바르지 않다"}

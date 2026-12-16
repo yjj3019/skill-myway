@@ -65,54 +65,68 @@ def _strings(node):
             yield from _strings(value)
 
 
-def parse_log(text: str) -> tuple[set[str], set[str], str]:
-    """(열람 주소, 검색 결과 주소, 형식 이름)."""
+URL_KEYS = {"url", "uri", "href", "urls"}
+
+
+def _url_values(node):
+    """도구 입력에서 주소 키(url·uri·href·urls)의 값만 모은다. prompt 같은 다른 필드의 주소는 열람으로 세지 않는다."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if str(key).lower() in URL_KEYS:
+                yield from _strings(value)
+            elif isinstance(value, (dict, list)):
+                yield from _url_values(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _url_values(value)
+
+
+def parse_log(text: str) -> tuple[set[str], set[str], str, int]:
+    """(열람 주소, 검색 결과 주소, 형식 이름, 해석하지 못한 줄 수)."""
     opened: set[str] = set()
     searched: set[str] = set()
     lines = [l for l in text.splitlines() if l.strip()]
-    records = []
-    for line in lines:
-        if not line.lstrip().startswith("{"):
-            records = None
-            break
-        try:
-            records.append(json.loads(line))
-        except ValueError:
-            records = None
-            break
-    if not records:
+    if lines and lines[0].lstrip().startswith("{"):
+        # 첫 줄이 JSON 객체면 대화 기록(JSONL)로 고정한다. 깨진 줄은 건너뛰고 센다(텍스트 모드로 바뀌지 않는다).
+        records, bad = [], 0
         for line in lines:
-            if not line.lstrip().startswith("#"):
-                for found in URL.findall(line):
-                    opened.add(canonical(found))
-        return opened, searched, "텍스트"
-    tool_names: dict[str, str] = {}
-    for record in records:
-        message = record.get("message") if isinstance(record, dict) else None
-        content = message.get("content") if isinstance(message, dict) else None
-        if not isinstance(content, list):
-            continue
-        for block in content:
-            if not isinstance(block, dict):
+            try:
+                rec = json.loads(line)
+                records.append(rec) if isinstance(rec, dict) else None
+            except ValueError:
+                bad += 1
+        tool_names: dict[str, str] = {}
+        for record in records:
+            message = record.get("message")
+            content = message.get("content") if isinstance(message, dict) else None
+            if not isinstance(content, list):
                 continue
-            if block.get("type") == "tool_use":
-                name = str(block.get("name", ""))
-                tool_names[str(block.get("id", ""))] = name
-                if OPEN_TOOL.search(name) and not SEARCH_TOOL.search(name):
-                    for value in _strings(block.get("input", {})):
-                        for found in URL.findall(value):
-                            opened.add(canonical(found))
-            elif block.get("type") == "tool_result":
-                name = tool_names.get(str(block.get("tool_use_id", "")), "")
-                if SEARCH_TOOL.search(name):
-                    for value in _strings(block.get("content", "")):
-                        for found in URL.findall(value):
-                            searched.add(canonical(found))
-    return opened, searched, "대화 기록(JSONL)"
+            for block in content:
+                if not isinstance(block, dict):
+                    continue
+                if block.get("type") == "tool_use":
+                    name = str(block.get("name", ""))
+                    tool_names[str(block.get("id", ""))] = name
+                    if OPEN_TOOL.search(name) and not SEARCH_TOOL.search(name):
+                        for value in _url_values(block.get("input", {})):
+                            for found in URL.findall(value):
+                                opened.add(canonical(found))
+                elif block.get("type") == "tool_result":
+                    name = tool_names.get(str(block.get("tool_use_id", "")), "")
+                    if SEARCH_TOOL.search(name):
+                        for value in _strings(block.get("content", "")):
+                            for found in URL.findall(value):
+                                searched.add(canonical(found))
+        return opened, searched, "대화 기록(JSONL)", bad
+    for line in lines:
+        if not line.lstrip().startswith("#"):
+            for found in URL.findall(line):
+                opened.add(canonical(found))
+    return opened, searched, "텍스트", 0
 
 
 def check(brief: str, log: str) -> dict:
-    opened, searched, fmt = parse_log(log)
+    opened, searched, fmt, bad_lines = parse_log(log)
     rows = []
     for url in cited_urls(brief):
         key = canonical(url)
@@ -120,7 +134,7 @@ def check(brief: str, log: str) -> dict:
         rows.append({"url": url, "status": status})
     has_date = bool(re.search(r"20\d\d[-./]\s?\d{1,2}[-./]\s?\d{1,2}|기준일", brief))
     bad = [r for r in rows if r["status"] != "열람 기록 있음"]
-    return {"log_format": fmt, "opened_in_log": len(opened), "cited": len(rows), "not_opened": len(bad),
+    return {"log_format": fmt, "unparsed_log_lines": bad_lines, "opened_in_log": len(opened), "cited": len(rows), "not_opened": len(bad),
             "rows": rows, "has_reference_date": has_date,
             "scope": "열람 기록과의 대조이며 내용이 주장을 뒷받침하는지는 확인하지 않는다"}
 
@@ -147,6 +161,8 @@ def main(argv: list[str] | None = None) -> int:
             if row["status"] != "열람 기록 있음":
                 print(f"[{row['status']}] {row['url']}")
         print(f"인용 {report['cited']}건 중 열람 기록 없음 또는 검색 결과에만 {report['not_opened']}건 (기록 형식: {report['log_format']}, 기록의 열람 주소 {report['opened_in_log']}건)")
+        if report["unparsed_log_lines"]:
+            print(f"경고: 열람 기록에서 해석하지 못한 줄 {report['unparsed_log_lines']}개(잘렸거나 깨진 기록일 수 있음)")
         if not report["has_reference_date"]:
             print("경고: 기준일 표기를 찾지 못했다")
         print(report["scope"])

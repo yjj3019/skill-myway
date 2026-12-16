@@ -130,5 +130,53 @@ class ChartData(unittest.TestCase):
             self.assertEqual(CH.main([str(none)]), 2)
 
 
+class Regression(unittest.TestCase):
+    """독립 감사 P0-11, P0-12, P0-13."""
+
+    def test_huge_range_is_unverifiable_quickly(self):
+        import time
+        start = time.time()
+        r = None
+        with tempfile.TemporaryDirectory() as tmp:
+            r = CH.analyze(deck(tmp, (10, 20, 30), ref="Sheet1!$A$1:$XFD$1048576"))
+        self.assertLess(time.time() - start, 5)
+        self.assertEqual((r["findings"], len(r["unverifiable"])), ([], 1))
+
+    def test_chart_without_any_reference_is_exit_3(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            p = Path(tmp) / "c.pptx"
+            body = ('<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                    '<c:chart><c:plotArea><c:barChart><c:ser><c:val><c:numLit><c:pt idx="0"><c:v>1</c:v></c:pt></c:numLit></c:val></c:ser></c:barChart></c:plotArea></c:chart><c:externalData r:id="rId1"/></c:chartSpace>')
+            with zipfile.ZipFile(p, "w") as z:
+                z.writestr("ppt/charts/chart1.xml", body)
+                z.writestr("ppt/charts/_rels/chart1.xml.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="../embeddings/Microsoft_Excel_Sheet1.xlsx"/></Relationships>')
+                z.writestr("ppt/embeddings/Microsoft_Excel_Sheet1.xlsx", workbook([1]))
+            self.assertEqual(CH.main([str(p)]), 3)
+
+    def test_missing_idx_does_not_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = deck(tmp, (10, 20, 30))
+            data = zipfile.ZipFile(p).read("ppt/charts/chart1.xml").decode().replace('idx="0"', "")
+            q = Path(tmp) / "d.pptx"
+            with zipfile.ZipFile(p) as src, zipfile.ZipFile(q, "w") as z:
+                for n in src.namelist():
+                    z.writestr(n, data if n == "ppt/charts/chart1.xml" else src.read(n))
+            CH.analyze(q)  # 예외 없이 끝나야 한다
+
+    def test_late_doctype_refused_in_residue_and_chart(self):
+        for mod, name in ((RES, "ppt/slides/slide1.xml"), (CH, "ppt/charts/chart1.xml")):
+            with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):
+                p = Path(tmp) / "x.pptx"
+                with zipfile.ZipFile(p, "w") as z:
+                    z.writestr("ppt/presentation.xml", '<p:presentation xmlns:p="x"/>')
+                    z.writestr(name, "<a>" + " " * 6000 + "<!DOCTYPE b></a>")
+                self.assertEqual(mod.main([str(p)]), 2)
+
+    def test_oo_pattern_is_case_sensitive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = RES.analyze(pptx(tmp, "r.pptx", [["Woo님 소개"], ["OO회사 소개"]]))
+        self.assertEqual(len(r["findings"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

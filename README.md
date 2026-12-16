@@ -84,9 +84,9 @@ python3 scripts/install_skills.py --target grok         # ~/.grok/skills
 python3 scripts/install_skills.py --dest <경로>         # 원하는 위치
 ```
 
-복사 설치를 갱신할 때는 기존 설치와 로컬 수정본을 별도 폴더에 백업하고 저장소를 갱신한 뒤 `python3 scripts/install_skills.py --target codex --force`를 실행합니다. 기본 설치는 기존 이름을 건너뛰며, `--force`는 선택한 대상에서 이름이 같은 스킬 디렉터리 전체를 교체합니다. 복구할 때는 백업한 디렉터리를 원래 위치로 복사합니다. `--link` 설치는 저장소를 가리키므로 pull한 내용이 바로 적용됩니다. 링크 설치를 복원하려면 원래 저장소 버전에서 `--link --force`로 다시 연결합니다.
+복사 설치를 갱신할 때는 저장소를 갱신한 뒤 `python3 scripts/install_skills.py --target codex --force`를 실행합니다. 기본 설치는 기존 이름을 건너뛰며, `--force`는 이름이 같은 스킬 디렉터리 전체를 교체하되 이전 설치(로컬 수정과 추가한 파일 포함)를 설치 폴더 안의 숨김 폴더 `.myway-backups/<시각>/<스킬>`에 옮겨 보존하고 그 경로를 출력합니다. 복구할 때는 보존된 디렉터리를 원래 위치로 복사합니다. `--link` 설치는 저장소를 가리키므로 pull한 내용이 바로 적용됩니다. 링크 설치를 복원하려면 원래 저장소 버전에서 `--link --force`로 다시 연결합니다.
 
-갱신 후 `python3 scripts/doctor.py --platform codex`로 CLI와 기본 직접 설치 경로의 스킬 본문을 확인합니다. `--dest`로 설치했다면 지정한 폴더의 `<스킬명>/SKILL.md`를 확인합니다. 에이전트를 재시작해 원하는 스킬을 불러옵니다.
+갱신 후 `python3 scripts/doctor.py --platform codex`로 CLI와 기본 직접 설치 경로의 스킬 본문을 확인합니다(마켓플레이스 플러그인 설치 기록이 있으면 스킬 설치로 보고, `--platform` 없이 실행하면 CLI도 스킬도 없는 플랫폼은 '해당 없음'으로 건너뜁니다). `--dest`로 설치했다면 지정한 폴더의 `<스킬명>/SKILL.md`를 확인합니다. 에이전트를 재시작해 원하는 스킬을 불러옵니다.
 
 ## 플랫폼별 읽는 경로
 

@@ -89,6 +89,11 @@ class RejectsBadInput(unittest.TestCase):
         self.assertEqual(MODULE.main(["1.0-1", "1.0-2"]), 0)
         self.assertEqual(MODULE.main(["1.0", "1.0-2"]), 2)
 
+class AsciiDigitsOnly(unittest.TestCase):
+    def test_non_ascii_digit_epoch_is_rejected(self):
+        for bad in ("\u0663:1.0-1", "\uff13:1.0-1"):
+            with self.assertRaises(ValueError):
+                MODULE.parse_evr(bad)
 
 if __name__ == "__main__":
     unittest.main()

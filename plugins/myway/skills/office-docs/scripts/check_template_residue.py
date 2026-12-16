@@ -27,7 +27,7 @@ TEXT_TAGS = ("{http://schemas.openxmlformats.org/drawingml/2006/main}t", "{http:
              "{http://schemas.openxmlformats.org/drawingml/2006/chart}v")
 PLACEHOLDER = re.compile(
     r"click to (edit|add)|클릭하여|마스터 (제목|텍스트)|lorem ipsum|your (text|title|name) here|insert (text|title) here|"
-    r"여기에\s*(입력|작성|제목)|내용을 입력|제목을 입력|\bTODO\b|\bTBD\b|\bXXX+\b|\bFIXME\b|○○|OO(회사|기관|팀|님)|\[[^\]]{0,20}(입력|작성)[^\]]{0,10}\]|"
+    r"여기에\s*(입력|작성|제목)|내용을 입력|제목을 입력|\bTODO\b|\bTBD\b|\bXXX+\b|\bFIXME\b|○○|(?-i:OO(회사|기관|팀|님))|\[[^\]]{0,20}(입력|작성)[^\]]{0,10}\]|"
     r"<[^<>]{1,20}(입력|작성)[^<>]*>", re.I)
 MAX_PART = 16 * 1024 * 1024
 
@@ -47,7 +47,7 @@ def texts(path: Path) -> list[tuple[str, int, str]]:
             if info.file_size > MAX_PART:
                 raise ValueError("파트가 너무 크다")
             data = z.read(name)
-            if b"<!DOCTYPE" in data[:2048] or b"<!ENTITY" in data[:4096]:
+            if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
                 raise ValueError("DTD가 포함된 XML은 읽지 않는다")
             root = ET.fromstring(data)
             for i, el in enumerate((e for e in root.iter() if e.tag in TEXT_TAGS), 1):

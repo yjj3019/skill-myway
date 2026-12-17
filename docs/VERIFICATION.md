@@ -1104,5 +1104,6 @@ NOT VERIFIED:
   - 수정 뒤 추적 중인 `.py` 98개를 3.9.25·3.11.18·3.12.16으로 파싱해 문법 오류 0건이다.
   - 3.11.18에서 `tests.test_check_rca_report` 12건이 통과했다.
   - 이 PC 기본 인터프리터(3.15.2)로 `validate_repo.py` PASS, `run_tests.py` 835건·실패 0·skip 0(1024초)이다.
-- **NOT VERIFIED**: 3.9·3.11에서 전체 `run_tests.py`, 3.9의 런타임 동작(문법만 확인), 원격 CI(push 전). 이 PC에서 3.12 이상이 아닌 버전의 전체 시험은 돌리지 않았다.
+- 원격 CI(커밋 `b870598`, 2026-12-17): validate 실행 전체 success. 3.11 작업 3개(ubuntu·macOS·windows)와 3.12·3.13 작업, `libreoffice` 작업이 모두 success다. `reproduce` 실행도 success다. 3.9에서의 CI는 없다.
+- **NOT VERIFIED**: 이 PC에서 3.9·3.11로 전체 `run_tests.py`(원격 CI의 3.11 결과로 대체 확인), 3.9의 런타임 동작(문법만 확인).
 - 재발 방지 검사(`validate_repo.py`의 `tokenize` 검사)와 최소 Python 버전 선언은 아직 하지 않았다.

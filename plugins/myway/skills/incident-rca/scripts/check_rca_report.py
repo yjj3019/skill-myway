@@ -157,7 +157,8 @@ def check(text: str) -> tuple[list[dict], bool]:
     facts = [l for l in sec[4] if re.match(r"^\s*\d+\.\s", l)]
     for l in facts:
         if not re.search(r"[(（][^)）]+[)）]", l):
-            add("fact-no-source", f"사실 {re.match(r'^\s*(\d+)', l).group(1)}번")
+            num = re.match(r"^\s*(\d+)", l).group(1)
+            add("fact-no-source", f"사실 {num}번")
     conf = re.search(r"신뢰도\s*[:：]\s*(\S+)", head)
     if conf and "높음" in conf.group(1) and len(facts) < 2:
         add("confidence-thin", "요약", f"확인된 사실 {len(facts)}개")

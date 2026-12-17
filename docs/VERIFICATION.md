@@ -1096,3 +1096,13 @@ NOT VERIFIED:
   - 스킬 폴더의 절대 경로를 붙인 실행: 실행됨(`--diff`/`--base` 인자 없이 호출해 사용법 오류 종료 코드 2).
 - Claude Code가 스킬을 불러올 때 본문 앞에 `Base directory for this skill: <스킬 폴더>`를 넣는 것을 평가 실행 로그(`myway:code-review` 호출, 이 세션의 측정)에서 확인했다. 따라서 Claude Code에서는 모델이 기준 경로를 알 수 있다. 다만 모델이 그 경로를 붙여 실행하는지는 측정하지 않았다 → **NOT VERIFIED**. Codex·Grok의 같은 동작도 확인하지 않았다.
 - 조치: SKILL.md 문장은 바꾸지 않았다(D-057: 기준선에서 실패가 재현될 때만 문장을 더한다). 모델이 상대 경로로 실패하는 사례가 관측되면 그때 기준 경로 안내를 더한다.
+
+## 1.54.1 incident-rca 검사기 Python 3.9~3.11 문법 수정 (2026-12-17)
+
+- 확인한 것(저장소 루트, 모델 호출 없음):
+  - 수정 전 `check_rca_report.py`는 3.9.25·3.11.18에서 160행 `SyntaxError`, 3.12.16에서 통과했다.
+  - 수정 뒤 추적 중인 `.py` 98개를 3.9.25·3.11.18·3.12.16으로 파싱해 문법 오류 0건이다.
+  - 3.11.18에서 `tests.test_check_rca_report` 12건이 통과했다.
+  - 이 PC 기본 인터프리터(3.15.2)로 `validate_repo.py` PASS, `run_tests.py` 835건·실패 0·skip 0(1024초)이다.
+- **NOT VERIFIED**: 3.9·3.11에서 전체 `run_tests.py`, 3.9의 런타임 동작(문법만 확인), 원격 CI(push 전). 이 PC에서 3.12 이상이 아닌 버전의 전체 시험은 돌리지 않았다.
+- 재발 방지 검사(`validate_repo.py`의 `tokenize` 검사)와 최소 Python 버전 선언은 아직 하지 않았다.

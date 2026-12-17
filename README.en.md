@@ -110,7 +110,7 @@ Examples and test inputs use reserved fictional identifiers. Current Red Hat, EP
 
 The [cross-format production and evaluation guide](docs/archive/GROWTH-WORKFLOW-2026-11-11.md) records the scope and limits of the proposed workflow; external orchestration and automatic recovery are not implied.
 
-Install test dependencies with `python -m pip install -r requirements-test.txt`. Grok evaluation uses `--trust` only for the runner's own temporary workspace; this is not a sandbox. Claude and Codex traces and partial timeout artifacts can contain sensitive data, so protect the results directory.
+Python requirements: scripts bundled with the skills (`plugins/myway/skills/*/scripts`) need 3.9 or later; the repository tools (`scripts/`, `tests/`) need 3.11 or later (D-085). Install test dependencies with `python -m pip install -r requirements-test.txt`. Grok evaluation uses `--trust` only for the runner's own temporary workspace; this is not a sandbox. Claude and Codex traces and partial timeout artifacts can contain sensitive data, so protect the results directory.
 
 Use `--inspect-artifacts` with Codex or Grok targeted evaluations to inspect generated Office files in the isolated work folder. The checker examines basic PPTX/DOCX/XLSX structure, archive paths, macro markers, and external relationships. XLSX formula-cache and error state are reported separately. Structural checks do not prove expected calculation values, rendering quality, accessibility, or Excel/PowerPoint compatibility.
 

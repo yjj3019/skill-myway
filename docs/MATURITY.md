@@ -17,7 +17,7 @@
 | 2 | 시험의 실효성 | 15 | `python scripts/run_tests.py`와 변이 시험(표본 추출 후 살아남은 변이 수) | 실패 0·skip 0·0건 아님. 변이 생존율이 기준 이하(기준은 측정 전에 정한다) |
 | 3 | 검사기 신뢰성 | 15 | 검사기별 "깨진 입력에서 실패" 시험 수, 독립 감사의 미해결 결함 수 | 모든 검사기가 깨진 입력 시험을 가지고 미해결 High 0건 |
 | 4 | 평가 설계 | 15 | `python scripts/holdout_check.py --dir <미노출 폴더>`, 개발·미노출 분리, 반복 횟수 | 미노출 세트 SEALED이고 해시 일치, 사례 작성자 독립성은 별도 표시 |
-| 5 | 통계적 불확실성 | 10 | `compare_evaluations.py`의 `statistical_verdict`가 `INCONCLUSIVE_NO_NOISE_BASELINE`로 남은 비교 수 | 효과를 주장한 모든 비교에 A/A 노이즈 기준이 있음 |
+| 5 | 통계적 불확실성 | 10 | `compare_evaluations.py`의 `statistical_verdict`가 `INCONCLUSIVE_NO_NOISE_BASELINE` 또는 `INCONCLUSIVE_UNDERPOWERED`로 남은 비교 수(판정은 사례 단위, D-084) | 효과를 주장한 모든 비교에 A/A 노이즈 기준이 있고 판정 완료 사례 수가 `min_cases_for_significance` 이상임 |
 | 6 | 출처·라이선스 | 10 | `docs/LICENSES.md` 항목별 확인일과 검증 방법, NOT VERIFIED 수 | 반입한 외부 자료 전부가 출처·라이선스·반영 방법 기록을 가짐 |
 | 7 | 설치·배포 | 10 | `install_skills.py --force` 백업 시험, `doctor.py`, 릴리스 자산 해시 유무 | 사용자 수정 보존, 플러그인 설치 인식, 릴리스 자산에 해시 있음 |
 | 8 | 미검증 항목의 투명성 | 10 | `docs/VERIFICATION.md`의 NOT VERIFIED 항목이 CHANGELOG·README와 모순되지 않는지 | 완료 주장마다 증거 위치가 있고 모순 0건 |

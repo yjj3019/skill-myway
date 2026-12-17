@@ -10,8 +10,10 @@ import json
 import os
 import re
 import shutil
+import io
 import subprocess
 import sys
+import tokenize
 from pathlib import Path, PurePosixPath
 
 import contract_json
@@ -578,12 +580,55 @@ def check_skills(plugin_dirs, errors):
             check_reference_toc(skill, errors)
 
 
+def _quote_of(text, skip):
+    # 문자열 토큰의 여는 따옴표(한 글자 또는 세 글자)를 돌려준다.
+    body = text.lstrip(skip)
+    return body[:3] if body[:3] in ("'''", '"""') else body[:1]
+
+
+def fstring_pre312_issues(src):
+    """3.12 이상에서만 허용되는 f-string 문법(치환 자리 안 역슬래시, 같은 따옴표 재사용)을 찾는다.
+
+    3.11 이하 인터프리터는 이 문법을 컴파일러가 거부하므로 빈 목록을 돌려준다. 3.12 이상에서는
+    ast.parse(feature_version=...)도 이 문법을 통과시켜 로컬 시험으로 잡을 수 없다(1.54.1).
+    다른 3.12 전용 문법(type 문, def f[T])은 보지 않는다. 그쪽은 최저 버전 CI가 맡는다.
+    """
+    if not hasattr(tokenize, "FSTRING_START"):
+        return []
+    found, stack = [], []  # stack: [여는 따옴표, 치환 자리 중괄호 깊이]
+    for tok in tokenize.generate_tokens(io.StringIO(src).readline):
+        if tok.type == tokenize.FSTRING_START:
+            quote = _quote_of(tok.string, "rRbBfFtT")
+            if stack and stack[-1][1] > 0 and quote == stack[-1][0]:
+                found.append((tok.start[0], "same-quote"))
+            stack.append([quote, 0])
+        elif tok.type == tokenize.FSTRING_END:
+            stack.pop()
+        elif stack:
+            inside = any(depth > 0 for _, depth in stack)
+            if tok.type == tokenize.OP and tok.string == "{":
+                stack[-1][1] += 1
+            elif tok.type == tokenize.OP and tok.string == "}":
+                stack[-1][1] -= 1
+            elif inside:
+                if "\\" in tok.string:
+                    found.append((tok.start[0], "backslash"))
+                if tok.type == tokenize.STRING and stack[-1][1] > 0 \
+                        and _quote_of(tok.string, "rRbBuU") == stack[-1][0]:
+                    found.append((tok.start[0], "same-quote"))
+    return found
+
+
 def check_code(root, errors, root_skips=None):
     node = shutil.which("node")
     for p in iter_workspace_files(root, root_skips):
         if p.suffix == ".py":
             try:
-                compile(p.read_bytes(), str(p), "exec")
+                source = p.read_bytes()
+                compile(source, str(p), "exec")
+                text = source.decode("utf-8")
+                for line, kind in fstring_pre312_issues(text):
+                    errors.append(f"{p}:{line}: 3.11 이하에서 깨지는 f-string 문법({kind})")
             except (OSError, SyntaxError, ValueError) as e:
                 errors.append(f"{p}: Python 문법 오류 {e}")
         elif p.suffix == ".js":

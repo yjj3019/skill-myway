@@ -119,6 +119,18 @@ python -m venv "$env:TEMP\skill-myway-test-env"
 
 `python scripts/compare_evaluations.py RECORD.json`은 이미 기록된 쌍별 판정을 오프라인으로 집계한다. 모델 호출, 사람의 평가, 원본 기록 인증과 후보 채택은 수행하지 않는다. 입력의 `judgment_source`는 `human` 또는 `automatic` 하나이며 서로 섞지 않는다. `planned`에 예정된 쌍을 먼저 나열하고 `trials`에 각 쌍을 정확히 한 번 기록한다. 누락·중복·예정 외 항목은 거부한다. 각 쌍의 `case`와 양의 `repeat` 조합은 유일해야 하고, 두 조건의 값은 `PASS`, `FAIL`, `UNJUDGED`, `TIMEOUT`, `ERROR`, `NOT_RUN` 중 하나다. 예정된 쌍은 결과가 없어도 `NOT_RUN`으로 입력한다.
 
+`statistics.statistical_verdict`는 **사례 단위**로 낸다(D-084). 같은 사례의 반복은 독립 표본이 아니므로, 판정 완료 반복에서 (개선 − 악화) 수가 양수면 그 사례를 개선 1표, 음수면 악화 1표, 0이면 동률로 접어 정확 양쪽 부호검정에 넣는다. 쌍 수준 수치(`pairs`, `net_improvement_ratio`, Wilson 구간)는 반복을 독립으로 세므로 설명용이다.
+
+| 값 | 뜻 |
+|---|---|
+| `NO_JUDGED_PAIRS` | 기준·후보가 모두 `PASS`/`FAIL`인 반복이 없다 |
+| `INCONCLUSIVE_UNDERPOWERED` | 판정 완료 사례가 `min_cases_for_significance`(현재 6)보다 적다. 모두 같은 방향이어도 5% 유의에 도달할 수 없다 |
+| `INCONCLUSIVE` | 사례 수준 p값이 0.05 이상이거나 순개선이 노이즈 기준 이내다 |
+| `INCONCLUSIVE_NO_NOISE_BASELINE` | 유의해 보이지만 A/A 노이즈 기준(`--noise-margin`)이 없다 |
+| `IMPROVED` / `WORSENED` | 사례 수준 p<0.05이고 순개선이 노이즈 기준을 넘는다. 참고용이며 후보를 승격하지 않는다 |
+
+사례 수가 6 이상이어도 동률이 많으면 검정에 들어가는 사례(판정이 갈린 사례)가 줄어 통과선이 높아진다. 통과선 표는 `docs/DECISIONS.md` D-084에 있다.
+
 ```json
 {
   "schema_version": 2,

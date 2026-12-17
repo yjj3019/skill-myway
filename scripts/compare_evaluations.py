@@ -58,6 +58,7 @@ def summarize(record, noise_margin=None):
         expected.add(pair)
     counts = {"planned": len(plan), "judged": 0, "incomplete": 0,
               "fail_to_pass": 0, "pass_to_fail": 0, "pass_to_pass": 0, "fail_to_fail": 0}
+    case_net = {}  # 사례별 (개선 - 악화) 반복 수. 판정 완료 반복이 하나라도 있는 사례만 든다.
     side_counts = {"baseline": Counter(), "candidate": Counter()}
     seen = set()
     for trial in trials:
@@ -78,6 +79,7 @@ def summarize(record, noise_margin=None):
         if left in ("PASS", "FAIL") and right in ("PASS", "FAIL"):
             counts["judged"] += 1
             counts[f"{left.lower()}_to_{right.lower()}"] += 1
+            case_net[trial["case"]] = case_net.get(trial["case"], 0) + (left == "FAIL" and right == "PASS") - (left == "PASS" and right == "FAIL")
         else:
             counts["incomplete"] += 1
 
@@ -94,7 +96,7 @@ def summarize(record, noise_margin=None):
             "missing_context": missing, "different_context": different, "pairs": counts,
             "status_counts": {side: {status: side_counts[side][status] for status in VERDICTS}
                               for side in ("baseline", "candidate")},
-            "statistics": statistics(counts, noise_margin),
+            "statistics": statistics(counts, noise_margin, case_votes(case_net)),
             "note": "Counts summarize declarations only; evidence, independence and quality are not verified."}
 
 
@@ -119,19 +121,40 @@ def sign_test_p(better, worse):
     return round(min(1.0, 2 * tail), 6)
 
 
-def statistics(counts, noise_margin):
-    """불확실성 요약. 같은 검사를 만든 쪽이 정한 사례라 모집단으로의 일반화는 주장하지 않는다.
+def case_votes(case_net):
+    """사례별 순개선 수(개선 - 악화 반복 수)를 사례 1표로 접는다. 0이면 동률이라 부호검정에서 뺀다."""
+    better = sum(1 for net in case_net.values() if net > 0)
+    worse = sum(1 for net in case_net.values() if net < 0)
+    return {"judged": len(case_net), "better": better, "worse": worse, "tied": len(case_net) - better - worse}
 
+
+def min_cases_for_significance(alpha=0.05):
+    """모든 사례가 한 방향이어도 양쪽 부호검정이 alpha 미만에 도달하는 가장 작은 사례 수."""
+    n = 1
+    while sign_test_p(n, 0) >= alpha:
+        n += 1
+    return n
+
+
+def statistics(counts, noise_margin, votes):
+    """불확실성 요약. 판정 단위는 사례다. 같은 사례의 반복은 독립 표본이 아니므로 사례 1표로 접어 센다(D-084).
+
+    쌍 수준 집계(counts)는 설명용이다. 같은 검사를 만든 쪽이 정한 사례라 모집단으로의 일반화는 주장하지 않는다.
     noise_margin이 None이면 같은 팔을 반복 실행한 변동(A/A)이 없다는 뜻이고, 이때 차이가 작으면 판정하지 않는다.
     """
-    better, worse = counts["fail_to_pass"], counts["pass_to_fail"]
+    better, worse = votes["better"], votes["worse"]
+    judged_cases = votes["judged"]
     judged = counts["judged"]
+    needed = min_cases_for_significance()
     base_pass = counts["pass_to_pass"] + counts["pass_to_fail"]
     cand_pass = counts["pass_to_pass"] + counts["fail_to_pass"]
-    net = (better - worse) / judged if judged else None
+    pair_net = (counts["fail_to_pass"] - counts["pass_to_fail"]) / judged if judged else None
+    net = (better - worse) / judged_cases if judged_cases else None
     p_value = sign_test_p(better, worse)
     if judged == 0:
         verdict = "NO_JUDGED_PAIRS"
+    elif judged_cases < needed:
+        verdict = "INCONCLUSIVE_UNDERPOWERED"  # 사례가 이만큼 적으면 모두 개선돼도 유의할 수 없다
     elif p_value is not None and p_value >= 0.05:
         verdict = "INCONCLUSIVE"  # 차이가 우연과 구별되지 않는다
     elif noise_margin is None:
@@ -140,10 +163,13 @@ def statistics(counts, noise_margin):
         verdict = "INCONCLUSIVE"
     else:
         verdict = "IMPROVED" if net > 0 else "WORSENED"
-    return {"net_improvement_ratio": None if net is None else round(net, 4), "sign_test_p_two_sided": p_value,
+    return {"unit": "case", "cases": dict(votes), "min_cases_for_significance": needed,
+            "net_improvement_ratio": None if pair_net is None else round(pair_net, 4),
+            "case_net_improvement_ratio": None if net is None else round(net, 4),
+            "sign_test_p_two_sided": p_value,
             "wilson95_baseline_pass": wilson(base_pass, judged), "wilson95_candidate_pass": wilson(cand_pass, judged),
             "noise_margin": noise_margin, "statistical_verdict": verdict,
-            "note": "Sign test assumes independent pairs; repeats of one case are not independent. Verdict is advisory and never promotes a result."}
+            "note": "Verdict counts one vote per case (repeats of a case are not independent). Pair-level ratios and Wilson intervals are descriptive only and treat repeats as independent. Verdict is advisory and never promotes a result."}
 
 
 def read_record(path):

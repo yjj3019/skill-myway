@@ -28,6 +28,23 @@ jobs:
       - run: python -m pip install -r requirements-test.txt
       - run: python scripts/validate_repo.py
       - run: python scripts/run_tests.py
+  # 스킬이 포함한 스크립트의 최저 지원 버전(3.9)을 지킨다(D-085). 저장소 도구(scripts/, tests/)는 3.11 이상이라
+  # 전체 시험은 3.9에서 돌리지 않고, 스킬 스크립트와 그 시험만 본다.
+  skill-scripts-py39:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.9"
+      - run: python -m compileall -q plugins/myway/skills
+      - run: |
+          for pattern in 'test_check_*.py' test_edit_token_guard.py test_epss_kev.py 'test_evidence_*.py' test_devlog_reconcile.py test_locale_boundary.py; do
+            python scripts/run_tests.py --file "$pattern"
+          done
   libreoffice:
     runs-on: ubuntu-latest
     timeout-minutes: 20

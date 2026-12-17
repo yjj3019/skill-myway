@@ -2,6 +2,16 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.55.0 (2026-12-17)
+
+평가 통계의 판정 단위를 사례로 바꾸고, 3.11 이하에서 깨지는 f-string 문법을 상시 검사로 잡는다. 스킬 문장 변경은 없다. 모델 호출 평가는 하지 않았다.
+
+- `scripts/compare_evaluations.py`: `statistical_verdict`를 **사례 단위**로 낸다(D-084). 같은 사례의 반복을 사례 1표로 접어 부호검정에 넣는다. 사례 1건을 10회 반복해 모두 개선된 입력이 이전에는 `IMPROVED`였으나 이제 `INCONCLUSIVE_UNDERPOWERED`다. 판정 완료 사례가 6건 미만이면(모두 같은 방향이어도 5% 유의에 못 미침) 이 값을 낸다. 출력에 `unit`, `cases`(judged·better·worse·tied), `case_net_improvement_ratio`, `min_cases_for_significance`를 더했다. 쌍 수준 수치는 설명용으로 남긴다. 판정값이 바뀌므로 이 값을 읽는 쪽은 `INCONCLUSIVE_UNDERPOWERED`를 새로 처리해야 한다.
+- `scripts/validate_repo.py`: Python 3.12 이상에서도 3.11 이하에서 깨지는 f-string 문법(치환 자리 안 역슬래시, 같은 따옴표 재사용)을 `tokenize`로 찾는다. 1.54.1의 결함이 로컬 3.12 이상 시험으로 잡히지 않았던 재발 방지다. 다른 3.12 전용 문법은 보지 않으며 그쪽은 최저 버전 CI가 맡는다.
+- `.github/workflows/validate.yml`: ubuntu 3.9 작업 `skill-scripts-py39`를 더했다. 스킬 폴더 전체를 `compileall`로 파싱하고 스킬 스크립트 시험 6묶음(246건)을 돌린다. 스킬 스크립트 하한은 3.9, 저장소 도구(`scripts/`, `tests/`)는 3.11이다(D-085). 3.9용 의존 패키지가 필요한 시험은 확인하지 못했다.
+- `README.md`·`README.en.md`: Python 요구 조건 한 문장을 더했다.
+- `docs/EVALUATION.md`: 판정값 표를 더했다. `docs/MATURITY.md` 5영역 측정 방법과 만점 조건에 표본 부족을 더했다(기준을 강화한 것이며 약화하지 않았다).
+
 ## 1.54.1 (2026-12-17)
 
 `incident-rca` 검사기가 Python 3.11 이하에서 실행되지 않던 결함을 고친다. 스킬 문장 변경은 없다.

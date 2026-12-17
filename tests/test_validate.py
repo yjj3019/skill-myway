@@ -575,5 +575,50 @@ class FrontmatterRules(unittest.TestCase):
             self.assertTrue(any("소문자·숫자·하이픈만" in error for error in errors))
 
 
+class FstringCompat(unittest.TestCase):
+    """3.12 이상 인터프리터에서도 3.11 이하에서 깨지는 f-string 문법을 찾는다(1.54.1 재발 방지)."""
+
+    BACKSLASH = "x = 1\nprint(f\"{'\\n'.join([])}\")\n"
+    SAME_QUOTE = "d = {}\nprint(f\"{d[\"q\"]}\")\n"
+    NESTED_BACKSLASH = "print(f\"{f'a\\n'}\")\n"
+    CLEAN = ["x = 1\nprint(f\"{x!r}\")\n", "x = 1\nprint(f\"a\\n{x}\")\n",
+             "d = {}\nprint(f\"{d['q']}\")\n", "d = {}\nprint(f\"\"\"{d[\"q\"]}\"\"\")\n"]
+
+    def assert_detected(self, src, kind):
+        if sys.version_info < (3, 12):
+            # 3.11 이하는 컴파일러가 직접 거부하므로 같은 입력이 SyntaxError여야 한다.
+            with self.assertRaises(SyntaxError):
+                compile(src, "<sample>", "exec")
+        else:
+            self.assertIn(kind, [k for _, k in validate_repo.fstring_pre312_issues(src)])
+
+    def test_backslash_in_replacement_field_is_detected(self):
+        self.assert_detected(self.BACKSLASH, "backslash")
+
+    def test_same_quote_reuse_is_detected(self):
+        self.assert_detected(self.SAME_QUOTE, "same-quote")
+
+    def test_backslash_in_nested_fstring_is_detected(self):
+        self.assert_detected(self.NESTED_BACKSLASH, "backslash")
+
+    def test_valid_fstrings_are_not_flagged(self):
+        for src in self.CLEAN:
+            compile(src, "<sample>", "exec")
+            self.assertEqual(validate_repo.fstring_pre312_issues(src), [], src)
+
+    def test_check_code_reports_the_file(self):
+        if sys.version_info < (3, 12):
+            # 3.11 이하에서는 compile 검사가 같은 일을 한다.
+            with self.assertRaises(SyntaxError):
+                compile(self.BACKSLASH, "<sample>", "exec")
+            return
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad.py"
+            bad.write_text(self.BACKSLASH, encoding="utf-8")
+            errors = []
+            validate_repo.check_code(Path(tmp), errors, root_skips=set())
+            self.assertTrue(any("bad.py" in e and "3.11" in e for e in errors), errors)
+
+
 if __name__ == "__main__":
     unittest.main()

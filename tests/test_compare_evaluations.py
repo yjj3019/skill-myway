@@ -107,6 +107,69 @@ class ComparisonTests(unittest.TestCase):
             self.assertNotEqual(oversized.returncode, 0)
 
 
+def record(cases):
+    """cases: {사례 이름: [(기준 판정, 후보 판정), ...]} (반복 번호는 1부터)."""
+    context = {"cases": "set-a", "rubric": "rubric-a", "scorer": "scorer-a", "environment": "env-a"}
+    trials = [{"case": name, "repeat": index, "baseline": pair[0], "candidate": pair[1]}
+              for name, pairs in cases.items() for index, pair in enumerate(pairs, 1)]
+    return {"schema_version": 1, "judgment_source": "human",
+            "context": {"baseline": dict(context), "candidate": dict(context)},
+            "planned": [{"case": t["case"], "repeat": t["repeat"]} for t in trials], "trials": trials}
+
+
+IMPROVE = ("FAIL", "PASS")
+WORSEN = ("PASS", "FAIL")
+SAME = ("PASS", "PASS")
+
+
+class CaseUnitTests(unittest.TestCase):
+    """반복 실행은 독립 표본이 아니므로 판정 단위는 사례다(D-084)."""
+
+    def verdict(self, cases, margin=0.05):
+        return compare_evaluations.summarize(record(cases), margin)["statistics"]
+
+    def test_one_case_repeated_cannot_be_improved(self):
+        out = self.verdict({"only": [IMPROVE] * 10})
+        self.assertEqual(out["statistical_verdict"], "INCONCLUSIVE_UNDERPOWERED")
+        self.assertEqual(out["cases"]["judged"], 1)
+        self.assertEqual(out["cases"]["better"], 1)
+
+    def test_distinct_cases_all_improved_is_improved(self):
+        out = self.verdict({f"c{i}": [IMPROVE] for i in range(10)})
+        self.assertEqual(out["statistical_verdict"], "IMPROVED")
+        self.assertEqual(out["sign_test_p_two_sided"], 0.001953)
+
+    def test_five_cases_cannot_reach_significance(self):
+        out = self.verdict({f"c{i}": [IMPROVE] for i in range(5)})
+        self.assertEqual(out["statistical_verdict"], "INCONCLUSIVE_UNDERPOWERED")
+        self.assertEqual(out["min_cases_for_significance"], 6)
+
+    def test_six_cases_can_reach_significance(self):
+        out = self.verdict({f"c{i}": [IMPROVE] for i in range(6)})
+        self.assertEqual(out["statistical_verdict"], "IMPROVED")
+
+    def test_case_vote_is_the_majority_of_its_repeats_and_ties_are_dropped(self):
+        cases = {"a": [IMPROVE, IMPROVE, WORSEN], "b": [WORSEN, IMPROVE], "c": [SAME, SAME],
+                 "d": [WORSEN, WORSEN, IMPROVE]}
+        out = self.verdict(cases)["cases"]
+        self.assertEqual((out["judged"], out["better"], out["worse"], out["tied"]), (4, 1, 1, 2))
+
+    def test_unjudged_repeats_do_not_make_a_case_count(self):
+        cases = {"a": [("UNJUDGED", "PASS")], "b": [("NOT_RUN", "NOT_RUN")]}
+        out = self.verdict(cases)
+        self.assertEqual(out["statistical_verdict"], "NO_JUDGED_PAIRS")
+        self.assertEqual(out["cases"]["judged"], 0)
+
+    def test_pair_level_counts_are_still_reported(self):
+        report = compare_evaluations.summarize(record({"only": [IMPROVE] * 10}), 0.05)
+        self.assertEqual(report["pairs"]["fail_to_pass"], 10)
+        self.assertEqual(report["statistics"]["unit"], "case")
+
+
+def votes(better, worse, tied):
+    return {"judged": better + worse + tied, "better": better, "worse": worse, "tied": tied}
+
+
 class StatisticsTests(unittest.TestCase):
     """정확 부호검정, Wilson 구간, 노이즈 기준 판정."""
 
@@ -126,25 +189,25 @@ class StatisticsTests(unittest.TestCase):
 
     def test_small_samples_are_inconclusive_even_when_all_pairs_improve(self):
         counts = {"judged": 4, "fail_to_pass": 4, "pass_to_fail": 0, "pass_to_pass": 0, "fail_to_fail": 0}
-        out = compare_evaluations.statistics(counts, 0.05)
-        self.assertEqual(out["statistical_verdict"], "INCONCLUSIVE")  # p=0.125
+        out = compare_evaluations.statistics(counts, 0.05, votes(4, 0, 0))
+        self.assertEqual(out["statistical_verdict"], "INCONCLUSIVE_UNDERPOWERED")  # 사례 4건은 어떻게 나와도 유의할 수 없다
 
     def test_significant_difference_needs_noise_baseline(self):
         counts = {"judged": 20, "fail_to_pass": 12, "pass_to_fail": 0, "pass_to_pass": 5, "fail_to_fail": 3}
-        self.assertEqual(compare_evaluations.statistics(counts, None)["statistical_verdict"], "INCONCLUSIVE_NO_NOISE_BASELINE")
-        self.assertEqual(compare_evaluations.statistics(counts, 0.1)["statistical_verdict"], "IMPROVED")
-        self.assertEqual(compare_evaluations.statistics(counts, 0.7)["statistical_verdict"], "INCONCLUSIVE")
+        self.assertEqual(compare_evaluations.statistics(counts, None, votes(12, 0, 8))["statistical_verdict"], "INCONCLUSIVE_NO_NOISE_BASELINE")
+        self.assertEqual(compare_evaluations.statistics(counts, 0.1, votes(12, 0, 8))["statistical_verdict"], "IMPROVED")
+        self.assertEqual(compare_evaluations.statistics(counts, 0.7, votes(12, 0, 8))["statistical_verdict"], "INCONCLUSIVE")
 
     def test_worsened_and_no_pairs(self):
         counts = {"judged": 20, "fail_to_pass": 0, "pass_to_fail": 12, "pass_to_pass": 5, "fail_to_fail": 3}
-        self.assertEqual(compare_evaluations.statistics(counts, 0.1)["statistical_verdict"], "WORSENED")
+        self.assertEqual(compare_evaluations.statistics(counts, 0.1, votes(0, 12, 8))["statistical_verdict"], "WORSENED")
         empty = {"judged": 0, "fail_to_pass": 0, "pass_to_fail": 0, "pass_to_pass": 0, "fail_to_fail": 0}
-        self.assertEqual(compare_evaluations.statistics(empty, 0.1)["statistical_verdict"], "NO_JUDGED_PAIRS")
+        self.assertEqual(compare_evaluations.statistics(empty, 0.1, votes(0, 0, 0))["statistical_verdict"], "NO_JUDGED_PAIRS")
 
     def test_summarize_includes_statistics_and_cli_noise_margin(self):
         report = compare_evaluations.summarize(fixture())
         self.assertIn("statistics", report)
-        self.assertEqual(report["statistics"]["statistical_verdict"], "INCONCLUSIVE")
+        self.assertEqual(report["statistics"]["statistical_verdict"], "INCONCLUSIVE_UNDERPOWERED")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "r.json"
             path.write_text(json.dumps(fixture()), encoding="utf-8")

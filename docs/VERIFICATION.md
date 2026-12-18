@@ -1116,3 +1116,4 @@ NOT VERIFIED:
   - 3.9.25에서 스킬 스크립트 시험 15개 파일, 그리고 CI 작업과 같은 단계(`compileall` + 6묶음 246건)가 통과했다.
 - 확인한 3.9 비호환: 저장소 도구 `package_skill.py`의 `hashlib.file_digest`와 `tests/test_eval_harness.py`의 `ignore_cleanup_errors`. 저장소 도구는 3.11 이상으로 정했다(D-085).
 - **NOT VERIFIED**: 3.9에서 의존 패키지가 필요한 시험(PyPI 인증서 오류로 설치하지 못함), 3.9 CI 작업의 원격 실행(push 전), `ubuntu-latest`에서 `setup-python` 3.9 제공 여부, 스킬 스크립트 시험 중 위 6묶음 밖의 3.9 동작.
+- 2026-12-18 `ubuntu-latest` 확인: `actions/runner-images` README에서 `ubuntu-latest`가 Ubuntu 26.04이고, `actions/python-versions` 빌드 목록에서 3.9.25의 Linux 빌드는 22.04·24.04뿐임을 확인했다. 그래서 3.9 작업만 `ubuntu-24.04`로 고정했다. 24.04 이미지의 지원이 끝나면 3.9 작업을 어떻게 유지할지 다시 정해야 한다(컨테이너 방식은 미정). 고정 이후의 원격 실행 결과는 push 뒤에 기록한다.

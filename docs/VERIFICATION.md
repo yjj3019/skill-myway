@@ -1126,3 +1126,19 @@ NOT VERIFIED:
   - `reproduce` 실행 50199871481: success.
 - 위 "NOT VERIFIED" 중 "3.9 CI 작업의 원격 실행"과 "`ubuntu-latest`에서 `setup-python` 3.9 제공 여부"는 해소됐다. `ubuntu-latest`는 26.04이고 3.9 빌드가 없어 24.04로 고정해야 했다.
 - 여전히 NOT VERIFIED: 3.9에서 의존 패키지가 필요한 시험, 위 6묶음 밖의 3.9 시험, `run_tests.py`가 예전 기록보다 느린 이유, 기존 A/A 노이즈 추정치의 사례 단위 재계산.
+
+## 1.56.0 M-2 호출 계층과 채점기 (2026-12-18)
+
+- 확인한 것(모델 호출 없음, 더미 사례와 가짜 실행기만 사용):
+  - `tests/test_m2_grade.py` 14건, `tests/test_m2_run.py` 29건이 통과했다(전체 실행 결과는 아래 줄).
+  - 판정 JSON은 `case_id`·`arm`·`repeat`·`f2p_passed`·`p2p_passed`·`status` 여섯 필드뿐이다. 이름·assert 메시지가 든 더미 숨은 시험을 실패시켜도 표준 출력·오류·출력 파일에 그 문자열과 traceback이 나오지 않는다. 산출물이 시험 중 출력을 써도 섞이지 않는다.
+  - 산출물의 경로 이탈(`..`, 절대 경로, 역슬래시), 링크 항목, 과대 크기, 깨진 zip은 `ERROR`다. 산출물이 심은 `hidden_tests/`는 채점 때 지워진다. 무한 반복은 `TIMEOUT`, 가져오기 오류와 프로세스 강제 종료는 `FAIL`이다.
+  - 호출 계층: 스킬 팔은 플러그인 임시 사본만 싣고(살아 있는 저장소 불변), 사본이 바뀌면 `ERROR`다. 변경 없음·공개 시험 수정·시험 약화 신호는 `FAIL`이며 채점 묶음을 만들지 않는다. 팔 불일치는 `UNJUDGED`, 예산 중단은 `FAIL`로 센다. 장부는 더미 사례를 기본으로 거부하고, 파일럿·더미·예산 교란(두 팔의 예산 초과 사례 수 차이 2건 이상)이면 `effect_judgment_allowed`가 false다.
+  - 모든 시험은 가짜 실행기를 쓰며 실제 `claude`를 부르지 않는다(실제 실행기가 호출되면 시험이 실패하도록 막아 두었다).
+- **NOT VERIFIED**:
+  - 실제 `claude`에서의 동작 전부: `--allowedTools "Bash(python -m unittest *)"` 표기가 의도대로 매칭되는지, `python`이라는 명령이 대상 환경에 있는지, 예산 초과 때 결과 이벤트의 `subtype` 이름(코드는 문자열에 `budget`이 들어 있으면 예산 중단으로 본다), `--no-session-persistence`·`--setting-sources project,local`이 사용자 설정을 배제하는지, 비용 필드(`total_cost_usd`) 존재.
+  - 실제 채점 위치(Linux, 별도 비관리자 계정)에서 `m2_grade.py`를 돌려 본 것. 이 PC(Windows)에서 더미 사례로만 돌렸다. Linux에서의 프로세스 그룹 종료와 격리는 코드로만 확인했다.
+  - `check_diff_weakening.py` 신호가 더미 사례에서 기대대로 나온 것은 확인했으나, 실제 사례에서의 오탐률은 모른다.
+  - 전송 수단. 구체적 수단을 정하지 않았고 하네스에 접속 코드가 없다(`docs/M2-PLAN.md` 3절 전송 규칙).
+  - 실제 사례(fixture)는 아직 없다. 효과는 측정하지 않았다.
+

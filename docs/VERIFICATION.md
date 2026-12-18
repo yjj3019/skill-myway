@@ -1139,6 +1139,9 @@ NOT VERIFIED:
   - 실제 `claude`에서의 동작 전부: `--allowedTools "Bash(python -m unittest *)"` 표기가 의도대로 매칭되는지, `python`이라는 명령이 대상 환경에 있는지, 예산 초과 때 결과 이벤트의 `subtype` 이름(코드는 문자열에 `budget`이 들어 있으면 예산 중단으로 본다), `--no-session-persistence`·`--setting-sources project,local`이 사용자 설정을 배제하는지, 비용 필드(`total_cost_usd`) 존재.
   - 실제 채점 위치(Linux, 별도 비관리자 계정)에서 `m2_grade.py`를 돌려 본 것. 이 PC(Windows)에서 더미 사례로만 돌렸다. Linux에서의 프로세스 그룹 종료와 격리는 코드로만 확인했다.
   - `check_diff_weakening.py` 신호가 더미 사례에서 기대대로 나온 것은 확인했으나, 실제 사례에서의 오탐률은 모른다.
+  - 컨테이너 채점(`docs/M2-PLAN.md` 3절 조건): 아직 구현하지 않았고 이 PC에서 Podman으로 확인하지 못했다. 채점 위치에서 사용자가 확인해야 한다.
   - 전송 수단. 구체적 수단을 정하지 않았고 하네스에 접속 코드가 없다(`docs/M2-PLAN.md` 3절 전송 규칙).
   - 실제 사례(fixture)는 아직 없다. 효과는 측정하지 않았다.
-
+- 후속 변경(같은 1.56.0, 미푸시):
+  - 새 시험의 추가는 실격이 아니다. 모델이 만든 새 시험 파일과 기존 공개 시험 파일에 줄만 더한 변경은 통과하고, 기존 공개 시험 줄을 바꾸거나 지우면 `FAIL`이다. 시작 상태에 있던 파일에서 나온 시험 약화 신호(`skip-added` 등)는 줄만 더한 경우에도 `FAIL`이고, 모델이 새로 만든 파일의 신호는 기록만 한다(`tests/test_m2_run.py`에서 고정). 한계: `raise unittest.SkipTest`처럼 `check_diff_weakening.py`가 패턴으로 잡지 못하는 비활성화는 이 검사로는 못 잡는다. 숨은 시험 판정이 실제 방어선이다.
+  - `scripts/m2_grade.py`의 Python 하한은 채점 장비의 `python3` 기준 **3.9**다(저장소 도구 하한 3.11의 예외이며 D-085를 고치는 결정은 D-086과 함께 한다). 3.9.25·3.11.18·3.12.16에서 `tests/test_m2_grade.py` 15건이 각각 실패·skip 없이 통과했다. 3.9 CI 작업이 이 파일을 컴파일하고 그 시험을 돌린다(push 전이라 원격 결과는 없다). **NOT VERIFIED**: 실제 채점 장비의 Python 버전.

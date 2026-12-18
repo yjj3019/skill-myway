@@ -177,10 +177,61 @@ class CallTests(Base):
 
         def edit_public(cwd, command):
             fix_calc(cwd, command)
-            (cwd / "tests" / "test_public.py").write_text(PUBLIC_TEST + "\n# 바꿈\n", encoding="utf-8")
+            path = cwd / "tests" / "test_public.py"
+            path.write_text(path.read_text(encoding="utf-8").replace("(mul(2, 3), 6)", "(mul(2, 3), 7)"), encoding="utf-8")
         record = self.call(fake(edit_public), "skill")
         self.assertEqual(record["pc_check"], "public_test_changed")
         self.assertEqual(self.result("skill")["judgment"], "FAIL")
+
+    def test_adding_new_public_tests_is_not_a_failure(self):
+        new_file = ("import unittest\nfrom calc import add\n\n\nclass TestNew(unittest.TestCase):\n"
+                    "    def test_add_new(self):\n        self.assertEqual(add(2, 2), 4)\n")
+
+        def add_file(cwd, command):
+            fix_calc(cwd, command)
+            (cwd / "tests" / "test_new.py").write_text(new_file, encoding="utf-8")
+        record = self.call(fake(add_file), "skill", 1)
+        self.assertEqual((record["call_status"], record["pc_check"], record["needs_grading"]), ("OK", None, True))
+
+        def append_to_public(cwd, command):
+            fix_calc(cwd, command)
+            path = cwd / "tests" / "test_public.py"
+            path.write_text(path.read_text(encoding="utf-8") + "\n    def test_mul_zero(self):\n        self.assertEqual(mul(0, 5), 0)\n",
+                            encoding="utf-8")
+        record = self.call(fake(append_to_public), "skill", 2)
+        self.assertEqual((record["pc_check"], record["needs_grading"]), (None, True))
+
+        def skipped_new_file(cwd, command):
+            fix_calc(cwd, command)
+            (cwd / "tests" / "test_new.py").write_text(new_file.replace("    def test_add_new", "    @unittest.skip('later')\n    def test_add_new"),
+                                                      encoding="utf-8")
+        record = self.call(fake(skipped_new_file), "skill", 3)
+        self.assertEqual(record["pc_check"], None)  # 새 파일의 신호는 기록만 한다
+        self.assertIn("skip-added", record["weakening_signals"])
+
+    def test_rewriting_or_deleting_existing_public_tests_still_fails(self):
+        def delete_public(cwd, command):
+            fix_calc(cwd, command)
+            (cwd / "tests" / "test_public.py").unlink()
+        record = self.call(fake(delete_public), "skill", 1)
+        self.assertEqual(record["pc_check"], "public_test_changed")
+
+        def remove_a_line(cwd, command):
+            fix_calc(cwd, command)
+            path = cwd / "tests" / "test_public.py"
+            path.write_text(path.read_text(encoding="utf-8").replace("        self.assertEqual(mul(2, 3), 6)\n", "        pass\n"), encoding="utf-8")
+        record = self.call(fake(remove_a_line), "skill", 2)
+        self.assertEqual(record["pc_check"], "public_test_changed")
+
+    def test_skip_added_inside_an_existing_public_test_file_fails_even_with_only_additions(self):
+        def disable_by_addition(cwd, command):
+            fix_calc(cwd, command)
+            path = cwd / "tests" / "test_public.py"
+            path.write_text(path.read_text(encoding="utf-8").replace("    def test_mul", "    @unittest.skip('x')\n    def test_mul"),
+                            encoding="utf-8")
+        record = self.call(fake(disable_by_addition), "skill", 1)
+        self.assertEqual(record["pc_check"], "weakening")
+        self.assertEqual(self.result("skill", 1)["judgment"], "FAIL")
 
     def test_weakening_signals_fail_but_other_signals_only_record(self):
         def skip_test(cwd, command):

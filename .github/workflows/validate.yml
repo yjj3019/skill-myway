@@ -29,7 +29,8 @@ jobs:
       - run: python scripts/validate_repo.py
       - run: python scripts/run_tests.py
   # 스킬이 포함한 스크립트의 최저 지원 버전(3.9)을 지킨다(D-085). 저장소 도구(scripts/, tests/)는 3.11 이상이라
-  # 전체 시험은 3.9에서 돌리지 않고, 스킬 스크립트와 그 시험만 본다.
+  # 전체 시험은 3.9에서 돌리지 않고, 스킬 스크립트와 그 시험만 본다. M-2 채점기(scripts/m2_grade.py)는 저장소 도구지만
+  # 채점 장비에서 단독으로 돌기 때문에 예외로 3.9 하한을 지키며, 그 시험도 여기서 돌린다.
   skill-scripts-py39:
     runs-on: ubuntu-24.04  # setup-python의 Python 3.9 빌드는 24.04까지만 있다(26.04부터 없음)
     timeout-minutes: 15
@@ -41,8 +42,9 @@ jobs:
         with:
           python-version: "3.9"
       - run: python -m compileall -q plugins/myway/skills
+      - run: python -m py_compile scripts/m2_grade.py
       - run: |
-          for pattern in 'test_check_*.py' test_edit_token_guard.py test_epss_kev.py 'test_evidence_*.py' test_devlog_reconcile.py test_locale_boundary.py; do
+          for pattern in 'test_check_*.py' test_edit_token_guard.py test_epss_kev.py 'test_evidence_*.py' test_devlog_reconcile.py test_locale_boundary.py test_m2_grade.py; do
             python scripts/run_tests.py --file "$pattern"
           done
   libreoffice:

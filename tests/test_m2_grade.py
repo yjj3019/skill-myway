@@ -214,7 +214,10 @@ class MinimalVerdictTests(unittest.TestCase):
 
 
 class StandaloneTests(unittest.TestCase):
-    def test_grader_imports_only_the_standard_library(self):
+    # 허용 목록은 3.9에서도 있는 표준 라이브러리 모듈뿐이다(sys.stdlib_module_names는 3.10부터라 쓰지 않는다).
+    ALLOWED_IMPORTS = {"json", "os", "re", "shutil", "signal", "subprocess", "sys", "tempfile", "zipfile", "pathlib"}
+
+    def test_grader_imports_only_allowed_standard_library_modules(self):
         tree = ast.parse((ROOT / "scripts" / "m2_grade.py").read_text(encoding="utf-8"))
         names = set()
         for node in ast.walk(tree):
@@ -223,7 +226,11 @@ class StandaloneTests(unittest.TestCase):
             elif isinstance(node, ast.ImportFrom) and node.module:
                 names.add(node.module.split(".")[0])
         self.assertTrue(names)
-        self.assertEqual(names - set(sys.stdlib_module_names), set())
+        self.assertEqual(names - self.ALLOWED_IMPORTS, set())
+
+    def test_grader_parses_as_python_39(self):
+        source = (ROOT / "scripts" / "m2_grade.py").read_text(encoding="utf-8")
+        ast.parse(source, feature_version=(3, 9))
 
 
 if __name__ == "__main__":

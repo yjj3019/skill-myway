@@ -110,7 +110,7 @@ python3 scripts/install_skills.py --dest <경로>         # 원하는 위치
 
 여러 형식의 제작·평가와 제한된 반복에 대한 적용 범위는 [통합 제작·평가 가이드](docs/archive/GROWTH-WORKFLOW-2026-11-11.md)에 있습니다. 안내에 언급된 외부 실행기나 자동 복구가 이 저장소에 구현됐다는 뜻은 아닙니다.
 
-M-2(실행 기반 코딩 평가)의 호출·채점 도구(`scripts/m2_run.py`, `scripts/m2_grade.py`)는 [M-2 계획](docs/M2-PLAN.md)의 준비 단계이며, 실제 사례와 모델 호출은 아직 없습니다. 채점기는 채점 장비에서 단독으로 돌며 Python 3.9 이상이면 되고, 일회용 Podman 컨테이너로 돌리는 래퍼(`scripts/m2_grade_container.py`)가 있습니다.
+M-2(실행 기반 코딩 평가)의 호출·채점 도구(`scripts/m2_run.py`, `scripts/m2_grade.py`)는 [M-2 계획](docs/M2-PLAN.md)의 준비 단계이며, 실제 사례와 모델 호출은 아직 없습니다. 채점기는 채점 장비에서 단독으로 돌며 Python 3.9 이상이면 되고, 일회용 Podman 컨테이너로 돌리는 래퍼(`scripts/m2_grade_container.py`)와 그 점검용 더미 사례 생성기(`scripts/m2_make_dummy.py`)가 있습니다.
 
 Python 요구 조건: 스킬이 포함한 스크립트(`plugins/myway/skills/*/scripts`)는 3.9 이상, 저장소 도구(`scripts/`, `tests/`)는 3.11 이상입니다(D-085). 테스트 의존성은 `python -m pip install -r requirements-test.txt`로 설치합니다. Grok 평가의 `--trust`는 실행기가 직접 만든 임시 폴더에만 적용되며 샌드박스가 아닙니다. Claude·Codex 추적과 시간 초과 시 부분 산출물에는 민감한 내용이 남을 수 있으므로 결과 폴더를 보호합니다.
 

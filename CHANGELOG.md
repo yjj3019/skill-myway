@@ -2,6 +2,14 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.56.1 (2026-12-22)
+
+M-2 컨테이너 채점 래퍼를 더한다(`docs/M2-PLAN.md` 작업 E). 스킬 문장 변경은 없다.
+
+- `scripts/m2_grade_container.py`(채점 위치, 표준 라이브러리만, Python 3.9 이상): `m2_grade.py`를 사례마다 일회용 Podman 컨테이너로 돌린다. 옵션을 고정했다: `--network=none`, 읽기 전용 루트와 쓰기 `--tmpfs /tmp` 한 곳, `--cap-drop=all`, `no-new-privileges`, 비root 사용자, 메모리·CPU·프로세스 수 상한, `--pull=never`, `--rm`, 입력은 채점기·산출물 묶음·그 사례의 숨은 시험 폴더 세 개만 읽기 전용 마운트. 컨테이너 출력이 입력과 맞는 최소 판정 한 줄이 아니면 내용 없이 `ERROR` 판정을 내고, 시간 초과나 비정상 종료면 컨테이너를 이름으로 지운다. 이미지는 `--image`로 받으며 장비·계정·이미지 이름은 저장소에 없다.
+- 시험 13건(`tests/test_m2_grade_container.py`), 가짜 실행기만 쓴다. 3.9 CI 작업이 이 파일을 컴파일하고 그 시험을 돌린다.
+- 실제 Podman으로는 돌려 보지 못했다(NOT VERIFIED, `docs/VERIFICATION.md`).
+
 ## 1.56.0 (2026-12-18)
 
 M-2(실행 기반 코딩 fixture)의 호출 계층과 채점기를 더한다(`docs/M2-PLAN.md` 작업 A). 스킬 문장 변경은 없다. 사례(fixture)는 아직 없고 시험은 가짜 실행기와 더미 사례로만 돌렸다. 모델 호출 평가는 하지 않았다.

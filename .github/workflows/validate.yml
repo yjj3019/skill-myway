@@ -42,9 +42,9 @@ jobs:
         with:
           python-version: "3.9"
       - run: python -m compileall -q plugins/myway/skills
-      - run: python -m py_compile scripts/m2_grade.py
+      - run: python -m py_compile scripts/m2_grade.py scripts/m2_grade_container.py
       - run: |
-          for pattern in 'test_check_*.py' test_edit_token_guard.py test_epss_kev.py 'test_evidence_*.py' test_devlog_reconcile.py test_locale_boundary.py test_m2_grade.py; do
+          for pattern in 'test_check_*.py' test_edit_token_guard.py test_epss_kev.py 'test_evidence_*.py' test_devlog_reconcile.py test_locale_boundary.py test_m2_grade.py test_m2_grade_container.py; do
             python scripts/run_tests.py --file "$pattern"
           done
   libreoffice:

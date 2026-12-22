@@ -1144,4 +1144,5 @@ NOT VERIFIED:
   - 실제 사례(fixture)는 아직 없다. 효과는 측정하지 않았다.
 - 후속 변경(같은 1.56.0, 미푸시):
   - 새 시험의 추가는 실격이 아니다. 모델이 만든 새 시험 파일과 기존 공개 시험 파일에 줄만 더한 변경은 통과하고, 기존 공개 시험 줄을 바꾸거나 지우면 `FAIL`이다. 시작 상태에 있던 파일에서 나온 시험 약화 신호(`skip-added` 등)는 줄만 더한 경우에도 `FAIL`이고, 모델이 새로 만든 파일의 신호는 기록만 한다(`tests/test_m2_run.py`에서 고정). 한계: `raise unittest.SkipTest`처럼 `check_diff_weakening.py`가 패턴으로 잡지 못하는 비활성화는 이 검사로는 못 잡는다. 숨은 시험 판정이 실제 방어선이다.
-  - `scripts/m2_grade.py`의 Python 하한은 채점 장비의 `python3` 기준 **3.9**다(저장소 도구 하한 3.11의 예외이며 D-085를 고치는 결정은 D-086과 함께 한다). 3.9.25·3.11.18·3.12.16에서 `tests/test_m2_grade.py` 15건이 각각 실패·skip 없이 통과했다. 3.9 CI 작업이 이 파일을 컴파일하고 그 시험을 돌린다(push 전이라 원격 결과는 없다). **NOT VERIFIED**: 실제 채점 장비의 Python 버전.
+  - `scripts/m2_grade.py`의 Python 하한은 채점 장비의 `python3` 기준 **3.9**다(저장소 도구 하한 3.11의 예외이며 D-085를 고치는 결정은 D-086과 함께 한다). 3.9.25·3.11.18·3.12.16에서 `tests/test_m2_grade.py` 15건이 각각 실패·skip 없이 통과했다. 3.9 CI 작업이 이 파일을 컴파일하고 그 시험을 돌린다(원격 결과는 아래 항목). **NOT VERIFIED**: 실제 채점 장비의 Python 버전.
+- 원격 CI 결과(2026-12-21, `7190be2`): `validate` 11개 작업(3.11·3.12·3.13 × ubuntu·macOS·windows, `skill-scripts-py39`, `libreoffice`)과 `reproduce`가 모두 성공했다. 3.9 작업은 CPython 3.9.25에서 `py_compile scripts/m2_grade.py`가 통과했고, 마지막 시험 묶음 `test_m2_grade.py`가 15건 실행·실패 0건·skip 0건이었다(로그에서 직접 확인). 이로써 위 1.55.0 항목의 "3.9 CI 작업의 원격 실행" NOT VERIFIED는 해소됐다. 남은 NOT VERIFIED: 컨테이너 채점 구현·확인, 채점 장비의 Python 버전.

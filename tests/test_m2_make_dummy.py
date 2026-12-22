@@ -2,6 +2,8 @@ import ast
 import contextlib
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -53,6 +55,32 @@ class DummyCaseTests(unittest.TestCase):
         for source in (md.PROBE, report):
             ast.parse(source, feature_version=(3, 9))
 
+    def report_namespace(self):
+        namespace = {"__name__": "report_test"}  # __main__이 아니므로 검사를 돌리지 않고 함수만 정의된다
+        exec((self.out / "dummy-probe-report.py").read_text(encoding="utf-8"), namespace)
+        return namespace
+
+    def test_report_accepts_only_one_dummy_case_id(self):
+        allowed = self.report_namespace()["case_allowed"]
+        self.assertTrue(allowed(["r.py", "dummy-isolation"]))
+        self.assertTrue(allowed(["r.py", "dummy-a"]))
+        for argv in (["r.py"], ["r.py", ""], ["r.py", "isolation"], ["r.py", "real-case-1"], ["r.py", "Dummy-a"],
+                     ["r.py", "dummy-"], ["r.py", "dummy--a x"], ["r.py", "dummy-a\n"], ["r.py", "xdummy-a"],
+                     ["r.py", "dummy-a", "extra"], ["r.py", "dummy-" + "a" * 60], ["r.py", "dummy-../etc"]):
+            self.assertFalse(allowed(argv), argv)
+
+    def test_report_script_refuses_without_running_any_check(self):
+        script = str(self.out / "dummy-probe-report.py")
+        for args in ([], ["real-case-1"], ["isolation"], ["dummy-a", "dummy-b"]):
+            # 자식의 출력 인코딩을 고정한다(Windows 3.9~3.12는 기본이 cp949라 한글 메시지가 깨져 읽힌다)
+            done = subprocess.run([sys.executable, script, *args], capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace", timeout=60,
+                                  env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+            self.assertEqual(done.returncode, 2, args)
+            self.assertEqual(done.stdout, "", args)  # 검사 결과(uid:, leaks:)가 나오지 않는다
+            self.assertIn("거부", done.stderr)
+            self.assertFalse(Path("/m2-probe-root-write").exists())
+
     def checks(self):
         namespace = {}
         exec(md.PROBE_CHECKS, namespace)  # 함수 정의만 있고 부작용이 없다
@@ -76,6 +104,25 @@ class DummyCaseTests(unittest.TestCase):
         self.assertIn("in-mounts", leak(self.MOUNTINFO.replace("/in/case", "/in/other")))
         self.assertIn("in-mounts", leak("\n".join(self.MOUNTINFO.splitlines()[:-3]) + "\n"))
         self.assertIn("in-mounts", leak(self.MOUNTINFO + "11 1 8:1 /c /in/case ro - xfs /dev/x ro\n"))
+
+    def test_etc_and_run_are_allowed_only_as_exact_paths_not_prefixes(self):
+        checks = self.checks()
+        self.assertEqual(checks["SYSTEM_PREFIXES"], ("/proc", "/sys", "/dev"))
+        for base in ("/etc", "/run"):
+            self.assertFalse(any(base == p or base.startswith(p + "/") or p.startswith(base + "/")
+                                 for p in checks["SYSTEM_PREFIXES"]))
+        exact = set(checks["SYSTEM_MOUNTS"])
+        self.assertEqual({p for p in exact if p.startswith(("/etc", "/run"))},
+                         {"/etc/hosts", "/etc/hostname", "/etc/resolv.conf", "/run/.containerenv"})
+        leak = checks["mount_leaks"]
+        for point in ("/etc", "/etc/ssh", "/etc/hosts/x", "/etc/hostnames", "/etc/resolv.conf.d", "/run", "/run/secrets",
+                      "/run/user/1000", "/run/.containerenv/x", "/run/.containerenvx", "/tmpx", "/tmp/x", "/devx",
+                      "/sysx", "/procx"):
+            self.assertIn("mount:" + point, leak(self.MOUNTINFO + f"11 1 8:1 /z {point} rw - xfs /dev/x rw\n"), point)
+        for point in ("/etc/hosts", "/etc/hostname", "/etc/resolv.conf", "/run/.containerenv", "/proc/sys",
+                      "/sys/fs/cgroup", "/dev/shm"):
+            extra = "" if point in self.MOUNTINFO else f"11 1 8:1 /z {point} rw - xfs /dev/x rw\n"
+            self.assertEqual(leak(self.MOUNTINFO + extra), [], point)
 
     def test_mount_point_escapes_are_decoded(self):
         self.assertEqual(self.checks()["mount_points"]("1 0 0:1 / /a\\040b rw - x"), ["/a b"])

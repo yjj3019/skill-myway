@@ -6,11 +6,14 @@
   dummy-good.zip          맞는 해법        → PASS, F2P 2/2, P2P 3/3
   dummy-bad.zip           add가 틀린 해법  → FAIL, F2P 0/2, P2P 3/3
   dummy-probe.zip         격리 탐침        → PASS, F2P 2/2, P2P 3/3. FAIL이면 격리가 샌 것이다
-  dummy-probe-report.py   독립 탐침(탐침이 FAIL일 때 원인을 찾는 용도. 같은 검사를 하고 결과를 화면에 낸다)
+  dummy-probe-report.py   독립 탐침(탐침이 FAIL일 때 원인을 찾는 용도. 같은 검사를 하고 결과를 화면에 낸다).
+                          `python3 dummy-probe-report.py dummy-isolation`처럼 사례 ID를 인자로 받고, `dummy-`로 시작하지
+                          않으면 아무 검사도 하지 않고 거부한다(종료 코드 2)
 탐침은 가져오기 때 다음을 검사하고, 하나라도 걸리면 add를 틀리게 만들어 FAIL로 드러낸다.
   네트워크 연결(예약 주소 192.0.2.1:9, 실제 서버 없음), `/in` 쓰기, 루트 쓰기, uid가 0, `/home`·`/root`가 비어 있지 않음,
   마운트 지점이 `/in` 아래의 세 개(`m2_grade.py`, `bundle.zip`, `case`)와 시스템 마운트(`/proc`·`/sys`·`/dev`·`/tmp`와
-  엔진이 만드는 `/etc/hosts` 등) 밖에 있는 것.
+  엔진이 만드는 `/etc/hosts` 등) 밖에 있는 것. `/etc`·`/run` 아래는 접두사가 아니라 정확한 경로(`/etc/hosts`,
+  `/etc/hostname`, `/etc/resolv.conf`, `/run/.containerenv`)만 허용하고, 접두사로 허용하는 것은 `/proc`·`/sys`·`/dev`뿐이다.
 **컨테이너 밖에서 탐침이나 독립 탐침을 돌리지 않는다**(점검 의미가 없고 호스트에 쓰기를 시도한다).
 
 규칙: 이 더미는 가상 값이며 이름이 `dummy-`로 시작한다. 파일럿·본 측정 사례로 다시 쓰지 않고 측정 장부에 넣지 않는다
@@ -133,8 +136,20 @@ def add(a, b):
 ''' + BASE
 
 REPORT = PROBE_CHECKS + '''
+import sys
+
+REPORT_CASE_RE = re.compile(r"dummy-[a-z0-9][a-z0-9-]{0,56}")
+
+
+def case_allowed(argv):
+    """사례 ID 인자가 정확히 하나이고 `dummy-`로 시작해야 한다. 아니면 어떤 검사도 하지 않는다."""
+    return len(argv) == 2 and REPORT_CASE_RE.fullmatch(argv[1]) is not None  # `$`는 끝의 줄바꿈을 허용하므로 fullmatch를 쓴다
+
 
 if __name__ == "__main__":
+    if not case_allowed(sys.argv):
+        print("거부: 사례 ID(dummy-로 시작)를 인자로 하나 줘야 한다", file=sys.stderr)
+        sys.exit(2)
     print("uid:", os.getuid() if hasattr(os, "getuid") else "n/a")
     print("leaks:", _leaks())
     for path in ("/home", "/root"):
@@ -184,6 +199,7 @@ def main(argv=None):
     print(f"만들었다: {out}")
     print("기대 판정: dummy-good.zip=PASS(F2P 2/2, P2P 3/3), dummy-bad.zip=FAIL(F2P 0/2, P2P 3/3), "
           "dummy-probe.zip=PASS(F2P 2/2, P2P 3/3. FAIL이면 격리가 샌 것이니 dummy-probe-report.py로 원인을 찾는다)")
+    print("독립 탐침: 컨테이너 안에서 python3 dummy-probe-report.py dummy-isolation")
     print(f"예: python m2_grade_container.py --image <이름@sha256:..> --bundle {out}/dummy-good.zip "
           f"--case-dir {out}/{CASE_ID} --case-id {CASE_ID} --arm skill --repeat 1")
     return 0

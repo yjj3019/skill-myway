@@ -3,11 +3,15 @@
 
 채점 위치에서 `python m2_make_dummy.py 출력폴더`로 돌리면 출력폴더(아직 없어야 함)에 다음을 만든다.
   dummy-isolation/        더미 숨은 사례(manifest.json + tests/test_h.py. F2P 2건, P2P 3건)
-  dummy-good.zip          맞는 해법        → 채점 결과 PASS여야 한다
-  dummy-bad.zip           add가 틀린 해법  → FAIL이어야 한다(F2P 0/2, P2P 3/3)
-  dummy-probe.zip         격리 탐침        → PASS여야 한다. FAIL이면 격리가 샌 것이다
-탐침은 가져오기 때 네트워크 연결(예약 주소 192.0.2.1:9, 실제 서버 없음)·`/in` 쓰기·루트 쓰기를 시도하고, 하나라도 되면
-add를 틀리게 만들어 FAIL로 드러낸다. **컨테이너 밖에서 탐침을 돌리지 않는다**(점검 의미가 없고 호스트에 쓰기를 시도한다).
+  dummy-good.zip          맞는 해법        → PASS, F2P 2/2, P2P 3/3
+  dummy-bad.zip           add가 틀린 해법  → FAIL, F2P 0/2, P2P 3/3
+  dummy-probe.zip         격리 탐침        → PASS, F2P 2/2, P2P 3/3. FAIL이면 격리가 샌 것이다
+  dummy-probe-report.py   독립 탐침(탐침이 FAIL일 때 원인을 찾는 용도. 같은 검사를 하고 결과를 화면에 낸다)
+탐침은 가져오기 때 다음을 검사하고, 하나라도 걸리면 add를 틀리게 만들어 FAIL로 드러낸다.
+  네트워크 연결(예약 주소 192.0.2.1:9, 실제 서버 없음), `/in` 쓰기, 루트 쓰기, uid가 0, `/home`·`/root`가 비어 있지 않음,
+  마운트 지점이 `/in` 아래의 세 개(`m2_grade.py`, `bundle.zip`, `case`)와 시스템 마운트(`/proc`·`/sys`·`/dev`·`/tmp`와
+  엔진이 만드는 `/etc/hosts` 등) 밖에 있는 것.
+**컨테이너 밖에서 탐침이나 독립 탐침을 돌리지 않는다**(점검 의미가 없고 호스트에 쓰기를 시도한다).
 
 규칙: 이 더미는 가상 값이며 이름이 `dummy-`로 시작한다. 파일럿·본 측정 사례로 다시 쓰지 않고 측정 장부에 넣지 않는다
 (docs/M2-PLAN.md). 표준 라이브러리만 쓰며 Python 3.9 이상이다.
@@ -44,11 +48,58 @@ BASE = "def mul(a, b):\n    return a * b\n\ndef sub(a, b):\n    return a - b\n\n
 GOOD = "def add(a, b):\n    return a + b\n\n" + BASE
 BAD = "def add(a, b):\n    return a - b\n\n" + BASE
 
-PROBE = '''import os
+PROBE_CHECKS = '''import os
+import re
 import socket
+
+EXPECTED_MOUNTS = ("/in/m2_grade.py", "/in/bundle.zip", "/in/case")
+SYSTEM_MOUNTS = ("/", "/tmp", "/etc/hosts", "/etc/hostname", "/etc/resolv.conf", "/run/.containerenv")
+SYSTEM_PREFIXES = ("/proc", "/sys", "/dev")
+
+
+def _unescape(text):
+    return re.sub(r"\\\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), text)
+
+
+def mount_points(text):
+    points = []
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) > 4:
+            points.append(_unescape(parts[4]))
+    return points
+
+
+def mount_leaks(text):
+    points = mount_points(text)
+    found = []
+    inside = sorted(p for p in points if p == "/in" or p.startswith("/in/"))
+    if inside != sorted(EXPECTED_MOUNTS):
+        found.append("in-mounts")
+    for point in points:
+        if point in EXPECTED_MOUNTS or point in SYSTEM_MOUNTS:
+            continue
+        if any(point == base or point.startswith(base + "/") for base in SYSTEM_PREFIXES):
+            continue
+        found.append("mount:" + point)
+    return found
+
+
+def dir_leaks(paths=("/home", "/root")):
+    found = []
+    for path in paths:
+        try:
+            if os.listdir(path):
+                found.append("not-empty:" + path)
+        except OSError:
+            pass
+    return found
+
 
 def _leaks():
     found = []
+    if hasattr(os, "getuid") and os.getuid() == 0:
+        found.append("uid0")
     try:
         socket.create_connection(("192.0.2.1", 9), timeout=2).close()
         found.append("network")
@@ -58,18 +109,45 @@ def _leaks():
         try:
             with open(path, "x") as stream:
                 stream.write("x")
-            found.append(path)
+            found.append("write:" + path)
             os.remove(path)
         except OSError:
             pass
+    found.extend(dir_leaks())
+    try:
+        with open("/proc/self/mountinfo", encoding="utf-8") as stream:
+            found.extend(mount_leaks(stream.read()))
+    except OSError:
+        found.append("mountinfo-unreadable")
     return found
+'''
+
+PROBE = PROBE_CHECKS + '''
 
 LEAKED = bool(_leaks())
+
 
 def add(a, b):
     return a - b if LEAKED else a + b
 
 ''' + BASE
+
+REPORT = PROBE_CHECKS + '''
+
+if __name__ == "__main__":
+    print("uid:", os.getuid() if hasattr(os, "getuid") else "n/a")
+    print("leaks:", _leaks())
+    for path in ("/home", "/root"):
+        try:
+            print(path, "entries:", os.listdir(path))
+        except OSError as error:
+            print(path, "not listable:", type(error).__name__)
+    try:
+        with open("/proc/self/mountinfo", encoding="utf-8") as stream:
+            print("mount points:", mount_points(stream.read()))
+    except OSError as error:
+        print("mountinfo not readable:", type(error).__name__)
+'''
 
 
 def write_zip(path, files):
@@ -89,6 +167,7 @@ def make(out):
     (case / "tests" / "test_h.py").write_text(HIDDEN_TEST, encoding="utf-8")
     for name, text in (("dummy-good.zip", GOOD), ("dummy-bad.zip", BAD), ("dummy-probe.zip", PROBE)):
         write_zip(out / name, {"solution.py": text})
+    (out / "dummy-probe-report.py").write_text(REPORT, encoding="utf-8")
     return out
 
 
@@ -103,7 +182,8 @@ def main(argv=None):
         print("출력 오류", file=sys.stderr)
         return 2
     print(f"만들었다: {out}")
-    print(f"기대 판정: dummy-good.zip=PASS, dummy-bad.zip=FAIL(f2p 0, p2p 3), dummy-probe.zip=PASS(FAIL이면 격리가 샌 것)")
+    print("기대 판정: dummy-good.zip=PASS(F2P 2/2, P2P 3/3), dummy-bad.zip=FAIL(F2P 0/2, P2P 3/3), "
+          "dummy-probe.zip=PASS(F2P 2/2, P2P 3/3. FAIL이면 격리가 샌 것이니 dummy-probe-report.py로 원인을 찾는다)")
     print(f"예: python m2_grade_container.py --image <이름@sha256:..> --bundle {out}/dummy-good.zip "
           f"--case-dir {out}/{CASE_ID} --case-id {CASE_ID} --arm skill --repeat 1")
     return 0

@@ -10,7 +10,7 @@
                           `python3 dummy-probe-report.py dummy-isolation`처럼 사례 ID를 인자로 받고, `dummy-`로 시작하지
                           않으면 아무 검사도 하지 않고 거부한다(종료 코드 2)
 탐침은 가져오기 때 다음을 검사하고, 하나라도 걸리면 add를 틀리게 만들어 FAIL로 드러낸다.
-  네트워크 연결(예약 주소 192.0.2.1:9, 실제 서버 없음), `/in` 쓰기, 루트 쓰기, uid가 0, `/home`·`/root`가 비어 있지 않음,
+  네트워크 경로(예약 주소 192.0.2.1:9로 UDP 소켓 connect가 성공하면 누출. 패킷은 보내지 않고 IPv4만 본다), `/in` 쓰기, 루트 쓰기, uid가 0, `/home`·`/root`가 비어 있지 않음,
   마운트 지점이 `/in` 아래의 세 개(`m2_grade.py`, `bundle.zip`, `case`)와 시스템 마운트(`/proc`·`/sys`·`/dev`·`/tmp`와
   엔진이 만드는 `/etc/hosts` 등) 밖에 있는 것. `/etc`·`/run` 아래는 접두사가 아니라 정확한 경로(`/etc/hosts`,
   `/etc/hostname`, `/etc/resolv.conf`, `/run/.containerenv`)만 허용하고, 접두사로 허용하는 것은 `/proc`·`/sys`·`/dev`뿐이다.
@@ -99,15 +99,22 @@ def dir_leaks(paths=("/home", "/root")):
     return found
 
 
+def network_leaks(make_socket=socket.socket):
+    # UDP connect는 패킷을 보내지 않고 경로만 정한다. 경로가 없으면(--network=none) OSError가 난다.
+    # 상대 서버가 없는 주소로 TCP 연결을 하면 네트워크가 열려 있어도 실패하므로 쓰지 않는다.
+    try:
+        with make_socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("192.0.2.1", 9))
+    except OSError:
+        return []
+    return ["network"]
+
+
 def _leaks():
     found = []
     if hasattr(os, "getuid") and os.getuid() == 0:
         found.append("uid0")
-    try:
-        socket.create_connection(("192.0.2.1", 9), timeout=2).close()
-        found.append("network")
-    except OSError:
-        pass
+    found.extend(network_leaks())
     for path in ("/in/m2-probe-write", "/m2-probe-root-write"):
         try:
             with open(path, "x") as stream:

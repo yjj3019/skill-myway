@@ -1188,3 +1188,9 @@ NOT VERIFIED:
 - 결과 기록은 이 커밋의 `validate_repo.py`·전체 시험 결과를 아래에 덧붙인다.
 - 최종 트리 결과: `validate_repo.py` PASS, 전체 시험 930건 실패 0·skip 0, 3.9.25에서 세 시험 파일 통과. (로그의 "실행 1건/skip 1건"·"실행 0건"은 실행기 자체 시험 줄이다.)
 - 원격 CI: `d6da5d5`+`67a5659`(1.56.5)를 push한 `validate` 11개 작업(3.9 작업 포함)과 `reproduce`가 모두 success.
+
+## 1.56.6 탐침 네트워크 검사 수정과 컨테이너 옵션 (2026-12-23)
+
+- 결함 재현(이 PC, 네트워크 열림): 이전 TCP 검사는 `TimeoutError`로 "누출 없음", UDP `connect` 검사는 "누출"로 판정했다. 탐침 전체는 돌리지 않았다(호스트 쓰기를 시도하므로 컨테이너 밖에서 돌리지 않는다).
+- 문서 확인: containers-mounts.conf(5)는 rootless에서 `$HOME/.config/containers/mounts.conf`가 있으면 기본값을 대신한다고 적는다. podman `--read-only-tmpfs=false`는 `/dev`·`/dev/shm`을 읽기 전용으로 두고 `/tmp`·`/run`·`/var/tmp`에 tmpfs를 붙이지 않는다고 적는다(우리는 `--tmpfs /tmp`를 따로 준다).
+- **NOT VERIFIED**: 실제 Podman에서의 `--read-only-tmpfs=false` 동작과 채점 장비 버전의 지원 여부, 빈 `mounts.conf`의 효과, 컨테이너 안에서 탐침이 `PASS`/`FAIL`을 내는지. IPv6 경로만 열린 경우와, 인터페이스는 있으나 해당 주소로 가는 경로가 없는 경우는 이 검사가 잡지 못한다.

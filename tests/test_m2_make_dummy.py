@@ -1,11 +1,14 @@
 import ast
 import contextlib
+import errno
 import io
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 import zipfile
 from pathlib import Path
@@ -14,6 +17,29 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import m2_grade  # noqa: E402
 import m2_make_dummy as md  # noqa: E402
+
+
+class FakeSocket:
+    """소켓 생성기와 소켓을 겸하는 대역. 실제 네트워크를 쓰지 않는다."""
+
+    def __init__(self, error=None):
+        self.error, self.calls, self.closed = error, [], False
+
+    def __call__(self, family, kind):
+        self.calls.append(("socket", family, kind))
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.closed = True
+        return False
+
+    def connect(self, address):
+        self.calls.append(("connect", address))
+        if self.error:
+            raise self.error
 
 
 class DummyCaseTests(unittest.TestCase):
@@ -85,6 +111,28 @@ class DummyCaseTests(unittest.TestCase):
         namespace = {}
         exec(md.PROBE_CHECKS, namespace)  # 함수 정의만 있고 부작용이 없다
         return namespace
+
+    def test_network_check_reports_a_leak_when_a_route_exists(self):
+        sock = FakeSocket()
+        self.assertEqual(self.checks()["network_leaks"](sock), ["network"])
+        # TCP(SOCK_STREAM)는 서버 없는 주소에서 항상 실패하므로 UDP여야 한다
+        self.assertEqual(sock.calls, [("socket", socket.AF_INET, socket.SOCK_DGRAM), ("connect", ("192.0.2.1", 9))])
+        self.assertTrue(sock.closed)
+
+    def test_network_check_is_clean_when_there_is_no_route(self):
+        sock = FakeSocket(OSError(errno.ENETUNREACH, "unreachable"))
+        self.assertEqual(self.checks()["network_leaks"](sock), [])
+        self.assertTrue(sock.closed)
+
+    def test_network_leak_reaches_the_probe_verdict(self):
+        def refuse(*args, **kwargs):
+            raise OSError("host files are not touched in this test")
+
+        namespace = self.checks()
+        # _leaks는 쓰기를 시도하므로 open을 막고 다른 검사는 비운다(시험이 호스트 루트에 쓰지 않게)
+        namespace.update(open=refuse, os=types.SimpleNamespace(), dir_leaks=lambda: [],
+                         network_leaks=lambda: ["network"])
+        self.assertEqual(namespace["_leaks"](), ["network", "mountinfo-unreadable"])
 
     MOUNTINFO = (
         "1 0 0:1 / / rw - overlay overlay rw\n2 1 0:2 / /proc rw - proc proc rw\n"

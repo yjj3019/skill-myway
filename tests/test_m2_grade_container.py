@@ -53,7 +53,8 @@ class ContainerCommandTests(unittest.TestCase):
 
     def test_isolation_options_are_fixed(self):
         command = self.command()
-        for option in ("--rm", "--pull=never", "--network=none", "--read-only", "--cap-drop=all",
+        for option in ("--rm", "--pull=never", "--network=none", "--read-only", "--read-only-tmpfs=false",
+                       "--cap-drop=all",
                        "--security-opt=no-new-privileges", f"--tmpfs={mc.TMPFS}", f"--user={mc.USER}",
                        f"--memory={mc.MEMORY}", f"--cpus={mc.CPUS}", f"--pids-limit={mc.PIDS}"):
             self.assertIn(option, command)

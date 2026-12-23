@@ -74,7 +74,7 @@ def load_case(case_dir):
     meta = contract_json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
     if type(meta) is not dict or set(meta) != {"case_id", "type", "f2p_total", "p2p_total", "public_test_files"}:
         raise ValueError("bad case.json")
-    if type(meta["case_id"]) is not str or not CASE_ID_RE.match(meta["case_id"]):
+    if type(meta["case_id"]) is not str or not CASE_ID_RE.fullmatch(meta["case_id"]):
         raise ValueError("bad case id")
     if type(meta["type"]) is not str or not 0 < len(meta["type"]) <= 40:
         raise ValueError("bad case type")
@@ -421,7 +421,7 @@ def build_ledger(plan, calls_dir, results_dir, *, pilot, allow_dummy=False):
         raise ValueError("bad plan")
     cases, repeats = plan["cases"], plan["repeats"]
     if type(cases) is not list or not cases or len(set(cases)) != len(cases) or not all(
-            type(item) is str and CASE_ID_RE.match(item) for item in cases):
+            type(item) is str and CASE_ID_RE.fullmatch(item) for item in cases):
         raise ValueError("bad plan cases")
     if type(repeats) is not int or not 1 <= repeats <= 20:
         raise ValueError("bad plan repeats")

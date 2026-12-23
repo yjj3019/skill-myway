@@ -212,6 +212,12 @@ class MinimalVerdictTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=value):
                 m2_grade.validate_verdict(value)
 
+    def test_case_id_with_trailing_newline_is_rejected(self):
+        good = {"case_id": "dummy-case", "arm": "skill", "repeat": 1, "f2p_passed": 1, "p2p_passed": 1, "status": "PASS"}
+        for case_id in ("dummy-case\n", "dummy-case\r\n", "\ndummy-case"):
+            with self.assertRaises(ValueError, msg=repr(case_id)):
+                m2_grade.validate_verdict(dict(good, case_id=case_id))
+
 
 class StandaloneTests(unittest.TestCase):
     # 허용 목록은 3.9에서도 있는 표준 라이브러리 모듈뿐이다(sys.stdlib_module_names는 3.10부터라 쓰지 않는다).

@@ -44,7 +44,7 @@ IMAGE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:-]{0,254}@sha256:[0-9a-f]{64}$
 
 def check_image(image):
     """이미지는 `이름@sha256:<64자리>` 다이제스트 형식만 받는다. 어긋나면 ValueError."""
-    if type(image) is not str or not IMAGE_RE.match(image):
+    if type(image) is not str or not IMAGE_RE.fullmatch(image):
         raise ValueError("bad image")
     return image
 

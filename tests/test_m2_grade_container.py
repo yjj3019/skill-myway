@@ -135,7 +135,8 @@ class ContainerCommandTests(unittest.TestCase):
         bad = ["img", "registry.invalid/py:3.11", "registry.invalid/py:latest", "py@sha256:" + "a" * 63,
                "py@sha256:" + "A" * 64, "py@sha256:" + "a" * 65, "py@sha512:" + "a" * 64, "@sha256:" + "a" * 64,
                "--privileged", "-v@sha256:" + "a" * 64, "", " py@sha256:" + "a" * 64, "py @sha256:" + "a" * 64,
-               "py@sha256:" + "a" * 64 + "\n--privileged", None, 5]
+               "py@sha256:" + "a" * 64 + "\n--privileged", "py@sha256:" + "a" * 64 + "\n",
+               "py@sha256:" + "a" * 64 + "\r\n", None, 5]
         for image in bad:
             with self.assertRaises(ValueError, msg=repr(image)):
                 mc.check_image(image)

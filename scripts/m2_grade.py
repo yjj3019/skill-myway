@@ -68,7 +68,7 @@ def validate_verdict(verdict):
     """판정 JSON이 최소 스키마인지 확인한다. 어긋나면 ValueError(내용은 담지 않는다)."""
     if type(verdict) is not dict or set(verdict) != set(VERDICT_KEYS):
         raise ValueError("bad verdict shape")
-    if type(verdict["case_id"]) is not str or not CASE_ID_RE.match(verdict["case_id"]):
+    if type(verdict["case_id"]) is not str or not CASE_ID_RE.fullmatch(verdict["case_id"]):
         raise ValueError("bad case id")
     if verdict["arm"] not in ARMS:
         raise ValueError("bad arm")

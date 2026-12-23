@@ -365,6 +365,11 @@ class LedgerTests(Base):
         options.setdefault("pilot", False)
         return m2_run.build_ledger(self.PLAN if plan is None else plan, self.out["calls_dir"], self.out["results_dir"], **options)
 
+    def test_plan_case_id_with_trailing_newline_is_rejected(self):
+        for cases in (["case-a\n", "case-b"], ["dummy-a\n"]):
+            with self.assertRaises(ValueError, msg=cases):
+                self.ledger(dict(self.PLAN, cases=cases), allow_dummy=True)
+
     def test_dummy_cases_are_refused_unless_explicitly_allowed(self):
         plan = dict(self.PLAN, cases=["dummy-a", "case-b"])
         with self.assertRaises(ValueError):
@@ -465,7 +470,7 @@ class CaseLoadingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             case_dir = make_case_dir(tmp)
             meta = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
-            for changes in ({"case_id": "Bad Id"}, {"f2p_total": 0}, {"public_test_files": []},
+            for changes in ({"case_id": "Bad Id"}, {"case_id": "dummy-calc\n"}, {"f2p_total": 0}, {"public_test_files": []},
                             {"public_test_files": ["../x.py"]}, {"public_test_files": ["tests/missing.py"]},
                             {"extra": 1}):
                 with self.subTest(changes):

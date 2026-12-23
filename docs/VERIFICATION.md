@@ -1178,6 +1178,12 @@ NOT VERIFIED:
 
 - 확인한 것: 시스템 마운트 허용은 접두사 `/proc`·`/sys`·`/dev`와 정확한 경로 `/tmp`, `/etc/hosts`, `/etc/hostname`, `/etc/resolv.conf`, `/run/.containerenv`뿐이다. `/etc`, `/etc/ssh`, `/etc/hosts/x`, `/etc/hostnames`, `/run`, `/run/secrets`, `/run/user/1000`, `/run/.containerenvx`, `/tmp/x`, `/devx` 같은 경로는 누출로 잡힌다(시험으로 고정). 독립 탐침은 사례 ID 인자가 정확히 하나이고 `dummy-`로 시작해야 하며, 아니면 표준 출력 없이 종료 코드 2로 거부한다(인자 판별 함수와 실제 실행을 모두 시험).
 - 시험이 잡은 결함: 사례 ID 정규식 끝의 `$`가 줄바꿈(`dummy-a\n`)을 허용했다. `fullmatch`로 고쳤다.
-- 같은 결함이 `scripts/m2_grade.py`의 `CASE_ID_RE`(`^…$` + `match`)에도 있다. 줄바꿈이 붙은 사례 ID를 통과시킨다. 이번 요청 범위 밖이라 고치지 않았다(보고에 올림).
+- 같은 결함이 `scripts/m2_grade.py`의 `CASE_ID_RE`(`^…$` + `match`)에도 있다. 줄바꿈이 붙은 사례 ID를 통과시킨다. 이번 요청 범위 밖이라 고치지 않았다(보고에 올림). → 1.56.5에서 고침(아래 1.56.5 절).
 - **NOT VERIFIED**: 실제 Podman이 만드는 마운트 목록과 이 허용 목록이 맞는지, 컨테이너 안에서의 독립 탐침 동작(1.56.3 항목과 같다).
 
+## 1.56.5 사례 ID·이미지 참조 줄바꿈 거부 (2026-12-23)
+
+- 변경: `CASE_ID_RE`(`m2_grade.py`, `m2_run.py` 공유)와 `IMAGE_RE`(`m2_grade_container.py`)를 `fullmatch`로 검사한다. 이전에는 `$`가 끝의 줄바꿈 하나를 허용해 `dummy-a\n`과 `…@sha256:<64자리>\n`이 통과했다.
+- 시험: 판정 검사·`case.json`·계획 사례 목록·이미지 형식에 줄바꿈 입력 거부를 추가했다. 수정 전 스크립트로 되돌리면 `test_m2_grade`·`test_m2_run`·`test_m2_grade_container`가 각각 실패함을 확인했다.
+- 결과 기록은 이 커밋의 `validate_repo.py`·전체 시험 결과를 아래에 덧붙인다.
+- 최종 트리 결과: `validate_repo.py` PASS, 전체 시험 930건 실패 0·skip 0, 3.9.25에서 세 시험 파일 통과. (로그의 "실행 1건/skip 1건"·"실행 0건"은 실행기 자체 시험 줄이다.)

@@ -1187,3 +1187,4 @@ NOT VERIFIED:
 - 시험: 판정 검사·`case.json`·계획 사례 목록·이미지 형식에 줄바꿈 입력 거부를 추가했다. 수정 전 스크립트로 되돌리면 `test_m2_grade`·`test_m2_run`·`test_m2_grade_container`가 각각 실패함을 확인했다.
 - 결과 기록은 이 커밋의 `validate_repo.py`·전체 시험 결과를 아래에 덧붙인다.
 - 최종 트리 결과: `validate_repo.py` PASS, 전체 시험 930건 실패 0·skip 0, 3.9.25에서 세 시험 파일 통과. (로그의 "실행 1건/skip 1건"·"실행 0건"은 실행기 자체 시험 줄이다.)
+- 원격 CI: `d6da5d5`+`67a5659`(1.56.5)를 push한 `validate` 11개 작업(3.9 작업 포함)과 `reproduce`가 모두 success.

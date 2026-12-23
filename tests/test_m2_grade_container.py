@@ -55,7 +55,7 @@ class ContainerCommandTests(unittest.TestCase):
         command = self.command()
         for option in ("--rm", "--pull=never", "--network=none", "--read-only", "--read-only-tmpfs=false",
                        "--cap-drop=all",
-                       "--security-opt=no-new-privileges", f"--tmpfs={mc.TMPFS}", f"--user={mc.USER}",
+                       "--security-opt=no-new-privileges", f"--tmpfs={mc.TMPFS}", f"--user={mc.USER}", "--passwd=false",
                        f"--memory={mc.MEMORY}", f"--cpus={mc.CPUS}", f"--pids-limit={mc.PIDS}"):
             self.assertIn(option, command)
         self.assertEqual(command[command.index(DIGEST) + 1:][:3], ["python3", "-I", "/in/m2_grade.py"])

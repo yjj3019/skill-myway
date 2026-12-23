@@ -8,7 +8,8 @@ Python 3.9 이상, 출처·라이선스는 사용자가 확인).
 
 고정 옵션: --network=none, --read-only(루트 읽기 전용), --read-only-tmpfs=false(Podman이 읽기 전용 컨테이너에
 기본으로 붙이는 /run·/var/tmp 등의 쓰기 tmpfs를 끈다), 쓰기는 --tmpfs /tmp 한 곳, --cap-drop=all,
-no-new-privileges,비root 사용자, 메모리·CPU·프로세스 수 상한, --pull=never, --rm. SELinux 분리는 끄지 않는다
+no-new-privileges,비root 사용자, --passwd=false(`--user` 때문에 Podman이 `/etc/passwd`·`/etc/group`을 만들어
+마운트하지 않게 한다), 메모리·CPU·프로세스 수 상한, --pull=never, --rm. SELinux 분리는 끄지 않는다
 (`label=disable`을 쓰지 않는다). 입력은 실행마다 만든 임시 준비 폴더에 채점기·산출물 묶음·그 사례의 숨은 시험 폴더를
 **복사**하고 권한을 읽기 가능(폴더 755, 파일 644)으로 맞춘 뒤, 그 사본만 `:ro,Z`로 마운트한다(원본에는 Z 재라벨이
 닿지 않는다). 준비 폴더는 끝나면 지운다. 심볼릭 링크나 일반 파일이 아닌 항목이 있으면 거부한다.
@@ -107,7 +108,7 @@ def build_command(podman, image, name, grader, bundle, case_dir, case_id, arm, r
         podman, "run", "--rm", "--name", name, "--pull=never",
         "--network=none", "--read-only", "--read-only-tmpfs=false", f"--tmpfs={TMPFS}",
         "--cap-drop=all", "--security-opt=no-new-privileges",
-        f"--user={USER}", f"--memory={MEMORY}", f"--cpus={CPUS}", f"--pids-limit={PIDS}",
+        f"--user={USER}", "--passwd=false", f"--memory={MEMORY}", f"--cpus={CPUS}", f"--pids-limit={PIDS}",
         "--env=PYTHONDONTWRITEBYTECODE=1", "--env=TMPDIR=/tmp", "--workdir=/tmp",
         f"--volume={mounts['grader']}:/in/m2_grade.py:ro,Z",
         f"--volume={mounts['bundle']}:/in/bundle.zip:ro,Z",

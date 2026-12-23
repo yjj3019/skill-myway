@@ -135,7 +135,7 @@ class DummyCaseTests(unittest.TestCase):
         self.assertEqual(namespace["_leaks"](), ["network", "mountinfo-unreadable"])
 
     MOUNTINFO = (
-        "1 0 0:1 / / rw - overlay overlay rw\n2 1 0:2 / /proc rw - proc proc rw\n"
+        "1 0 0:1 / / ro,relatime - overlay overlay rw\n2 1 0:2 / /proc rw - proc proc rw\n"
         "3 1 0:3 / /dev rw - tmpfs tmpfs rw\n4 1 0:4 / /dev/pts rw - devpts devpts rw\n"
         "5 1 0:5 / /tmp rw - tmpfs tmpfs rw\n6 1 8:1 /a /in/m2_grade.py ro - xfs /dev/x ro\n"
         "7 1 8:1 /b /in/bundle.zip ro - xfs /dev/x ro\n8 1 8:1 /c /in/case ro - xfs /dev/x ro\n"
@@ -143,6 +143,31 @@ class DummyCaseTests(unittest.TestCase):
 
     def test_exactly_three_input_mounts_and_system_mounts_are_clean(self):
         self.assertEqual(self.checks()["mount_leaks"](self.MOUNTINFO), [])
+
+    def test_root_mount_without_ro_is_a_leak(self):
+        leak = self.checks()["root_leaks"]
+        root = "/ / ro,relatime - overlay overlay rw"
+        self.assertEqual(leak(self.MOUNTINFO), [])  # 슈퍼블록 옵션이 rw여도 마운트별 옵션이 ro면 정상
+        for line in ("/ / rw,relatime - overlay overlay rw", "/ / rw - overlay overlay ro",
+                     "/ / rw,errors=remount-ro - overlay overlay rw"):
+            self.assertEqual(leak(self.MOUNTINFO.replace(root, line)), ["root-rw"], line)
+        self.assertEqual(leak(self.MOUNTINFO.replace(root, "/ /other ro - overlay overlay rw")), ["root-rw"])
+        self.assertEqual(leak(self.MOUNTINFO + "11 1 0:9 / / rw - tmpfs tmpfs rw\n"), ["root-rw"])
+
+    def test_writable_root_reaches_the_probe_verdict(self):
+        def leaks(mountinfo):
+            def fake_open(path, *args, **kwargs):
+                if path == "/proc/self/mountinfo":
+                    return io.StringIO(mountinfo)
+                raise OSError("host files are not touched in this test")  # 쓰기 시도는 비root처럼 실패한다
+
+            namespace = self.checks()
+            namespace.update(open=fake_open, os=types.SimpleNamespace(), dir_leaks=lambda: [],
+                             network_leaks=lambda: [])
+            return namespace["_leaks"]()
+
+        self.assertEqual(leaks(self.MOUNTINFO), [])
+        self.assertEqual(leaks(self.MOUNTINFO.replace("/ / ro,relatime", "/ / rw,relatime")), ["root-rw"])
 
     def test_extra_bind_mounts_homes_and_missing_or_duplicate_inputs_are_leaks(self):
         leak = self.checks()["mount_leaks"]

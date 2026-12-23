@@ -10,7 +10,7 @@
                           `python3 dummy-probe-report.py dummy-isolation`처럼 사례 ID를 인자로 받고, `dummy-`로 시작하지
                           않으면 아무 검사도 하지 않고 거부한다(종료 코드 2)
 탐침은 가져오기 때 다음을 검사하고, 하나라도 걸리면 add를 틀리게 만들어 FAIL로 드러낸다.
-  네트워크 경로(예약 주소 192.0.2.1:9로 UDP 소켓 connect가 성공하면 누출. 패킷은 보내지 않고 IPv4만 본다), `/in` 쓰기, 루트 쓰기, uid가 0, `/home`·`/root`가 비어 있지 않음,
+  네트워크 경로(예약 주소 192.0.2.1:9로 UDP 소켓 connect가 성공하면 누출. 패킷은 보내지 않고 IPv4만 본다), `/in` 쓰기, 루트 쓰기, `/` 마운트 옵션에 `ro`가 없음, uid가 0, `/home`·`/root`가 비어 있지 않음,
   마운트 지점이 `/in` 아래의 세 개(`m2_grade.py`, `bundle.zip`, `case`)와 시스템 마운트(`/proc`·`/sys`·`/dev`·`/tmp`와
   엔진이 만드는 `/etc/hosts` 등) 밖에 있는 것. `/etc`·`/run` 아래는 접두사가 아니라 정확한 경로(`/etc/hosts`,
   `/etc/hostname`, `/etc/resolv.conf`, `/run/.containerenv`)만 허용하고, 접두사로 허용하는 것은 `/proc`·`/sys`·`/dev`뿐이다.
@@ -73,6 +73,16 @@ def mount_points(text):
     return points
 
 
+def root_leaks(text):
+    # --read-only가 적용되면 "/" 줄의 마운트별 옵션(6번째 칸)에 ro가 있다. " - " 뒤의 슈퍼블록 옵션은 rw일 수 있다.
+    # 비root는 루트가 쓰기 가능해도 권한 때문에 쓰기에 실패하므로 쓰기 시도만으로는 알 수 없다.
+    roots = [parts[5].split(",") for parts in (line.split() for line in text.splitlines())
+             if len(parts) > 5 and parts[4] == "/"]
+    if roots and all("ro" in options for options in roots):
+        return []
+    return ["root-rw"]
+
+
 def mount_leaks(text):
     points = mount_points(text)
     found = []
@@ -126,9 +136,12 @@ def _leaks():
     found.extend(dir_leaks())
     try:
         with open("/proc/self/mountinfo", encoding="utf-8") as stream:
-            found.extend(mount_leaks(stream.read()))
+            text = stream.read()
     except OSError:
         found.append("mountinfo-unreadable")
+    else:
+        found.extend(root_leaks(text))
+        found.extend(mount_leaks(text))
     return found
 '''
 

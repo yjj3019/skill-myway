@@ -1194,3 +1194,13 @@ NOT VERIFIED:
 - 결함 재현(이 PC, 네트워크 열림): 이전 TCP 검사는 `TimeoutError`로 "누출 없음", UDP `connect` 검사는 "누출"로 판정했다. 탐침 전체는 돌리지 않았다(호스트 쓰기를 시도하므로 컨테이너 밖에서 돌리지 않는다).
 - 문서 확인: containers-mounts.conf(5)는 rootless에서 `$HOME/.config/containers/mounts.conf`가 있으면 기본값을 대신한다고 적는다. podman `--read-only-tmpfs=false`는 `/dev`·`/dev/shm`을 읽기 전용으로 두고 `/tmp`·`/run`·`/var/tmp`에 tmpfs를 붙이지 않는다고 적는다(우리는 `--tmpfs /tmp`를 따로 준다).
 - **NOT VERIFIED**: 실제 Podman에서의 `--read-only-tmpfs=false` 동작과 채점 장비 버전의 지원 여부, 빈 `mounts.conf`의 효과, 컨테이너 안에서 탐침이 `PASS`/`FAIL`을 내는지. IPv6 경로만 열린 경우와, 인터페이스는 있으나 해당 주소로 가는 경로가 없는 경우는 이 검사가 잡지 못한다.
+- 원격 CI(`636bfe0`, 1.56.6 push, 2026-12-23): `validate` 11개 작업(3.9 작업 포함)과 `reproduce`가 모두 success다. 3.9 작업의 마지막 묶음 `test_m2_make_dummy.py`는 18건 실행·OK(skip 표시 없음)였다(로그에서 직접 확인).
+
+## 1.56.7 루트 읽기 전용 검사와 `--passwd=false` (2026-12-23)
+
+- 확인한 것: `root_leaks`는 `/` 줄의 마운트별 옵션에 `ro`가 있으면 통과한다(슈퍼블록 옵션이 `rw`여도 통과). 마운트별 옵션이 `rw`, `ro`가 슈퍼블록 옵션에만 있음, `errors=remount-ro` 같은 부분 문자열, `/` 줄 없음, `/` 줄 여러 개 중 하나가 `rw`인 경우는 `root-rw`다. 가짜 `open`으로 이 결과가 탐침의 판정까지 전달되는 것을 확인했다. 새 시험은 수정 전 스크립트에서 실패한다(`test_m2_make_dummy` 실패 1·오류 1, `test_m2_grade_container` 실패 1).
+- 3.9와 3.11에서 `test_m2_make_dummy` 20건, `test_m2_grade_container` 19건, `test_m2_grade` 16건, `test_m2_run` 33건이 통과했다.
+- 문서·소스 확인(Podman 기본 브랜치, 2026-12-23. 실행해 본 것이 아니다): `--passwd`는 `--user`를 쓸 때 `/etc/passwd`·`/etc/group`에 항목을 더하는 옵션이고, false면 `libpod/container_internal_common.go`가 두 파일을 만들어 마운트하지 않는다.
+- **NOT VERIFIED**: 채점 장비의 Podman이 `--passwd`를 지원하는지(지원하지 않으면 실행이 실패해 판정이 `ERROR`가 된다), 이미지에 uid 65534 항목이 없을 때의 동작, 실제 `--read-only` 컨테이너의 `/` 마운트별 옵션이 `ro`로 보이는지, `/dev/shm` 읽기 전용에서 `multiprocessing`이 실패하는지.
+- 한계: 입력 마운트 3개의 `ro` 옵션은 탐침이 검사하지 않는다.
+- 최종 결과: `validate_repo.py` PASS, 전체 시험 935건 실패 0·skip 0(이 줄을 더하기 전의 트리에서 실행했고, 더한 뒤에는 `validate_repo.py`를 다시 돌렸다).

@@ -2,7 +2,7 @@
 
 > **English**: [README.en.md](./README.en.md)
 
-한국어 글쓰기, 업무 문서, 보안 분석, 개발 이력, 장애 원인 분석, 코드 리뷰, 프롬프트 설계, 자료 조사, 근거 우선 검토를 위한 개인 스킬 모음입니다. 스킬 본문은 한 벌이고, Claude Code·ChatGPT(Codex)·Grok Build가 같은 `SKILL.md`를 읽습니다. Grok Bot에서는 대화에서 스킬로 저장해 씁니다.
+한국어 글쓰기, 업무 문서, 보안 분석, 개발 이력, 장애 원인 분석, 코드 리뷰, 프롬프트 설계, 자료 조사, 식당 평가, 근거 우선 검토, 능동 점검을 위한 개인 스킬 모음입니다. 스킬 본문은 한 벌이고, Claude Code·ChatGPT(Codex)·Grok Build가 같은 `SKILL.md`를 읽습니다. Grok Bot에서는 대화에서 스킬로 저장해 씁니다.
 
 ## 스킬
 

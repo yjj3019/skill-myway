@@ -2,7 +2,7 @@
 
 > **한글**: [README.md](./README.md)
 
-A personal collection of skills for Korean writing, office documents, security analysis, development logging, incident RCA, code review, prompt design, research briefs, and evidence-first reviews. The skill content lives in one set, and Claude Code, ChatGPT (Codex), and Grok Build all read the same `SKILL.md`. In Grok Bot the skill is stored from a conversation instead of installed as files.
+A personal collection of skills for Korean writing, office documents, security analysis, development logging, incident RCA, code review, prompt design, research briefs, restaurant reviews, evidence-first reviews, and proactive checks. The skill content lives in one set, and Claude Code, ChatGPT (Codex), and Grok Build all read the same `SKILL.md`. In Grok Bot the skill is stored from a conversation instead of installed as files.
 
 ## Skills
 

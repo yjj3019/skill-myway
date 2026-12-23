@@ -1204,3 +1204,14 @@ NOT VERIFIED:
 - **NOT VERIFIED**: 채점 장비의 Podman이 `--passwd`를 지원하는지(지원하지 않으면 실행이 실패해 판정이 `ERROR`가 된다), 이미지에 uid 65534 항목이 없을 때의 동작, 실제 `--read-only` 컨테이너의 `/` 마운트별 옵션이 `ro`로 보이는지, `/dev/shm` 읽기 전용에서 `multiprocessing`이 실패하는지.
 - 한계: 입력 마운트 3개의 `ro` 옵션은 탐침이 검사하지 않는다.
 - 최종 결과: `validate_repo.py` PASS, 전체 시험 935건 실패 0·skip 0(이 줄을 더하기 전의 트리에서 실행했고, 더한 뒤에는 `validate_repo.py`를 다시 돌렸다).
+- 원격 CI(`12243bf`, 1.56.7 push, 2026-12-23): `validate` 11개 작업(3.9 작업 포함)과 `reproduce`가 모두 success다. 3.9 작업의 마지막 묶음 `test_m2_grade_container.py` 19건, `test_m2_make_dummy.py` 20건이 실행·OK(skip 표시 없음)였다(로그에서 직접 확인).
+
+## 1.56.8 입력 마운트 읽기 전용 검사와 `/dev/shm` tmpfs (2026-12-23)
+
+- 확인한 것: `input_leaks`는 입력 3개의 마운트별 옵션에 `ro`가 있으면 통과한다. 세 입력 각각에서 마운트별 옵션이 `rw`, `rw,relatime`, `rw,errors=remount-ro`이면 그 경로의 `in-rw:` 누출이 되고, `ro`가 슈퍼블록 옵션에만 있어도 누출이다. 같은 지점의 쓰기 가능한 마운트가 겹치면 한 번만 낸다. 입력이 아닌 쓰기 가능한 마운트(`/proc`·`/tmp`)는 대상이 아니다. 가짜 `open`으로 이 결과가 탐침의 판정까지 전달되는 것을 확인했다. `/dev/shm` tmpfs 줄은 `mount_leaks`에서 `/dev` 접두사로 허용된다.
+- 컨테이너 명령의 `--tmpfs` 인자가 정확히 `/tmp`와 `/dev/shm:rw,size=64m,mode=1777` 두 개인 것을 시험으로 고정했다. 래퍼 소스의 `:rw`는 두 tmpfs 값에만 있다.
+- 새 시험은 수정 전 스크립트에서 실패한다(`test_m2_make_dummy` 실패 1·오류 1, `test_m2_grade_container` 실패 1·오류 1).
+- 소스 확인(Podman 기본 브랜치 `a0e2118`, 2026-12-23. 실행해 본 것이 아니다): `libpod/container_internal_common.go`는 읽기 전용 컨테이너에서 기본 `/dev/shm` 바인드에 `ro`를 붙이고(`ReadWriteTmpfs`가 false일 때), 같은 지점에 사용자 마운트가 있으면 기본 마운트를 넣지 않는다("User mount overriding libpod mount").
+- **NOT VERIFIED**: 채점 장비의 Podman에서 `--tmpfs=/dev/shm:...`가 기본 `/dev/shm`을 실제로 대신하는지, 그 안에서 `multiprocessing`의 잠금·큐가 동작하는지, 실제 컨테이너의 입력 마운트별 옵션이 `ro`로 보이는지.
+- 3.9·3.11·3.15에서 `test_m2_make_dummy` 22건, `test_m2_grade_container` 19건, `test_m2_grade` 16건, `test_m2_run` 33건이 통과했다.
+- 최종 결과: `validate_repo.py` PASS, 전체 시험 937건 실패 0·skip 0(이 두 줄과 래퍼 설명문 한 곳을 고치기 전의 트리에서 실행했고, 고친 뒤에는 M-2 시험 네 묶음과 `validate_repo.py`를 다시 돌렸다).

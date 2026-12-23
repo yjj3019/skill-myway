@@ -7,7 +7,9 @@ docs/M2-PLAN.md 3절 "컨테이너 채점" 조건을 옵션으로 고정한 것�
 Python 3.9 이상, 출처·라이선스는 사용자가 확인).
 
 고정 옵션: --network=none, --read-only(루트 읽기 전용), --read-only-tmpfs=false(Podman이 읽기 전용 컨테이너에
-기본으로 붙이는 /run·/var/tmp 등의 쓰기 tmpfs를 끈다), 쓰기는 --tmpfs /tmp 한 곳, --cap-drop=all,
+기본으로 붙이는 /run·/var/tmp 등의 쓰기 tmpfs를 끈다), 쓰기는 --tmpfs로 준 /tmp와 /dev/shm 두 곳(--read-only-tmpfs=false
+에서는 Podman의 기본 /dev/shm도 읽기 전용이 되어 multiprocessing의 잠금·큐가 실패할 수 있으므로 64MB tmpfs를 따로
+준다. 사용자가 준 /dev/shm 마운트는 Podman의 기본 /dev/shm 마운트를 대신한다), --cap-drop=all,
 no-new-privileges,비root 사용자, --passwd=false(`--user` 때문에 Podman이 `/etc/passwd`·`/etc/group`을 만들어
 마운트하지 않게 한다), 메모리·CPU·프로세스 수 상한, --pull=never, --rm. SELinux 분리는 끄지 않는다
 (`label=disable`을 쓰지 않는다). 입력은 실행마다 만든 임시 준비 폴더에 채점기·산출물 묶음·그 사례의 숨은 시험 폴더를
@@ -39,6 +41,7 @@ MEMORY = "512m"
 CPUS = "1"
 PIDS = 128
 TMPFS = "/tmp:rw,size=256m,mode=1777"
+SHM_TMPFS = "/dev/shm:rw,size=64m,mode=1777"
 USER = "65534:65534"
 MARGIN = 30
 IMAGE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:-]{0,254}@sha256:[0-9a-f]{64}$")
@@ -106,7 +109,7 @@ def build_command(podman, image, name, grader, bundle, case_dir, case_id, arm, r
     mounts = {"grader": _mount_path(grader), "bundle": _mount_path(bundle), "case": _mount_path(case_dir)}
     return [
         podman, "run", "--rm", "--name", name, "--pull=never",
-        "--network=none", "--read-only", "--read-only-tmpfs=false", f"--tmpfs={TMPFS}",
+        "--network=none", "--read-only", "--read-only-tmpfs=false", f"--tmpfs={TMPFS}", f"--tmpfs={SHM_TMPFS}",
         "--cap-drop=all", "--security-opt=no-new-privileges",
         f"--user={USER}", "--passwd=false", f"--memory={MEMORY}", f"--cpus={CPUS}", f"--pids-limit={PIDS}",
         "--env=PYTHONDONTWRITEBYTECODE=1", "--env=TMPDIR=/tmp", "--workdir=/tmp",

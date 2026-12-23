@@ -58,6 +58,9 @@ class ContainerCommandTests(unittest.TestCase):
                        "--security-opt=no-new-privileges", f"--tmpfs={mc.TMPFS}", f"--user={mc.USER}", "--passwd=false",
                        f"--memory={mc.MEMORY}", f"--cpus={mc.CPUS}", f"--pids-limit={mc.PIDS}"):
             self.assertIn(option, command)
+        # 쓰기 가능한 곳은 /tmp와 /dev/shm 두 tmpfs뿐이다(/dev/shm은 multiprocessing의 잠금·큐용)
+        self.assertEqual([item for item in command if item.startswith("--tmpfs")],
+                         [f"--tmpfs={mc.TMPFS}", "--tmpfs=/dev/shm:rw,size=64m,mode=1777"])
         self.assertEqual(command[command.index(DIGEST) + 1:][:3], ["python3", "-I", "/in/m2_grade.py"])
 
     def test_every_mount_is_read_only_and_relabelled_with_z(self):
@@ -152,7 +155,8 @@ class ContainerCommandTests(unittest.TestCase):
 
     def test_wrapper_has_no_writable_host_mount(self):
         source = (ROOT / "scripts" / "m2_grade_container.py").read_text(encoding="utf-8")
-        self.assertNotIn(":rw", source.replace(mc.TMPFS, ""))
+        # 쓰기 가능한 것은 호스트 경로가 아닌 tmpfs 두 개뿐이다
+        self.assertNotIn(":rw", source.replace(mc.TMPFS, "").replace(mc.SHM_TMPFS, ""))
 
     def test_wrapper_parses_as_python_39_and_imports_only_allowed_modules(self):
         source = (ROOT / "scripts" / "m2_grade_container.py").read_text(encoding="utf-8")

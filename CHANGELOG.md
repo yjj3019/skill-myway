@@ -2,6 +2,14 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.56.8 (2026-12-23)
+
+M-2 더미 탐침에 입력 마운트 읽기 전용 검사를 더하고 채점 컨테이너에 `/dev/shm` tmpfs를 준다. 스킬 문장 변경은 없다.
+
+- 탐침의 `/in` 쓰기 시도는 상위 폴더에만 닿아, 입력 3개(`m2_grade.py`, `bundle.zip`, `case`)가 쓰기 가능하게 마운트돼도 알 수 없었다. `/proc/self/mountinfo`에서 입력 마운트의 마운트별 옵션에 `ro`가 없으면 `in-rw:<경로>` 누출로 본다.
+- `m2_grade_container.py`에 `--tmpfs=/dev/shm:rw,size=64m,mode=1777`을 넣고 필수 인자 시험에 더했다. 읽기 전용 컨테이너의 `/dev/shm`이 읽기 전용이 되면 모델이 낸 해법이 `multiprocessing`을 써서 맞아도 환경 때문에 실패할 수 있었다. 쓰기 가능한 곳은 `/tmp`와 `/dev/shm` tmpfs 두 곳이다.
+- `docs/M2-PLAN.md`: 쓰기 가능 위치를 `/tmp`와 `/dev/shm`으로 고치고, 1.56.7에서 넣은 동시성 사례의 `multiprocessing` 금지 문구를 뺐다.
+
 ## 1.56.7 (2026-12-23)
 
 M-2 더미 탐침에 루트 읽기 전용 검사를 더하고 채점 컨테이너의 `/etc/passwd`·`/etc/group` 마운트를 막는다. 스킬 문장 변경은 없다.

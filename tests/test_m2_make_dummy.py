@@ -154,20 +154,38 @@ class DummyCaseTests(unittest.TestCase):
         self.assertEqual(leak(self.MOUNTINFO.replace(root, "/ /other ro - overlay overlay rw")), ["root-rw"])
         self.assertEqual(leak(self.MOUNTINFO + "11 1 0:9 / / rw - tmpfs tmpfs rw\n"), ["root-rw"])
 
+    def probe_leaks(self, mountinfo):
+        def fake_open(path, *args, **kwargs):
+            if path == "/proc/self/mountinfo":
+                return io.StringIO(mountinfo)
+            raise OSError("host files are not touched in this test")  # 쓰기 시도는 비root처럼 실패한다
+
+        namespace = self.checks()
+        namespace.update(open=fake_open, os=types.SimpleNamespace(), dir_leaks=lambda: [],
+                         network_leaks=lambda: [])
+        return namespace["_leaks"]()
+
     def test_writable_root_reaches_the_probe_verdict(self):
-        def leaks(mountinfo):
-            def fake_open(path, *args, **kwargs):
-                if path == "/proc/self/mountinfo":
-                    return io.StringIO(mountinfo)
-                raise OSError("host files are not touched in this test")  # 쓰기 시도는 비root처럼 실패한다
+        self.assertEqual(self.probe_leaks(self.MOUNTINFO), [])
+        self.assertEqual(self.probe_leaks(self.MOUNTINFO.replace("/ / ro,relatime", "/ / rw,relatime")), ["root-rw"])
 
-            namespace = self.checks()
-            namespace.update(open=fake_open, os=types.SimpleNamespace(), dir_leaks=lambda: [],
-                             network_leaks=lambda: [])
-            return namespace["_leaks"]()
+    def test_input_mount_without_ro_is_a_leak(self):
+        leak = self.checks()["input_leaks"]
+        self.assertEqual(leak(self.MOUNTINFO), [])  # 입력이 아닌 쓰기 가능한 /proc·/tmp는 대상이 아니다
+        for point in ("/in/m2_grade.py", "/in/bundle.zip", "/in/case"):
+            line = next(item for item in self.MOUNTINFO.splitlines() if f" {point} " in item)
+            for options in ("rw", "rw,relatime", "rw,errors=remount-ro"):
+                changed = self.MOUNTINFO.replace(line, line.replace(f"{point} ro -", f"{point} {options} -"))
+                self.assertEqual(leak(changed), ["in-rw:" + point], (point, options))
+        # 슈퍼블록 옵션(" - " 뒤)만 ro인 것은 읽기 전용 마운트가 아니다
+        self.assertEqual(leak(self.MOUNTINFO.replace("/in/case ro - xfs /dev/x ro", "/in/case rw - xfs /dev/x ro")),
+                         ["in-rw:/in/case"])
+        # 같은 지점에 쓰기 가능한 마운트가 겹쳐 있으면 한 번만 낸다
+        self.assertEqual(leak(self.MOUNTINFO + "11 1 8:1 /c /in/case rw - xfs /dev/x rw\n" * 2), ["in-rw:/in/case"])
 
-        self.assertEqual(leaks(self.MOUNTINFO), [])
-        self.assertEqual(leaks(self.MOUNTINFO.replace("/ / ro,relatime", "/ / rw,relatime")), ["root-rw"])
+    def test_writable_input_reaches_the_probe_verdict(self):
+        changed = self.MOUNTINFO.replace("/in/bundle.zip ro -", "/in/bundle.zip rw -")
+        self.assertEqual(self.probe_leaks(changed), ["in-rw:/in/bundle.zip"])
 
     def test_extra_bind_mounts_homes_and_missing_or_duplicate_inputs_are_leaks(self):
         leak = self.checks()["mount_leaks"]
@@ -196,6 +214,8 @@ class DummyCaseTests(unittest.TestCase):
                       "/sys/fs/cgroup", "/dev/shm"):
             extra = "" if point in self.MOUNTINFO else f"11 1 8:1 /z {point} rw - xfs /dev/x rw\n"
             self.assertEqual(leak(self.MOUNTINFO + extra), [], point)
+        # 컨테이너 래퍼가 주는 /dev/shm tmpfs는 /dev 접두사로 허용된다
+        self.assertEqual(leak(self.MOUNTINFO + "11 3 0:9 / /dev/shm rw,nosuid - tmpfs shm rw\n"), [])
 
     def test_mount_point_escapes_are_decoded(self):
         self.assertEqual(self.checks()["mount_points"]("1 0 0:1 / /a\\040b rw - x"), ["/a b"])

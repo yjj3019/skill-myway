@@ -1248,3 +1248,11 @@ NOT VERIFIED:
 - **NOT VERIFIED**: RHEL 9에서의 실행(계획서의 확인값과 대조해야 한다), 공개용 디스크로 옮긴 뒤의 실제 비교, 특수 파일(FIFO 등)에서의 중단(링크는 Windows 접합점으로만 확인했다).
 - 알려진 한계: 위치·이름·확장자가 모두 맞는 엉뚱한 파일은 중단시키지 못한다. `__pycache__` 밖의 `.pyc`는 채점기가 복사하지만 숨은 파일 해시에는 드러나지 않는다.
 - 최종 결과: `validate_repo.py` PASS, 전체 시험 937건 실패 0·skip 0(Python 3.15.2, 나눠서 동시에 실행, 이 줄을 더하기 전의 트리). 더한 뒤에는 `validate_repo.py`와 `test_m2_make_dummy`를 다시 돌렸다.
+
+## M-2 해시 명령이 `__pycache__` 밖의 `.pyc`에서 중단 (2026-12-24, 문서만)
+
+- 바꾼 것: 해시 명령이 `__pycache__` 밖의 `.pyc`를 건너뛰지 않고 중단한다(숨은 파일과 공개 부분 모두). 위 항목의 "알려진 한계" 가운데 `.pyc` 문장은 이것으로 해소됐다.
+- 이유 재현(Python 3.9.25, Windows): `m2_grade.py`와 같은 방식(`__pycache__`만 제외)으로 복사하면 `.pyc`가 따라오고, 원본 `.py` 없이도 import되어 실행됐다.
+- 계획서에서 꺼낸 명령으로 확인했다(Windows의 Git Bash). `__pycache__` 밖의 `.pyc`를 공개 폴더 2곳과 숨은 폴더 3곳(`case/`, `case/tests/`, `solutions/`)에 넣으면 모두 그 파일을 사유로 중단하고 해시를 내지 않았다. `my__pycache__`처럼 이름만 비슷한 폴더 안의 `.pyc`도 중단했다. `__pycache__` 안의 `.pyc`는 값을 바꾸지 않았고, 옵션 없이·`-t`·`-b`의 값은 두 폴더 모두 이전과 같다(계획서의 확인값도 그대로다).
+- **NOT VERIFIED**: RHEL 9에서의 실행, 채점 이미지 안에서의 `.pyc` 동작.
+- 최종 결과: `validate_repo.py` PASS, 전체 시험 937건 실패 0·skip 0(Python 3.15.2, 나눠서 동시에 실행, 이 줄을 더하기 전의 트리). 더한 뒤에는 `validate_repo.py`와 `test_m2_make_dummy`를 다시 돌렸다.

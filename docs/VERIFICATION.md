@@ -1215,3 +1215,10 @@ NOT VERIFIED:
 - **NOT VERIFIED**: 채점 장비의 Podman에서 `--tmpfs=/dev/shm:...`가 기본 `/dev/shm`을 실제로 대신하는지, 그 안에서 `multiprocessing`의 잠금·큐가 동작하는지, 실제 컨테이너의 입력 마운트별 옵션이 `ro`로 보이는지.
 - 3.9·3.11·3.15에서 `test_m2_make_dummy` 22건, `test_m2_grade_container` 19건, `test_m2_grade` 16건, `test_m2_run` 33건이 통과했다.
 - 최종 결과: `validate_repo.py` PASS, 전체 시험 937건 실패 0·skip 0(이 두 줄과 래퍼 설명문 한 곳을 고치기 전의 트리에서 실행했고, 고친 뒤에는 M-2 시험 네 묶음과 `validate_repo.py`를 다시 돌렸다).
+- 원격 CI(`8e6203d`, 1.56.8 push, 2026-12-23): `validate`와 `reproduce`가 모두 success다. 3.9 작업의 마지막 세 묶음 `test_m2_grade.py` 16건, `test_m2_grade_container.py` 19건, `test_m2_make_dummy.py` 22건이 실패 0·skip 0이었다(로그에서 직접 확인).
+
+## M-2 채점 위치를 LUKS 전용 VM으로 변경 (2026-12-24, 문서만)
+
+- 바꾼 것: `docs/M2-PLAN.md`의 봉인·전송 절과 결정 2, 그리고 이 변경으로 틀리게 되는 문장(머리말, 1절, 6절, 결정 1). 코드와 버전은 그대로다.
+- **NOT VERIFIED**: 전용 VM의 LUKS 구성, 완전 종료 뒤 호스트에 VM 메모리가 남지 않는지, SSH를 끈 상태, 공유 폴더·클립보드·게스트 에이전트의 상태, 암호화되지 않은 부팅 영역의 변조 여부, 전송 매체(미결). 이 저장소의 어떤 시험도 이 조건들을 확인하지 않는다. 컨테이너 채점의 실제 동작도 여전히 확인하지 못했다.
+- 최종 결과: `validate_repo.py` PASS, 전체 시험 937건 실패 0·skip 0(Python 3.15.2, 이 줄을 더하기 전의 트리). 시험은 파일별로, `test_validate.py`는 시험 ID별로 나눠 동시에 돌렸고, 수집한 937건과 실행 수가 같은 것을 확인했다. 이 줄을 더한 뒤에는 `validate_repo.py`와 `test_m2_make_dummy`를 다시 돌렸다.

@@ -9,7 +9,8 @@
 - Claude Code: 2.1.332에서 긍정 기동 11/12, 부정 무기동 6/6([자동 기동 시험](SKILL-ACTIVATION-TEST.md) 12절, 1.34.0, 1회).
 - Codex: codex-cli 0.172.0에서 긍정 12/12, 부정 6/6(같은 문서 7절, 2026-11-25, 1회). **이 결과는 지금의 Codex에 옮기지 않는다.**
   - [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills?surface=cli)에 따르면 0.176.0부터 초기 스킬 목록에는 기본으로 이름과 위치만 들어가고 설명이 빠진다. `[features]`의 `omit_skill_descriptions = false`로 되돌릴 수 있다.
-  - 이 환경의 codex-cli 0.179.0에서 `codex features list`가 `omit_skill_descriptions stable true`를 냈다. 이 상태에서의 발동은 NOT VERIFIED다.
+  - 이 환경의 codex-cli 0.179.0에서 `codex features list`가 `omit_skill_descriptions stable true`를 냈다. 이 상태에서 22건을 1회 실행했고 판정기가 센 기동은 0건이다. 판정은 보류다([자동 기동 시험](SKILL-ACTIVATION-TEST.md) 13절).
+  - 같은 실행에서, PowerShell 7이 없는 한글 Windows의 Codex가 `SKILL.md`를 `Get-Content`로 읽으면 한글이 깨지는 것을 2건 확인했다.
 - Grok Build: 자동 선택은 미검증이다. [xAI 문서](https://docs.grok.com/build/features/skills-plugins-marketplaces)는 `model`·`effort`·`license`·`compatibility`를 받기만 하고 적용하지 않으며 `allowed-tools`가 도구를 허용하거나 제한하지 않는다고 적는다. 실행해 확인하지 않았다.
 - 1.34.0 뒤에 추가한 `restaurant-review`·`proactive-check`는 위 두 실행에 들어 있지 않다.
 

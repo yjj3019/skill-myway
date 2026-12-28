@@ -2,7 +2,7 @@
 
 스킬이 자연어 요청만으로 실제로 기동되는지, 기동했을 때 스킬 없이 실행한 결과보다 나은지를 같은 절차로 점검한다. 사례는 `tests/eval_cases/activation_cases.json`, 실행·판정 도구는 `scripts/activation_check.py`다.
 
-> 상태: 실행 결과는 7~12절에 있다. 마지막 전체 실행은 1.34.0(당시 스킬 12개) 기준이며, 이후 추가한 `restaurant-review`·`proactive-check`와 바뀐 설명은 이 절차로 재지 않았다(NOT VERIFIED). 이 문서의 합격선은 실행 전에 선언한 값이며 실행 결과를 보고 바꾸지 않는다. 바꿔야 하면 변경 사유를 `docs/DECISIONS.md`에 먼저 적고 이전 결과와 섞어 보고하지 않는다.
+> 상태: 실행 결과는 7~12절에 있다. 마지막 전체 실행은 1.34.0(당시 스킬 12개) 기준이며, 이후 추가한 `restaurant-review`·`proactive-check`와 바뀐 설명은 Claude Code에서 이 절차로 재지 않았다(NOT VERIFIED). Codex의 22건 실행은 13절이며 판정은 보류다. 이 문서의 합격선은 실행 전에 선언한 값이며 실행 결과를 보고 바꾸지 않는다. 바꿔야 하면 변경 사유를 `docs/DECISIONS.md`에 먼저 적고 이전 결과와 섞어 보고하지 않는다.
 
 ## 1. 무엇을 판정하는가
 
@@ -215,3 +215,26 @@ evidence-first 기동 2/8(168개 환경 1/8), 대조군 2/2. 스킬 수를 줄�
 한계: 표본 1회, 단일 모델·단일 환경이다. 사용자 플러그인이 많은 환경이라 깨끗한 설정과 결과가 다를 수 있다. 스킬이 답을 낫게 했는지는 미사용 대조 없이는 알 수 없다(NOT VERIFIED). 트레이스는 임시 폴더에 두었고 저장소에 보관하지 않는다.
 
 실행 중 확인한 도구 동작: `activation_check.py`는 `--max-calls`와 `--max-seconds`를 함께 받지 않는다(둘 중 정확히 하나). `run_eval.py`는 둘을 함께 받는다. 첫 실행은 두 옵션을 함께 줘서 모델 호출 없이 종료 코드 2로 끝났다.
+
+## 13. 4차 실행 결과 (2026-12-28, Codex, 22건 각 1회, 1.57.0)
+
+조건과 합격선은 `docs/DECISIONS.md`의 D-087에 실행 전에 적었다. codex-cli 0.179.0, 모델 `gpt-6.1-terra`(추론 high), `omit_skill_descriptions` 기본값, 설치된 `myway` 1.57.0만 사용, 작업 폴더는 저장소 밖. 사용자 수준의 다른 플러그인과 지침이 함께 로드된 환경이다. 22건 모두 응답이 왔다.
+
+**판정: 보류.** `ACTIVATED`가 0건이어서 D-087에 따라 불합격으로 두지 않는다.
+
+| 구분 | 도구 원래 판정 | 재접속 알림 제외 후 |
+|---|---|---|
+| 합격선 긍정 13건 | UNVERIFIED 13 | MISSED 11, WRONG_VERSION 1, REFERENCE_ONLY 1 |
+| `act-evidence-first-b/c/d` | UNVERIFIED 3 | MISSED 3 |
+| 부정 6건 | UNVERIFIED 6 | CORRECT_NONE 6 |
+
+- 긍정 13건: `act-code-review`, `act-devlog`, `act-document-authoring`, `act-evidence-first`, `act-incident-rca`, `act-office-docs`, `act-proactive-check`, `act-prompt-engineering`, `act-research-brief`, `act-restaurant-review`, `act-rhel-cve`, `act-visual-design`, `act-writing`.
+- 알림 제외 규칙은 첫 결과를 본 뒤에 추가했다(D-087).
+- **목록에는 있었다**: 22개 세션 모두 초기 스킬 목록에 `myway` 13개가 이름과 경로만으로(설명 없이) 있었다.
+- **MISSED 14건**: 도구 로그와 Codex 세션 기록 어디에도 기대 스킬의 `SKILL.md` 경로나 본문이 없다. 파일을 열지 않았다.
+- **판정기가 놓쳤을 수 있음 2건** (`act-devlog`의 WRONG_VERSION, `act-rhel-cve`의 REFERENCE_ONLY): `command_execution`의 `item.completed`(종료 코드 0)에서 설치된 `SKILL.md` 전체를 읽었다. `-Encoding` 없이 Windows PowerShell 5.1의 `Get-Content`를 써서 **모델이 받은 글의 한글이 모두 깨졌다**(온전한 한글 줄 0/44). 판정은 바꾸지 않았다. 설치본은 저장소와 같으므로 `WRONG_VERSION`은 버전 차이가 아니라 이 깨짐 때문이다. 두 건을 기동으로 세어도 2/13이다.
+- **판정기 확인**: 올바른 UTF-8 본문을 넣은 합성 이벤트에서는 로드를 인식했다. 0.179.0의 실제 로그에서 `ACTIVATED`가 나온 적은 아직 없다.
+- `act-office-docs`는 `myway` 대신 Codex에 함께 있던 `presentations` 스킬의 `SKILL.md`를 열었다.
+- 자동 문장 검사는 22건 중 FAIL 3건(`act-incident-rca`, `act-office-docs`, `act-proactive-check`)이다. 스킬 없이도 나머지가 통과하므로 스킬 효과의 근거가 아니다.
+
+한계: 1회 실행이다. 설명을 켠 대조가 없어 미기동이 설명 생략 때문인지 말할 수 없다. 앞선 실행과는 조건이 달라 비교하지 않는다. 결과를 본 뒤 사례, 스킬 설명, 합격선을 고치지 않았다.

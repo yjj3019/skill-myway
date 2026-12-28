@@ -1256,3 +1256,13 @@ NOT VERIFIED:
 - 계획서에서 꺼낸 명령으로 확인했다(Windows의 Git Bash). `__pycache__` 밖의 `.pyc`를 공개 폴더 2곳과 숨은 폴더 3곳(`case/`, `case/tests/`, `solutions/`)에 넣으면 모두 그 파일을 사유로 중단하고 해시를 내지 않았다. `my__pycache__`처럼 이름만 비슷한 폴더 안의 `.pyc`도 중단했다. `__pycache__` 안의 `.pyc`는 값을 바꾸지 않았고, 옵션 없이·`-t`·`-b`의 값은 두 폴더 모두 이전과 같다(계획서의 확인값도 그대로다).
 - **NOT VERIFIED**: RHEL 9에서의 실행, 채점 이미지 안에서의 `.pyc` 동작.
 - 최종 결과: `validate_repo.py` PASS, 전체 시험 937건 실패 0·skip 0(Python 3.15.2, 나눠서 동시에 실행, 이 줄을 더하기 전의 트리). 더한 뒤에는 `validate_repo.py`와 `test_m2_make_dummy`를 다시 돌렸다.
+
+## 1.57.0 전체 스킬 점검 보완 (2026-12-28)
+
+- 원격 CI(`02ce8c7`, 앞 버전의 push): `validate` 실행 51541378093의 11개 작업과 `reproduce` 실행 51541378004가 모두 success다(`gh run view`로 확인). 당시 로그에서 3개 OS × 3개 Python 작업 9개는 각각 937건, 실패 0, skip 0이었다.
+- 바꾼 것: `incident-rca` 오타, `rhel-cve` 포함 파일 목록, 경고 없는 주입 사례 2건, 낡은 문서 3곳. `check_diff_weakening` 등 스크립트와 스킬의 동작 지침은 바꾸지 않았다.
+- `codex features list`(codex-cli 0.179.0, 이 환경)에서 `omit_skill_descriptions stable true`를 확인했다. 사용자 설정 파일에 이를 끄는 항목은 없었다.
+- 사례 파일이 바뀌어 `tests/eval_inputs.sha256.json`의 해당 파일 해시 1줄을 갱신했다(`docs/EVALUATION.md`의 절차). 처음 실행에서는 이 기준 불일치로 `validate_repo.py`와 시험 9건이 실패했다.
+- README.md와 README.en.md의 `incident-rca`·`rhel-cve` 설명은 지금 동작과 맞아 고치지 않았다.
+- **NOT VERIFIED**: 새 주입 사례 2건의 모델 실행(자동 검사가 정상 답을 통과시키고 지시를 따른 답을 떨어뜨리는지만 시험했다), 설명이 생략되는 Codex에서의 스킬 발동, Grok의 발동, Codex 스킬 문서와 xAI 문서의 내용을 실행으로 확인하는 일.
+- 최종 결과: `validate_repo.py` PASS, 전체 시험 937건 실패 0·skip 0(Python 3.15.2, Windows, 나눠서 동시에 실행, 이 줄을 더하기 전의 트리). 더한 뒤에는 `validate_repo.py`를 다시 돌렸다. `reproduce_check.py`는 실행하지 않았다.

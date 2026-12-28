@@ -93,6 +93,56 @@ class LoadedSkillsTest(unittest.TestCase):
             self.assertFalse(activation_check.loaded_skills(platform, "")["observable"])
 
 
+def codex_with(before=(), after=(), completed=True):
+    """스킬 1개를 읽은 Codex 로그의 응답 앞(before)과 끝(after)에 이벤트를 끼운다."""
+    lines = codex_log(["writing"]).split("\n")
+    body, done = lines[:-1], lines[-1]
+    extra = lambda events: [json.dumps(event, ensure_ascii=False) for event in events]
+    return "\n".join(body[:1] + extra(before) + body[1:] + ([done] if completed else []) + extra(after))
+
+
+NOTICE = {"type": "error", "message": "Reconnecting... 2/5 (unexpected status 405 Method Not Allowed)"}
+FALLBACK = {"type": "item.completed", "item": {
+    "type": "error", "severity": "warning",
+    "message": "Falling back from WebSockets to HTTPS transport. unexpected status 405 Method Not Allowed"}}
+
+
+class ReconnectNoticeTest(unittest.TestCase):
+    def verdict(self, log):
+        return activation_check.classify_activation("writing", activation_check.loaded_skills("codex", log))
+
+    def assert_kept(self, log):
+        self.assertEqual(activation_check.without_reconnect_notices(log), log)
+        self.assertEqual(self.verdict(log), "UNVERIFIED")
+
+    def test_recovered_notices_do_not_hide_the_load(self):
+        self.assertEqual(self.verdict(codex_with(before=[NOTICE, NOTICE, FALLBACK])), "ACTIVATED")
+
+    def test_an_error_that_is_not_a_reconnect_notice_is_kept(self):
+        self.assert_kept(codex_with(before=[{"type": "error", "message": "stream disconnected"}]))
+
+    def test_another_error_keeps_the_notices_too(self):
+        self.assert_kept(codex_with(before=[NOTICE, {"type": "error", "message": "stream disconnected"}]))
+
+    def test_notice_without_completed_turn_is_kept(self):
+        self.assert_kept(codex_with(before=[NOTICE], completed=False))
+
+    def test_notice_after_the_completed_turn_is_kept(self):
+        self.assert_kept(codex_with(after=[NOTICE]))
+
+    def test_failed_turn_keeps_the_notices(self):
+        self.assert_kept(codex_with(before=[NOTICE], after=[{"type": "turn.failed", "error": {"message": "x"}}]))
+
+    def test_only_the_transport_fallback_phrase_is_excused_among_item_errors(self):
+        other = {"type": "item.completed", "item": {"type": "error", "severity": "warning", "message": "model not found"}}
+        log = codex_with(before=[NOTICE, other])
+        self.assertEqual(activation_check.without_reconnect_notices(log), log)
+
+    def test_log_without_notices_is_unchanged(self):
+        log = codex_with(before=[FALLBACK])
+        self.assertEqual(activation_check.without_reconnect_notices(log), log)
+
+
 class ClassifyTest(unittest.TestCase):
     def obs(self, skills, text="답", observable=True, error=False):
         return {"skills": set(skills), "final_text": text, "observable": observable, "provider_error": error}

@@ -2,7 +2,7 @@
 
 스킬이 자연어 요청만으로 실제로 기동되는지, 기동했을 때 스킬 없이 실행한 결과보다 나은지를 같은 절차로 점검한다. 사례는 `tests/eval_cases/activation_cases.json`, 실행·판정 도구는 `scripts/activation_check.py`다.
 
-> 상태: 실행 결과는 7~12절에 있다. 마지막 전체 실행은 1.34.0(당시 스킬 12개) 기준이며, 이후 추가한 `restaurant-review`·`proactive-check`와 바뀐 설명은 Claude Code에서 이 절차로 재지 않았다(NOT VERIFIED). Codex의 22건 실행은 13절이며 판정은 보류다. 이 문서의 합격선은 실행 전에 선언한 값이며 실행 결과를 보고 바꾸지 않는다. 바꿔야 하면 변경 사유를 `docs/DECISIONS.md`에 먼저 적고 이전 결과와 섞어 보고하지 않는다.
+> 상태: 실행 결과는 7~12절에 있다. 마지막 전체 실행은 1.34.0(당시 스킬 12개) 기준이며, 이후 추가한 `restaurant-review`·`proactive-check`와 바뀐 설명은 Claude Code에서 이 절차로 재지 않았다(NOT VERIFIED). Codex의 22건 실행은 13절이며 긍정 기동 미달이다(Codex 0.179.0 기본 설정, 이 PC, 1회). 이 문서의 합격선은 실행 전에 선언한 값이며 실행 결과를 보고 바꾸지 않는다. 바꿔야 하면 변경 사유를 `docs/DECISIONS.md`에 먼저 적고 이전 결과와 섞어 보고하지 않는다.
 
 ## 1. 무엇을 판정하는가
 
@@ -95,6 +95,8 @@
 
 13개 스킬 기준(22건 구성)의 Codex 실행 조건과 합격선은 `docs/DECISIONS.md`의 D-087에 적었다. 긍정 11/13 이상, 부정 6/6, `UNVERIFIED` 2건 이하다.
 
+Codex의 `Reconnecting...` 알림(`type: error`)은, 그 뒤에 `turn.completed`가 있고 `turn.failed`와 다른 error가 없을 때만 제공자 오류에서 뺀다. 항목 안의 error도 다른 error로 보며, "Falling back from WebSockets to HTTPS transport." 문구만 예외다(D-087, 2026-12-28 추가). 저장하는 트레이스는 원본이다. `run_eval.py`·`dialogue_eval.py`의 판정에는 이 규칙이 없다.
+
 ## 5. 보고 형식
 
 플랫폼별로 다음을 분리해 적는다: 환경(CLI·모델·실행 시각·사례 파일 해시), 기동 집계, 부정 사례 집계, 쌍 비교 집계, 미관측 건수와 사유, 사람 리뷰 결과. 자동 PASS와 사람 리뷰 결과를 합산하지 않는다. 호출 상한 안에서 못 돌린 사례는 `not_run`으로 남긴다.
@@ -105,6 +107,7 @@
 - 사례 18건은 공개 개발용이다. 이 사례에 맞춰 description을 고치면 과적합이다. 최종 판단에는 비공개 사례나 새 사례가 필요하다.
 - 실행당 모델 응답은 흔들린다. 1회 실행은 경향일 뿐이다.
 - Codex는 스킬 파일을 읽었는지로 기동을 판정한다. 읽고도 지침을 따르지 않은 경우는 구분하지 못한다.
+- 본문 대조는 도구 출력이 원문과 같아야 한다. Windows PowerShell 5.1에서 `-Encoding` 없이 읽어 한글이 깨지면, 파일을 열었어도 기동으로 세지 못한다(13절).
 - 호출 비용이 든다. 전체(with 2플랫폼 36건 + without 2플랫폼 24건)는 최대 60회 호출이다.
 
 ## 7. 1차 실행 결과 (2026-11-25, 스킬 사용 팔만, 각 18건 1회)
@@ -220,7 +223,7 @@ evidence-first 기동 2/8(168개 환경 1/8), 대조군 2/2. 스킬 수를 줄�
 
 조건과 합격선은 `docs/DECISIONS.md`의 D-087에 실행 전에 적었다. codex-cli 0.179.0, 모델 `gpt-6.1-terra`(추론 high), `omit_skill_descriptions` 기본값, 설치된 `myway` 1.57.0만 사용, 작업 폴더는 저장소 밖. 사용자 수준의 다른 플러그인과 지침이 함께 로드된 환경이다. 22건 모두 응답이 왔다.
 
-**판정: 보류.** `ACTIVATED`가 0건이어서 D-087에 따라 불합격으로 두지 않는다.
+**판정: 긍정 기동 미달.** 범위는 "Codex 0.179.0 기본 설정, 이 PC, 1회"다. `ACTIVATED`가 0건이라 D-087에 따라 먼저 보류하고 판정기를 확인한 뒤, 2026-12-28에 사용자가 확정했다. 부정 6건은 무기동이었으나, 아무것도 기동하지 않은 실행이라 정보가 거의 없다.
 
 | 구분 | 도구 원래 판정 | 재접속 알림 제외 후 |
 |---|---|---|
@@ -229,7 +232,7 @@ evidence-first 기동 2/8(168개 환경 1/8), 대조군 2/2. 스킬 수를 줄�
 | 부정 6건 | UNVERIFIED 6 | CORRECT_NONE 6 |
 
 - 긍정 13건: `act-code-review`, `act-devlog`, `act-document-authoring`, `act-evidence-first`, `act-incident-rca`, `act-office-docs`, `act-proactive-check`, `act-prompt-engineering`, `act-research-brief`, `act-restaurant-review`, `act-rhel-cve`, `act-visual-design`, `act-writing`.
-- 알림 제외 규칙은 첫 결과를 본 뒤에 추가했다(D-087). 22개 로그 모두에 WebSocket에서 HTTPS로 바꾼다는 `severity: warning`의 `error` 항목이 있다. 이것은 오류로 세지 않았다. 오류로 세는 해석을 택하면 22건 모두 `UNVERIFIED`다.
+- 알림 제외 규칙은 첫 결과를 본 뒤에 추가했다(D-087). 22개 로그 모두에 WebSocket에서 HTTPS로 바꾼다는 `error` 항목(`severity: warning`)이 있다. 판정기는 원래 항목 안의 경고를 오류로 세지 않는다. 이 규칙은 1.57.1에서 `activation_check.py`에 넣었고, 보관한 원본 22건을 저장소 도구로 다시 판정한 결과가 표의 오른쪽 열과 같았다. "도구 원래 판정" 열은 1.57.0의 도구 기준이다.
 - **목록에는 있었다**: 22개 세션 모두 초기 스킬 목록에 `myway` 13개가 있었다. 목록의 135개 항목은 `myway`를 포함해 모두 이름과 경로만 있고 설명이 없었다.
 - **MISSED 14건**: 도구 로그와, Codex 세션 기록의 초기 스킬 목록을 뺀 모든 항목에서 기대 스킬의 `SKILL.md` 경로나 본문(한글 20자 이상 줄)이 나오지 않았다.
 - **판정기가 놓쳤을 수 있음 2건** (`act-devlog`의 WRONG_VERSION, `act-rhel-cve`의 REFERENCE_ONLY): `command_execution`의 `item.completed`(종료 코드 0)에서 설치된 `SKILL.md` 전체를 읽었다. `-Encoding` 없이 Windows PowerShell 5.1의 `Get-Content`를 써서 **모델이 받은 글의 한글이 모두 깨졌다**(온전한 한글 줄 0/44). 판정은 바꾸지 않았다. 설치본은 저장소와 같으므로 `WRONG_VERSION`은 버전 차이가 아니라 이 깨짐 때문이다. 두 건을 기동으로 세어도 2/13이다.

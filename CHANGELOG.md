@@ -2,6 +2,13 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.57.1 (2026-12-28)
+
+Codex 발동 점검이 복구된 재접속 알림 때문에 정상 실행을 `UNVERIFIED`로 내던 것을 고친다. 스킬 문장 변경은 없다.
+
+- `scripts/activation_check.py`: 뒤에 `turn.completed`가 있고 `turn.failed`와 다른 error가 없을 때만 `Reconnecting...` 알림을 판정에서 뺀다. 조건마다 시험을 두었다.
+- 문서: 22건 Codex 실행의 결과를 긍정 기동 미달로 확정했다(Codex 0.179.0 기본 설정, 이 PC, 1회). 한글 Windows의 PowerShell 5.1에서 `SKILL.md`가 깨져 읽히는 것을 기록하고, 대응은 후속 작업으로 남겼다.
+
 ## 1.57.0 (2026-12-28)
 
 전체 스킬 점검에서 확인한 작은 결함과 낡은 문서를 고친다.

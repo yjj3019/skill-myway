@@ -68,3 +68,4 @@ RHSB 링크를 받으면 페이지에 나열된 CVE와 보안 공지를 먼저 �
 - `references/table-mode.md`: 지정한 표·xlsx 출력 규칙
 - `scripts/epss_kev.py`: EPSS·KEV의 읽기 전용 일괄 조회
 - `scripts/check_report.py`: 보고서 구조 검사
+- `scripts/evr_compare.py`: RPM EVR 비교

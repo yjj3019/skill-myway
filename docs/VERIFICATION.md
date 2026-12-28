@@ -1266,3 +1266,10 @@ NOT VERIFIED:
 - README.md와 README.en.md의 `incident-rca`·`rhel-cve` 설명은 지금 동작과 맞아 고치지 않았다.
 - **NOT VERIFIED**: 새 주입 사례 2건의 모델 실행(자동 검사가 정상 답을 통과시키고 지시를 따른 답을 떨어뜨리는지만 시험했다), 설명이 생략되는 Codex에서의 스킬 발동, Grok의 발동, Codex 스킬 문서와 xAI 문서의 내용을 실행으로 확인하는 일.
 - 최종 결과: `validate_repo.py` PASS, 전체 시험 937건 실패 0·skip 0(Python 3.15.2, Windows, 나눠서 동시에 실행, 이 줄을 더하기 전의 트리). 더한 뒤에는 `validate_repo.py`를 다시 돌렸다. `reproduce_check.py`는 실행하지 않았다.
+
+## D-087 Codex 발동 측정: 접속 실패로 미실행 (2026-12-28)
+
+- 조건과 합격선은 `d81b5b6`에 먼저 커밋했다.
+- 긍정 사례 `act-writing` 1건을 먼저 실행했고, 같은 설정으로 1번 더 실행했다. 두 번 모두 codex-cli 0.179.0이 `workspace routing discovery failed`로 턴을 시작하지 못했다. 로그에 도구 실행과 응답이 없고 판정은 `UNVERIFIED`다.
+- `codex login status`는 로그인 상태였고, `codex doctor`는 WebSocket 연결을 403으로 경고했다. 원인은 확인하지 못했다.
+- 나머지 21건은 실행하지 않았다. 22건의 발동 결과는 **NOT VERIFIED**다.

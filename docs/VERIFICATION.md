@@ -1271,5 +1271,5 @@ NOT VERIFIED:
 
 - 조건과 합격선은 `d81b5b6`에 먼저 커밋했다.
 - 긍정 사례 `act-writing` 1건을 먼저 실행했고, 같은 설정으로 1번 더 실행했다. 두 번 모두 codex-cli 0.179.0이 `workspace routing discovery failed`로 턴을 시작하지 못했다. 로그에 도구 실행과 응답이 없고 판정은 `UNVERIFIED`다.
-- `codex login status`는 로그인 상태였고, `codex doctor`는 WebSocket 연결을 403으로 경고했다. 원인은 확인하지 못했다.
+- `codex login status`는 로그인 상태였고, `codex doctor`는 WebSocket 연결을 403으로 경고했다. 이후 사용자가 직접 실행한 출력에서, 실행 환경의 네트워크 정책이 접속을 403으로 거부하는 것을 확인했다.
 - 나머지 21건은 실행하지 않았다. 22건의 발동 결과는 **NOT VERIFIED**다.

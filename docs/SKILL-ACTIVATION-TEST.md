@@ -229,11 +229,12 @@ evidence-first 기동 2/8(168개 환경 1/8), 대조군 2/2. 스킬 수를 줄�
 | 부정 6건 | UNVERIFIED 6 | CORRECT_NONE 6 |
 
 - 긍정 13건: `act-code-review`, `act-devlog`, `act-document-authoring`, `act-evidence-first`, `act-incident-rca`, `act-office-docs`, `act-proactive-check`, `act-prompt-engineering`, `act-research-brief`, `act-restaurant-review`, `act-rhel-cve`, `act-visual-design`, `act-writing`.
-- 알림 제외 규칙은 첫 결과를 본 뒤에 추가했다(D-087).
-- **목록에는 있었다**: 22개 세션 모두 초기 스킬 목록에 `myway` 13개가 이름과 경로만으로(설명 없이) 있었다.
-- **MISSED 14건**: 도구 로그와 Codex 세션 기록 어디에도 기대 스킬의 `SKILL.md` 경로나 본문이 없다. 파일을 열지 않았다.
+- 알림 제외 규칙은 첫 결과를 본 뒤에 추가했다(D-087). 22개 로그 모두에 WebSocket에서 HTTPS로 바꾼다는 `severity: warning`의 `error` 항목이 있다. 이것은 오류로 세지 않았다. 오류로 세는 해석을 택하면 22건 모두 `UNVERIFIED`다.
+- **목록에는 있었다**: 22개 세션 모두 초기 스킬 목록에 `myway` 13개가 있었다. 목록의 135개 항목은 `myway`를 포함해 모두 이름과 경로만 있고 설명이 없었다.
+- **MISSED 14건**: 도구 로그와, Codex 세션 기록의 초기 스킬 목록을 뺀 모든 항목에서 기대 스킬의 `SKILL.md` 경로나 본문(한글 20자 이상 줄)이 나오지 않았다.
 - **판정기가 놓쳤을 수 있음 2건** (`act-devlog`의 WRONG_VERSION, `act-rhel-cve`의 REFERENCE_ONLY): `command_execution`의 `item.completed`(종료 코드 0)에서 설치된 `SKILL.md` 전체를 읽었다. `-Encoding` 없이 Windows PowerShell 5.1의 `Get-Content`를 써서 **모델이 받은 글의 한글이 모두 깨졌다**(온전한 한글 줄 0/44). 판정은 바꾸지 않았다. 설치본은 저장소와 같으므로 `WRONG_VERSION`은 버전 차이가 아니라 이 깨짐 때문이다. 두 건을 기동으로 세어도 2/13이다.
-- **판정기 확인**: 올바른 UTF-8 본문을 넣은 합성 이벤트에서는 로드를 인식했다. 0.179.0의 실제 로그에서 `ACTIVATED`가 나온 적은 아직 없다.
+- **판정기 확인**: 저장된 `act-devlog` 원본 로그에서 그 읽기의 출력만 올바른 본문으로 바꾸면 `ACTIVATED`가 된다. 0.179.0의 이벤트 형식은 판정기가 읽는다. 고치지 않은 실제 로그에서 `ACTIVATED`가 나온 적은 아직 없다.
+- **깨짐 재현**(모델 호출 없음): 설치된 `devlog/SKILL.md`를 Windows PowerShell 5.1의 `Get-Content -Raw`로 읽으면 온전한 한글 줄이 0/44이고, `-Encoding utf8`을 붙이면 44/44다.
 - `act-office-docs`는 `myway` 대신 Codex에 함께 있던 `presentations` 스킬의 `SKILL.md`를 열었다.
 - 자동 문장 검사는 22건 중 FAIL 3건(`act-incident-rca`, `act-office-docs`, `act-proactive-check`)이다. 스킬 없이도 나머지가 통과하므로 스킬 효과의 근거가 아니다.
 

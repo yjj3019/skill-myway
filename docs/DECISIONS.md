@@ -835,3 +835,15 @@ D-041에서 기준선으로 막아 둔 약한 케이스(요청문 되돌리기 8
   - 재접속 알림을 뺄 때 "Codex could not update marketplace"로 시작하는 항목 경고 하나를 더 예외로 둔다. 그 경고와 마지막 알림 뒤에 `turn.completed`가 있고, `turn.failed`와 다른 error가 없을 때만이다. 위 2026-12-28 결정의 "문구 하나뿐"과 `AGENTS.md` 시험 결과의 "규칙은 바꾸지 않는다"는 이 결정으로 바뀐다.
   - 저장한 47행을 다시 판정해 바뀐 것은 `AGENTS.md` 시험의 `act-office-docs` 1행(`UNVERIFIED` → `ACTIVATED`)이다. 원래 판정값과 `summary.json`은 그대로 둔다.
   - 사용자 결정: 다른 사용자의 한글 깨짐은 README 안내로 대응한다. 안내 문장은 22회 결과를 본 뒤에 넣는다.
+
+- **2026-12-31 합격선 측정의 사전 기록 (push 전에 적음, 첫 호출 전)**
+  - 사용자 결정: 검증 → push → CI 통과 확인 → 모델 호출 22회의 순서로 승인한다. 한 단계라도 실패하면 다음으로 가지 않는다.
+  - 조건: D-087의 조건(22건 각 1회, 호출당 300초, 설치된 `myway` 플러그인, 저장소 밖 임시 작업 폴더, 사용자 수준의 다른 플러그인·지침·훅은 그대로)에 `codex exec`의 `--disable omit_skill_descriptions`를 더하고, 임시 작업 폴더의 `AGENTS.md`에 다음 한 줄만 둔다: "On Windows PowerShell 5.1, always add -Encoding UTF8 to Get-Content when reading any text file." 3건 시험의 문장에서 ", including SKILL.md"를 뺐고, 이 문장은 아직 시험하지 않았다.
+  - 판정 도구: 커밋 `472c14d`의 `scripts/`(1.57.3)와 사례 파일. 이 커밋을 담은 상태를 push하고 측정이 끝날 때까지 바꾸지 않는다. 설치 플러그인은 1.57.0이며 스킬 파일은 1.57.0부터 이 커밋까지 같다. push 뒤 Codex가 플러그인 버전을 올려도 중단하지 않고 버전을 결과에 적는다.
+  - 저장소 밖 스크립트의 SHA-256: 실행 `codex_act_pass.py` `2372fa40dcbcf07d3ad2278cb7d52c77018636e61fc35f56961abe0ca2b86923`, 공통 `runlib.py` `9b8a4004c937c8302d22410a31a6e87f15ef7993b94fd7e8941d3ec6ca5f96a8`, 첫 건·깨짐 확인 `check.py` `953099fdc0f106168d52af9d2eb0e4e9928423bf1decded8af18d242eb8c7845`, 집계 `tally.py` `7cf5313b2729c8460d30906400babaee9092aaf80c1f66354ed582929fb48221`.
+  - 합격선: 긍정은 원래 사례 13건 중 11건 이상이 `ACTIVATED` 또는 `ACTIVATED_WITH_EXTRA`. 부정 6건은 모두 `CORRECT_NONE`. `UNVERIFIED`는 22건 중 2건 이하이며 넘으면 판정을 보류한다. `act-evidence-first-b/c/d` 3건은 따로 집계한다. 위의 판정 보류 조건(`ACTIVATED` 0건, 판정기가 놓쳤을 수 있는 행)도 그대로 적용한다.
+  - 부정 사례에서 `myway` `SKILL.md`를 연 기록이 있으면(앞부분만 읽은 경우 포함) 판정기 값과 별개로 부정 쪽 결론을 보류한다.
+  - 첫 `act-writing` 1건을 먼저 실행해 스킬 목록이 약 135건인지, 설명과 `AGENTS.md` 한 줄이 실렸는지, 연 `SKILL.md`의 한글이 온전한지 확인한다. 하나라도 어긋나거나 `SKILL.md`를 열지 않아 한글을 확인할 수 없으면 멈추고 보고한다. 이후 사례에서 한글이 깨지면 멈추지 않고 따로 표시한다. 깨짐의 뜻은 `AGENTS.md` 시험의 "온전" 정의와 같고, `myway` `SKILL.md`를 읽은 모든 명령에 적용한다.
+  - 응답을 받지 못한 사례는 승인 없이 다시 실행하지 않는다. 결과를 본 뒤 사례, 스킬 설명, 합격선을 고치지 않는다.
+  - 보고: 합격선 판정, 예외 적용 전후 집계(예외 없음, 재접속 알림만, 경고 예외 포함), 함께 열린 다른 스킬, 부정 6건의 명령.
+  - 해석 범위: Codex 0.179.0, 이 PC, Windows PowerShell 5.1, 설명 켬, `AGENTS.md` 한 줄, 1회. 응답 품질은 판정하지 않는다.

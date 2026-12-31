@@ -120,6 +120,8 @@ def normalize_path_separators(text):
 
 RECONNECT_NOTICE = "Reconnecting..."
 TRANSPORT_FALLBACK_NOTICE = "Falling back from WebSockets to HTTPS transport."
+# 뒤에 마켓플레이스 이름과 실패 원인이 붙는다. 이름은 환경마다 달라 앞부분만 본다.
+MARKETPLACE_UPDATE_WARNING = "Codex could not update marketplace "
 
 
 def without_reconnect_notices(stdout):
@@ -127,10 +129,11 @@ def without_reconnect_notices(stdout):
 
     알림은 type=error 이벤트라 그대로 두면 정상 완료한 실행도 제공자 오류(UNVERIFIED)가 된다.
     마지막 알림 뒤에 turn.completed가 있고, turn.failed와 다른 error가 없을 때만 뺀다. 항목 안의 error도
-    다른 error로 보며, 전송 방식 전환 알림 문구 하나만 예외다. 조건이 하나라도 어긋나면 로그를 그대로 둔다.
+    다른 error로 보며, 전송 방식 전환 알림과 마켓플레이스 갱신 실패 경고 두 문구만 예외다. 갱신 실패 경고는
+    뒤에 turn.completed가 있어야 한다. 조건이 하나라도 어긋나면 로그를 그대로 둔다.
     """
     lines = stdout.splitlines()
-    notices, completed_at = [], -1
+    notices, completed_at, warned_at = [], -1, -1
     for index, line in enumerate(lines):
         try:
             event = json.loads(line)
@@ -148,10 +151,13 @@ def without_reconnect_notices(stdout):
             return stdout
         elif kind == "turn.completed":
             completed_at = index
-        elif (isinstance(item, dict) and str(item.get("type", "")).lower() == "error"
-                and not str(item.get("message", "")).startswith(TRANSPORT_FALLBACK_NOTICE)):
-            return stdout
-    if not notices or completed_at < notices[-1]:
+        elif isinstance(item, dict) and str(item.get("type", "")).lower() == "error":
+            message = str(item.get("message", ""))
+            if message.startswith(MARKETPLACE_UPDATE_WARNING):
+                warned_at = index
+            elif not message.startswith(TRANSPORT_FALLBACK_NOTICE):
+                return stdout
+    if not notices or completed_at < max(notices[-1], warned_at):
         return stdout
     dropped = set(notices)
     return "\n".join(line for index, line in enumerate(lines) if index not in dropped)

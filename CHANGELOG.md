@@ -2,6 +2,13 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.57.3 (2026-12-31)
+
+Codex 발동 점검에서 스킬과 무관한 마켓플레이스 갱신 실패 경고 때문에 정상 실행이 `UNVERIFIED`가 되던 것을 고친다. 스킬 문장 변경은 없다.
+
+- `scripts/run_eval.py`: 복구된 재접속 알림을 뺄 때 "Codex could not update marketplace"로 시작하는 항목 경고는 막는 오류로 보지 않는다. 그 경고 뒤에 `turn.completed`가 있고 `turn.failed`와 다른 error가 없을 때만이다. 저장한 47행을 다시 판정해 1행(`AGENTS.md` 시험의 `act-office-docs`)이 `UNVERIFIED`에서 `ACTIVATED`로 바뀌었다.
+- 문서: `office-docs`가 파일 안의 UTF-8 안내를 따라 다시 읽지 않은 관찰(1건)을 적었다.
+
 ## 1.57.2 (2026-12-31)
 
 Codex 발동 점검이 겹친 경로 구분자 때문에 연 파일을 놓치던 것을 고친다. 스킬 문장 변경은 없다.

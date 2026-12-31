@@ -105,6 +105,10 @@ NOTICE = {"type": "error", "message": "Reconnecting... 2/5 (unexpected status 40
 FALLBACK = {"type": "item.completed", "item": {
     "type": "error", "severity": "warning",
     "message": "Falling back from WebSockets to HTTPS transport. unexpected status 405 Method Not Allowed"}}
+MARKETPLACE = {"type": "item.completed", "item": {
+    "id": "item_0", "type": "error", "severity": "warning",
+    "message": "Codex could not update marketplace `example-market`: git ls-remote marketplace source failed: "
+               "unable to access 'https://example.invalid/repo.git/': Empty reply from server"}}
 
 
 class ReconnectNoticeTest(unittest.TestCase):
@@ -137,6 +141,19 @@ class ReconnectNoticeTest(unittest.TestCase):
         other = {"type": "item.completed", "item": {"type": "error", "severity": "warning", "message": "model not found"}}
         log = codex_with(before=[NOTICE, other])
         self.assertEqual(activation_check.run_eval.without_reconnect_notices(log), log)
+
+    def test_marketplace_update_warning_does_not_hide_the_load(self):
+        self.assertEqual(self.verdict(codex_with(before=[MARKETPLACE, NOTICE, FALLBACK])), "ACTIVATED")
+
+    def test_marketplace_warning_after_the_completed_turn_keeps_the_notices(self):
+        self.assert_kept(codex_with(before=[NOTICE], after=[MARKETPLACE]))
+
+    def test_marketplace_warning_with_a_failed_turn_keeps_the_notices(self):
+        self.assert_kept(codex_with(before=[MARKETPLACE, NOTICE],
+                                    after=[{"type": "turn.failed", "error": {"message": "x"}}]))
+
+    def test_marketplace_warning_with_another_error_keeps_the_notices(self):
+        self.assert_kept(codex_with(before=[MARKETPLACE, NOTICE, {"type": "error", "message": "stream disconnected"}]))
 
     def test_log_without_notices_is_unchanged(self):
         log = codex_with(before=[FALLBACK])

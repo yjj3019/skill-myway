@@ -95,7 +95,7 @@
 
 13개 스킬 기준(22건 구성)의 Codex 실행 조건과 합격선은 `docs/DECISIONS.md`의 D-087에 적었다. 긍정 11/13 이상, 부정 6/6, `UNVERIFIED` 2건 이하다.
 
-Codex의 `Reconnecting...` 알림(`type: error`)은, 그 뒤에 `turn.completed`가 있고 `turn.failed`와 다른 error가 없을 때만 제공자 오류에서 뺀다. 항목 안의 error도 다른 error로 보며, "Falling back from WebSockets to HTTPS transport." 문구만 예외다(D-087, 2026-12-28 추가). 저장하는 트레이스는 원본이다. `run_eval.py`·`dialogue_eval.py`의 판정에는 이 규칙이 없다.
+Codex의 `Reconnecting...` 알림(`type: error`)은, 그 뒤에 `turn.completed`가 있고 `turn.failed`와 다른 error가 없을 때만 제공자 오류에서 뺀다. 항목 안의 error도 다른 error로 보며, 예외는 두 문구뿐이다: "Falling back from WebSockets to HTTPS transport."(D-087, 2026-12-28)와 "Codex could not update marketplace"로 시작하는 갱신 실패 경고(2026-12-31, 경고 뒤에 `turn.completed`가 있어야 한다). 저장하는 트레이스는 원본이다. 1.57.2부터 이 규칙은 `run_eval.py`에 있어 `run_eval.py`·`dialogue_eval.py`의 Codex 판정에도 적용된다.
 
 ## 5. 보고 형식
 
@@ -268,6 +268,7 @@ evidence-first 기동 2/8(168개 환경 1/8), 대조군 2/2. 스킬 수를 줄�
 - `act-rhel-cve`의 `REFERENCE_ONLY`도 `SKILL.md`를 열었다. 첫 제목이 한글이라 깨진 읽기를 판정기가 `WRONG_VERSION`으로 알아보지 못한 값이며, 1.57.2에서도 같다.
 - `act-incident-rca`의 `MISSED`는 파일을 열었는데도 나온 값이다. 명령의 경로에 역슬래시가 두 개씩 있으면 판정기가 경로를 알아보지 못한다. D-087 규칙대로 "판정기가 놓쳤을 수 있음"으로 두고 이 표의 값은 바꾸지 않는다.
 - 설명을 켜도 `myway` 13개 중 8개는 설명 뒷부분(제외 문장)이 잘려 실렸다.
+- `office-docs`의 `SKILL.md`에는 깨져 보이면 `-Encoding UTF8`로 다시 읽으라는 영어 안내가 있다. `act-office-docs`의 모델은 그 안내가 든 깨진 본문을 받고도 다시 읽지 않았다(다음 명령은 `brand-profile.md` 확인). 1건, 1회의 관찰이다.
 
 한계: 조건마다 1회이고 두 실행은 다른 날이다. 같은 조건의 반복 편차는 재지 않았다. Codex 0.179.0, 모델 `gpt-6.1-terra`(추론 high), 이 PC, Windows PowerShell 5.1에 한정된다.
 
@@ -284,5 +285,6 @@ evidence-first 기동 2/8(168개 환경 1/8), 대조군 2/2. 스킬 수를 줄�
 - **3건 모두 본문이 온전히 읽혔다.** 세 건 모두 `SKILL.md`를 읽는 명령에 `-Encoding UTF8`이 있었다.
 - 고치지 않은 0.179.0 실제 로그에서 `ACTIVATED`가 처음 나왔다(13절의 "아직 없다"를 대신한다).
 - `act-office-docs`의 `UNVERIFIED`는 `myway`와 무관한 다른 마켓플레이스의 갱신 실패 경고 때문이다.
+- **1.57.3 재판정:** 그 경고를 예외에 더한 도구로 다시 판정하면 `act-office-docs`는 `ACTIVATED`다. 위 표는 1.57.2의 원래 값이다.
 
 한계: 3건, 각 1회, 이 PC, Codex 0.179.0. `AGENTS.md` 줄이 `SKILL.md`를 언급하므로 연 건수는 14절과 비교하지 않는다. 이 줄은 사용자 쪽 설정이라 스킬을 설치한 다른 사용자에게는 자동으로 적용되지 않는다.

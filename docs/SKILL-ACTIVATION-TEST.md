@@ -265,6 +265,7 @@ evidence-first 기동 2/8(168개 환경 1/8), 대조군 2/2. 스킬 수를 줄�
 
 - `ACTIVATED`는 두 실행 모두 0건이다. `myway` `SKILL.md`를 연 15건 모두 Windows PowerShell 5.1의 `Get-Content`를 `-Encoding` 없이 써서 모델이 받은 한글이 깨졌다. `WRONG_VERSION`은 버전 차이가 아니라 이 깨짐이다.
 - **1.57.2 재판정(2026-12-31):** 저장한 두 실행을 고친 도구로 다시 판정하니 설명을 켠 `act-incident-rca` 1행만 `MISSED`에서 `WRONG_VERSION`으로 바뀌었다(켠 실행의 긍정 13건: WRONG_VERSION 12, REFERENCE_ONLY 1). 위 표는 원래 값이다.
+- `act-rhel-cve`의 `REFERENCE_ONLY`도 `SKILL.md`를 열었다. 첫 제목이 한글이라 깨진 읽기를 판정기가 `WRONG_VERSION`으로 알아보지 못한 값이며, 1.57.2에서도 같다.
 - `act-incident-rca`의 `MISSED`는 파일을 열었는데도 나온 값이다. 명령의 경로에 역슬래시가 두 개씩 있으면 판정기가 경로를 알아보지 못한다. D-087 규칙대로 "판정기가 놓쳤을 수 있음"으로 두고 이 표의 값은 바꾸지 않는다.
 - 설명을 켜도 `myway` 13개 중 8개는 설명 뒷부분(제외 문장)이 잘려 실렸다.
 

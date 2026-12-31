@@ -1302,3 +1302,10 @@ NOT VERIFIED:
 - 저장한 로그 44행(설명 생략 22, 켬 22)을 수정 전 도구로 다시 판정하면 저장값과 같고(첫 `act-writing` 1행은 1.57.0 도구의 `UNVERIFIED`가 `MISSED`), 수정 뒤에는 `act-incident-rca` 1행이 더 바뀐다. 모델 호출은 없었다.
 - `config.toml`의 설정: codex-cli 0.179.0, 임시 `CODEX_HOME`에서 `codex features list`가 `false`를 냈고 `codex debug prompt-input`에 시험용 스킬 설명이 실렸다. 설정이 없으면 `true`이고 설명이 없었다.
 - **NOT VERIFIED**: 사용자 설정 파일을 실제로 바꾼 상태의 모델 실행, 다른 OS·버전의 설정 효과, `run_eval.py`·`dialogue_eval.py`의 실제 Codex 실행.
+
+## D-087 `AGENTS.md` 한 줄 시험 (2026-12-31)
+
+- 임시 작업 폴더의 `AGENTS.md` 한 줄이 `codex debug prompt-input`의 입력에 실리는 것을 확인한 뒤 3건을 각 1회 실행했다. 모델 호출 3회, 재실행 없음.
+- 3건 모두 기대 `SKILL.md`의 한글 줄이 명령 출력과 세션 기록에 전부 있었다. 깨짐 판정 스크립트는 호출 전에 온전한 본문에서 0줄, cp949로 잘못 디코드한 본문에서 93줄을 냈다.
+- 앞 항목들의 "실제 0.179.0 로그에서 판정기가 `ACTIVATED`를 내는 것"은 이 실행의 `act-writing`으로 확인했다.
+- **NOT VERIFIED**: 나머지 10개 스킬과 부정 사례, 합격선, 응답 품질, 반복 편차, 사용자 수준 `AGENTS.md`에 둔 경우, 다른 PC·버전·모델.

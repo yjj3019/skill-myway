@@ -269,3 +269,19 @@ evidence-first 기동 2/8(168개 환경 1/8), 대조군 2/2. 스킬 수를 줄�
 - 설명을 켜도 `myway` 13개 중 8개는 설명 뒷부분(제외 문장)이 잘려 실렸다.
 
 한계: 조건마다 1회이고 두 실행은 다른 날이다. 같은 조건의 반복 편차는 재지 않았다. Codex 0.179.0, 모델 `gpt-6.1-terra`(추론 high), 이 PC, Windows PowerShell 5.1에 한정된다.
+
+## 15. `AGENTS.md` 한 줄 시험 (2026-12-31, Codex, 3건 각 1회, 1.57.2)
+
+14절의 조건에 임시 작업 폴더의 `AGENTS.md` 한 줄만 더했다: "On Windows PowerShell 5.1, always add -Encoding UTF8 to Get-Content when reading any text file, including SKILL.md." 조건과 기준은 D-087에 호출 전에 적었다.
+
+| 사례 | 기대 `SKILL.md`의 온전한 한글 줄 | 14절 | 판정기 값(참고) |
+|---|---|---|---|
+| `act-writing` | 93/93 | 0/93 | ACTIVATED |
+| `act-code-review` | 80/80 | 0/80 | ACTIVATED_WITH_EXTRA |
+| `act-office-docs` | 69/69 | 0/69 | UNVERIFIED |
+
+- **3건 모두 본문이 온전히 읽혔다.** 세 건 모두 `SKILL.md`를 읽는 명령에 `-Encoding UTF8`이 있었다.
+- 고치지 않은 0.179.0 실제 로그에서 `ACTIVATED`가 처음 나왔다(13절의 "아직 없다"를 대신한다).
+- `act-office-docs`의 `UNVERIFIED`는 `myway`와 무관한 다른 마켓플레이스의 갱신 실패 경고 때문이다.
+
+한계: 3건, 각 1회, 이 PC, Codex 0.179.0. `AGENTS.md` 줄이 `SKILL.md`를 언급하므로 연 건수는 14절과 비교하지 않는다. 이 줄은 사용자 쪽 설정이라 스킬을 설치한 다른 사용자에게는 자동으로 적용되지 않는다.

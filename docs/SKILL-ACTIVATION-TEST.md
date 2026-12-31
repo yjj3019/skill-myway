@@ -242,3 +242,29 @@ evidence-first 기동 2/8(168개 환경 1/8), 대조군 2/2. 스킬 수를 줄�
 - 자동 문장 검사는 22건 중 FAIL 3건(`act-incident-rca`, `act-office-docs`, `act-proactive-check`)이다. 스킬 없이도 나머지가 통과하므로 스킬 효과의 근거가 아니다.
 
 한계: 1회 실행이다. 설명을 켠 대조가 없어 미기동이 설명 생략 때문인지 말할 수 없다. 앞선 실행과는 조건이 달라 비교하지 않는다. 결과를 본 뒤 사례, 스킬 설명, 합격선을 고치지 않았다.
+
+## 14. 5차 실행 결과 (2026-12-30, Codex, 22건 각 1회, 설명을 켠 대조)
+
+13절과 같은 조건에 `codex exec`의 `--disable omit_skill_descriptions`만 더했다. 조건과 판정 방식은 `docs/DECISIONS.md`의 D-087에 첫 호출 전에 적었다. 22건 모두 응답이 왔고 재실행은 없다.
+
+**설명을 켜면 스킬을 더 연다: 긍정 13건의 연 건수 2건 → 13건.** 새로 연 사례 11, 열다가 안 연 사례 0, 정확 양쪽 부호검정 p=약 0.001. "열었다"는 기대 스킬의 `SKILL.md` 경로를 읽는 명령이 성공했거나 도구 호출 입력에 있었다는 뜻이다. 합격선 통과나 응답 품질의 근거가 아니며 합격선은 이번에 판정하지 않았다.
+
+| 연 건수 | 13절(설명 생략) | 14절(설명 켬) |
+|---|---|---|
+| 합격선 긍정 13건 | 2 | 13 |
+| `act-evidence-first-b/c/d` | 0 | 2 |
+| 부정 6건에서 `myway`를 연 것 | 0 | 0 |
+
+아래는 `f668cb2` 도구의 판정값이다. 참고로만 적는다.
+
+| 구분 | 설명 생략(재접속 알림 제외) | 설명 켬 |
+|---|---|---|
+| 합격선 긍정 13건 | MISSED 11, WRONG_VERSION 1, REFERENCE_ONLY 1 | WRONG_VERSION 11, MISSED 1, REFERENCE_ONLY 1 |
+| `act-evidence-first-b/c/d` | MISSED 3 | WRONG_VERSION 2, MISSED 1 |
+| 부정 6건 | CORRECT_NONE 6 | CORRECT_NONE 6 |
+
+- `ACTIVATED`는 두 실행 모두 0건이다. `myway` `SKILL.md`를 연 15건 모두 Windows PowerShell 5.1의 `Get-Content`를 `-Encoding` 없이 써서 모델이 받은 한글이 깨졌다. `WRONG_VERSION`은 버전 차이가 아니라 이 깨짐이다.
+- `act-incident-rca`의 `MISSED`는 파일을 열었는데도 나온 값이다. 명령의 경로에 역슬래시가 두 개씩 있으면 판정기가 경로를 알아보지 못한다. D-087 규칙대로 "판정기가 놓쳤을 수 있음"으로 두고 이 표의 값은 바꾸지 않는다.
+- 설명을 켜도 `myway` 13개 중 8개는 설명 뒷부분(제외 문장)이 잘려 실렸다.
+
+한계: 조건마다 1회이고 두 실행은 다른 날이다. 같은 조건의 반복 편차는 재지 않았다. Codex 0.179.0, 모델 `gpt-6.1-terra`(추론 high), 이 PC, Windows PowerShell 5.1에 한정된다.

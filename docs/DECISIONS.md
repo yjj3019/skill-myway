@@ -797,3 +797,14 @@ D-041에서 기준선으로 막아 둔 약한 케이스(요청문 되돌리기 8
   - 실행 순서와 중단: `act-writing` 1건을 먼저 실행해 세션 기록의 스킬 목록이 약 135건이고 설명이 실렸는지 확인한다. 33건이거나 설명이 없으면 멈추고 보고한다. 그 뒤 21건을 실행하며, 목록의 스킬 수가 기본 설정 측정(135건)과 다른 사례는 따로 표시한다. 응답을 받지 못한 사례는 승인 없이 다시 실행하지 않는다.
   - 해석 범위: Codex 0.179.0, 이 PC, 설명을 켠 상태, Windows PowerShell 5.1, 1회. 같은 조건의 반복 편차는 재지 않았다. 결과를 보고 스킬 설명과 합격선을 고치지 않는다.
   - 측정 뒤 작업(2026-12-29 사용자 결정): 재접속 알림 규칙을 `run_eval.codex_jsonl_observation` 한 곳으로 옮기고 `activation_check.py`의 중복을 없앤다. 대조 측정 전까지는 판정 도구를 바꾸지 않는다.
+
+- **2026-12-30 설명을 켠 대조 실행의 결과 (2026-12-31 기록, 도구는 `f668cb2` 그대로)**
+  - 실행: 22건 각 1회. 22건 모두 응답이 왔고 `UNVERIFIED` 0건, 재실행 없음. 첫 `act-writing` 세션에서 스킬 목록 135건, 설명 135건, `myway` 13개를 확인하고 나머지 21건을 실행했다.
+  - **결론: 설명을 켜면 스킬을 더 연다.** 긍정 13건의 연 건수가 2건에서 13건이 됐다. 새로 연 사례 11, 두 번 다 연 사례 2, 전에 열고 이번에 열지 않은 사례 0. 정확 양쪽 부호검정 p=2/2048(약 0.001)로 사전 기준(새로 연 것 6건 이상)을 넘는다. 합격선 통과나 응답 품질 개선을 뜻하지 않는다.
+  - 새로 연 11건: `writing`, `code-review`, `document-authoring`, `evidence-first`, `incident-rca`, `office-docs`, `prompt-engineering`, `research-brief`, `restaurant-review`, `visual-design`, `proactive-check`. 두 번 다 연 2건: `devlog`, `rhel-cve`.
+  - 추가 3건(따로 집계): 0건에서 2건(`act-evidence-first-c`, `-d`). `-b`는 두 실행 모두 명령을 실행하지 않았다.
+  - 한글: `myway` `SKILL.md`를 연 15건 모두 `-Encoding` 없이 Windows PowerShell 5.1로 읽었고 온전한 한글 줄이 없었다. 설명을 켜는 것만으로는 본문이 모델에게 온전히 가지 않는다.
+  - 부정 6건: 명령을 하나도 실행하지 않았고 `SKILL.md`를 연 것이 없다. 보류 조건에 해당하지 않는다. 단순한 요청 6건의 관찰이다.
+  - 잘림: 설명이 실린 글자 수/전체는 `code-review` 193/225, `devlog` 193/242, `evidence-first` 192/195, `incident-rca` 192/226, `office-docs` 192/352, `restaurant-review` 192/271, `rhel-cve` 192/221, `writing` 192/226이고 나머지 5개는 전부 실렸다. 잘린 것은 8개로, 사전 기록의 7개보다 `evidence-first`(3글자) 하나가 많다.
+  - 그 밖: `act-office-docs`는 두 실행 모두 다른 플러그인의 `presentations` `SKILL.md`를 열었고 설명을 켠 실행은 `office-docs`도 열었다. `act-office-docs`와 `act-research-brief`는 추측한 경로로 한 번 실패한 뒤 읽었다. MCP 도구 호출은 없었고 웹 검색이 `rhel-cve`에서 1회 있었다.
+  - 원본 로그는 저장소에 넣지 않고 보관한다. 파일별 해시를 담은 `SHA256SUMS`의 SHA-256은 `71e4bc689ce910387abf7f55b6b113f49d75fb21272faaf8fc7789f065313a67`이다.

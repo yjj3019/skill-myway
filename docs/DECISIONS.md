@@ -808,3 +808,8 @@ D-041에서 기준선으로 막아 둔 약한 케이스(요청문 되돌리기 8
   - 잘림: 설명이 실린 글자 수/전체는 `code-review` 193/225, `devlog` 193/242, `evidence-first` 192/195, `incident-rca` 192/226, `office-docs` 192/352, `restaurant-review` 192/271, `rhel-cve` 192/221, `writing` 192/226이고 나머지 5개는 전부 실렸다. 잘린 것은 8개로, 사전 기록의 7개보다 `evidence-first`(3글자) 하나가 많다.
   - 그 밖: `act-office-docs`는 두 실행 모두 다른 플러그인의 `presentations` `SKILL.md`를 열었고 설명을 켠 실행은 `office-docs`도 열었다. `act-office-docs`와 `act-research-brief`는 추측한 경로로 한 번 실패한 뒤 읽었다. MCP 도구 호출은 없었고 웹 검색이 `rhel-cve`에서 1회 있었다.
   - 원본 로그는 저장소에 넣지 않고 보관한다. 파일별 해시를 담은 `SHA256SUMS`의 SHA-256은 `71e4bc689ce910387abf7f55b6b113f49d75fb21272faaf8fc7789f065313a67`이다.
+
+- **2026-12-31 판정기 수정 (1.57.2, 모델 호출 없음)**
+  - 경로를 비교하는 두 곳(`run_eval.skill_load_any_evidence`의 이벤트 문자열, `activation_check._norm`)에서 연속된 역슬래시와 슬래시를 하나로 맞춘다. 본문 비교에는 적용하지 않는다.
+  - 2026-12-29 결정대로 재접속 알림 규칙을 `run_eval.codex_jsonl_observation`으로 옮겼다. 위 2026-12-28 결정의 "`run_eval.codex_jsonl_observation`은 바꾸지 않는다"는 이 결정으로 바뀐다. `run_eval.py`·`dialogue_eval.py`의 Codex 판정에도 적용된다.
+  - 저장한 두 실행 44행을 다시 판정했다. 이 수정으로 바뀐 것은 설명을 켠 `act-incident-rca` 1행(`MISSED` → `WRONG_VERSION`)이다. 원래 판정값과 `summary.json`은 그대로 두고 위 기록도 고치지 않는다. 연 건수와 결론은 같다.

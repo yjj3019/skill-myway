@@ -2,6 +2,14 @@
 
 버전별로 사용자에게 보이는 변경을 적는다. 설계 선택의 이유는 `docs/DECISIONS.md`, 검증한 범위와 미검증 항목은 `docs/VERIFICATION.md`에 있다. 1.31.0 이전은 커밋 기록(`git log`)을 본다. 맨 위 항목의 버전은 `VERSION`과 같아야 하며 테스트가 이를 확인한다.
 
+## 1.57.2 (2026-12-31)
+
+Codex 발동 점검이 겹친 경로 구분자 때문에 연 파일을 놓치던 것을 고친다. 스킬 문장 변경은 없다.
+
+- `scripts/run_eval.py`·`scripts/activation_check.py`: 경로를 비교할 때 연속된 역슬래시와 슬래시를 하나로 본다. 저장한 44행을 다시 판정해 1행(설명을 켠 `act-incident-rca`)이 `MISSED`에서 `WRONG_VERSION`으로 바뀌었다.
+- 복구된 재접속 알림을 빼는 규칙을 `run_eval.codex_jsonl_observation`으로 옮겼다. `run_eval.py`와 `dialogue_eval.py`에도 적용된다.
+- 문서: README에 Codex에서 스킬 설명을 켜는 방법과 측정 범위를 적었다. 설명을 켠 22건 실행의 결과를 기록했다(긍정 13건의 연 건수 2건 → 13건, 합격선 판정 없음).
+
 ## 1.57.1 (2026-12-28)
 
 Codex 발동 점검이 복구된 재접속 알림 때문에 정상 실행을 `UNVERIFIED`로 내던 것을 고친다. 스킬 문장 변경은 없다.

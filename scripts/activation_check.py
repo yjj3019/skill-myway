@@ -68,49 +68,9 @@ def load_cases(path):
     return cases
 
 
-RECONNECT_NOTICE = "Reconnecting..."
-TRANSPORT_FALLBACK_NOTICE = "Falling back from WebSockets to HTTPS transport."
-
-
-def without_reconnect_notices(stdout):
-    """Codex 로그에서 복구된 재접속 알림만 뺀다(D-087).
-
-    알림은 type=error 이벤트라 그대로 두면 정상 완료한 실행도 제공자 오류(UNVERIFIED)가 된다.
-    마지막 알림 뒤에 turn.completed가 있고, turn.failed와 다른 error가 없을 때만 뺀다. 항목 안의 error도
-    다른 error로 보며, 전송 방식 전환 알림 문구 하나만 예외다. 조건이 하나라도 어긋나면 로그를 그대로 둔다.
-    """
-    lines = stdout.splitlines()
-    notices, completed_at = [], -1
-    for index, line in enumerate(lines):
-        try:
-            event = json.loads(line)
-        except (ValueError, RecursionError):
-            continue
-        if not isinstance(event, dict):
-            continue
-        kind = str(event.get("type", "")).lower()
-        item = event.get("item")
-        if kind == "error":
-            if not str(event.get("message", "")).startswith(RECONNECT_NOTICE):
-                return stdout
-            notices.append(index)
-        elif kind == "turn.failed":
-            return stdout
-        elif kind == "turn.completed":
-            completed_at = index
-        elif (isinstance(item, dict) and str(item.get("type", "")).lower() == "error"
-                and not str(item.get("message", "")).startswith(TRANSPORT_FALLBACK_NOTICE)):
-            return stdout
-    if not notices or completed_at < notices[-1]:
-        return stdout
-    dropped = set(notices)
-    return "\n".join(line for index, line in enumerate(lines) if index not in dropped)
-
-
 def loaded_skills(platform, stdout):
     """이벤트 로그에서 로드가 확인된 스킬 집합과 로그 관측 가능 여부를 반환한다."""
     if platform == "codex":
-        stdout = without_reconnect_notices(stdout)
         observed = run_eval.codex_jsonl_observation(stdout)
         trace = observed["trace"]
         skills = set(trace.get("skills", [])) if trace.get("status") == "loaded" else set()
@@ -131,7 +91,7 @@ def loaded_skills(platform, stdout):
 
 
 def _norm(text):
-    return str(text).replace("\\", "/")
+    return run_eval.normalize_path_separators(str(text))
 
 
 def _names_dir(text, name):

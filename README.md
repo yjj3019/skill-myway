@@ -42,6 +42,15 @@ codex plugin add myway@skill-myway
 
 갱신은 `codex plugin marketplace upgrade skill-myway`, 제거는 `codex plugin remove myway@skill-myway`입니다. 설치 뒤 앱을 다시 시작하고 `codex plugin list`로 버전을 확인합니다.
 
+**스킬 설명 켜기.** [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills?surface=cli)에 따르면 0.176.0부터 초기 스킬 목록에는 이름과 위치만 들어가고 설명이 기본으로 빠집니다. 설명을 실으려면 `~/.codex/config.toml`에 다음을 넣고 Codex를 다시 시작합니다. `[features]` 표가 이미 있으면 그 안에 줄만 더합니다. 설치한 모든 스킬의 설명이 실리므로 초기 입력이 늘어납니다.
+
+```toml
+[features]
+omit_skill_descriptions = false
+```
+
+측정 범위는 codex-cli 0.179.0, 한글 Windows PC 1대, 조건마다 1회입니다. 긍정 요청 13건에서 해당 스킬의 `SKILL.md`를 연 건수가 설명을 뺀 상태 2건, 켠 상태 13건이었습니다. 측정은 실행 옵션 `--disable omit_skill_descriptions`로 했고, `config.toml` 방법은 같은 버전에서 설명이 목록에 실리는 것까지 확인했습니다. 연 것이 본문이 온전히 전달됐거나 답이 좋아졌다는 뜻은 아닙니다. 이 PC의 Windows PowerShell 5.1에서는 읽은 한글이 깨졌습니다. 긴 설명은 켜도 뒷부분이 잘립니다.
+
 ### Grok Build
 
 Grok Build는 Claude Code의 마켓플레이스·플러그인·스킬 형식을 그대로 읽습니다. Claude Code에 플러그인을 설치했다면 추가 작업이 없습니다.

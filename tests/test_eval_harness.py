@@ -1091,6 +1091,22 @@ class RunEval(unittest.TestCase):
         command["item"]["aggregated_output"] = "name: rhel-cve"
         self.assertEqual(run_eval.skill_load_any_evidence(json.dumps(command))["status"], "unverified")
 
+    def test_codex_load_evidence_accepts_doubled_path_separators(self):
+        body = (simulate_eval.SKILLS / "rhel-cve/SKILL.md").read_text(encoding="utf-8").strip()
+        command = "cat C:\\\\work\\\\skills\\\\rhel-cve\\\\SKILL.md"
+        self.assertIn("\\\\", command)
+        event = json.dumps({"type": "item.completed", "item": {"type": "command_execution", "command": command,
+                            "aggregated_output": body, "status": "completed", "exit_code": 0}}, ensure_ascii=False)
+        self.assertEqual(run_eval.skill_load_any_evidence(event)["skills"], ["rhel-cve"])
+
+    def test_codex_observation_ignores_recovered_reconnect_notices(self):
+        events = [{"type": "error", "message": "Reconnecting... 2/5 (x)"},
+                  {"type": "item.completed", "item": {"type": "agent_message", "text": "응답"}},
+                  {"type": "turn.completed", "usage": {}}]
+        parsed = run_eval.codex_jsonl_observation("\n".join(map(json.dumps, events)))
+        self.assertFalse(parsed["result_error"])
+        self.assertEqual(parsed["final_text"], "응답")
+
     def test_codex_failed_tool_or_self_report_is_not_load_evidence(self):
         failed = json.dumps({"type": "item.failed", "item": {"type": "tool_call", "arguments": {
                             "path": "rhel-cve/SKILL.md"}, "error": "permission denied"}}, ensure_ascii=False)

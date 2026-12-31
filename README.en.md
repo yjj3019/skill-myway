@@ -42,6 +42,15 @@ codex plugin add myway@skill-myway
 
 Update with `codex plugin marketplace upgrade skill-myway`, remove with `codex plugin remove myway@skill-myway`. Restart the app after installing and confirm the version with `codex plugin list`.
 
+**Turning skill descriptions on.** According to the [Codex skills documentation](https://learn.chatgpt.com/docs/build-skills?surface=cli), from 0.176.0 the initial skill list carries only names and locations, and descriptions are left out by default. To include them, add the following to `~/.codex/config.toml` and restart Codex. If a `[features]` table already exists, add only the line to it. Descriptions of every installed skill are then included, so the initial input grows.
+
+```toml
+[features]
+omit_skill_descriptions = false
+```
+
+Measurement scope: codex-cli 0.179.0, one Korean Windows PC, one run per condition. Across 13 positive requests, the expected skill's `SKILL.md` was opened 2 times with descriptions omitted and 13 times with them included. The measurement used the run option `--disable omit_skill_descriptions`; for the `config.toml` route, only the appearance of descriptions in the list was checked, on the same version. Opening a file does not mean its content arrived intact or that answers improved. On this PC, Korean text read through Windows PowerShell 5.1 was garbled. Long descriptions are still cut short.
+
 ### Grok Build
 
 Grok Build reads the Claude Code marketplace, plugin, and skill format as-is. If you installed the plugin in Claude Code, no extra step is needed.

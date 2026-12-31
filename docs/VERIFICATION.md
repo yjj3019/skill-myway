@@ -1295,3 +1295,10 @@ NOT VERIFIED:
 - 긍정 13건의 연 건수는 설명 생략 2건, 설명 켬 13건이다. 두 세션의 스킬 목록 이름은 135건으로 같고, 설명은 생략 상태 0건, 켠 상태 135건에 있었다. 상세는 `docs/SKILL-ACTIVATION-TEST.md` 14절.
 - 앞 항목들의 "설명을 켠 발동 NOT VERIFIED"는 "열었는지"까지만 이 실행으로 대신한다.
 - **NOT VERIFIED**: 판정기 기준의 기동(`ACTIVATED` 0건), 합격선, 응답 품질, 한글이 온전히 읽히는 환경의 결과, 반복 편차, 다른 PC·버전·모델.
+
+## 1.57.2 판정기 경로 비교와 README 안내 (2026-12-31)
+
+- 수정 세 가지(이벤트 문자열의 구분자, `_norm`, 재접속 알림 호출)를 저장소 임시 사본에서 하나씩 되돌리면 각각 해당 시험 2건이 실패했다. 되돌리지 않은 사본은 두 시험 파일 155건이 통과했다.
+- 저장한 로그 44행(설명 생략 22, 켬 22)을 수정 전 도구로 다시 판정하면 저장값과 같고(첫 `act-writing` 1행은 1.57.0 도구의 `UNVERIFIED`가 `MISSED`), 수정 뒤에는 `act-incident-rca` 1행이 더 바뀐다. 모델 호출은 없었다.
+- `config.toml`의 설정: codex-cli 0.179.0, 임시 `CODEX_HOME`에서 `codex features list`가 `false`를 냈고 `codex debug prompt-input`에 시험용 스킬 설명이 실렸다. 설정이 없으면 `true`이고 설명이 없었다.
+- **NOT VERIFIED**: 사용자 설정 파일을 실제로 바꾼 상태의 모델 실행, 다른 OS·버전의 설정 효과, `run_eval.py`·`dialogue_eval.py`의 실제 Codex 실행.

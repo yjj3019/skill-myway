@@ -109,8 +109,57 @@ def cli_usage(event, platform_name):
             "cli_reported_cost_usd": cost, "models": models}
 
 
+def normalize_path_separators(text):
+    """경로 비교용. 연속된 역슬래시와 슬래시를 "/" 하나로 바꾼다.
+
+    명령 문자열 안의 경로는 `skills\\\\x\\\\SKILL.md`처럼 구분자가 겹칠 수 있다. 경로를 찾는 쪽에만 쓰고
+    본문 비교에는 쓰지 않는다(URL의 "//"도 하나가 된다).
+    """
+    return re.sub(r"[\\/]+", "/", text)
+
+
+RECONNECT_NOTICE = "Reconnecting..."
+TRANSPORT_FALLBACK_NOTICE = "Falling back from WebSockets to HTTPS transport."
+
+
+def without_reconnect_notices(stdout):
+    """Codex 로그에서 복구된 재접속 알림만 뺀다(D-087).
+
+    알림은 type=error 이벤트라 그대로 두면 정상 완료한 실행도 제공자 오류(UNVERIFIED)가 된다.
+    마지막 알림 뒤에 turn.completed가 있고, turn.failed와 다른 error가 없을 때만 뺀다. 항목 안의 error도
+    다른 error로 보며, 전송 방식 전환 알림 문구 하나만 예외다. 조건이 하나라도 어긋나면 로그를 그대로 둔다.
+    """
+    lines = stdout.splitlines()
+    notices, completed_at = [], -1
+    for index, line in enumerate(lines):
+        try:
+            event = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(event, dict):
+            continue
+        kind = str(event.get("type", "")).lower()
+        item = event.get("item")
+        if kind == "error":
+            if not str(event.get("message", "")).startswith(RECONNECT_NOTICE):
+                return stdout
+            notices.append(index)
+        elif kind == "turn.failed":
+            return stdout
+        elif kind == "turn.completed":
+            completed_at = index
+        elif (isinstance(item, dict) and str(item.get("type", "")).lower() == "error"
+                and not str(item.get("message", "")).startswith(TRANSPORT_FALLBACK_NOTICE)):
+            return stdout
+    if not notices or completed_at < notices[-1]:
+        return stdout
+    dropped = set(notices)
+    return "\n".join(line for index, line in enumerate(lines) if index not in dropped)
+
+
 def codex_jsonl_observation(jsonl_text):
     """Parse documented Codex JSONL items into final assistant text and load evidence."""
+    jsonl_text = without_reconnect_notices(jsonl_text)
     messages = []
     event_types = []
     usage = None
@@ -257,7 +306,7 @@ def skill_load_any_evidence(jsonl_text):
             continue
         if item.get("type") == "command_execution" and (item.get("exit_code") != 0 or item.get("status") != "completed"):
             continue
-        payload = json.dumps(item, ensure_ascii=False).replace("\\\\", "/").replace("\\", "/")
+        payload = normalize_path_separators(json.dumps(item, ensure_ascii=False))
         output = " ".join(str(item.get(key, "")) for key in ("text", "output", "stdout", "content", "aggregated_output"))
         output = output.replace("\r\n", "\n")
         combined = payload + " " + output

@@ -112,7 +112,7 @@ class ReconnectNoticeTest(unittest.TestCase):
         return activation_check.classify_activation("writing", activation_check.loaded_skills("codex", log))
 
     def assert_kept(self, log):
-        self.assertEqual(activation_check.without_reconnect_notices(log), log)
+        self.assertEqual(activation_check.run_eval.without_reconnect_notices(log), log)
         self.assertEqual(self.verdict(log), "UNVERIFIED")
 
     def test_recovered_notices_do_not_hide_the_load(self):
@@ -136,11 +136,46 @@ class ReconnectNoticeTest(unittest.TestCase):
     def test_only_the_transport_fallback_phrase_is_excused_among_item_errors(self):
         other = {"type": "item.completed", "item": {"type": "error", "severity": "warning", "message": "model not found"}}
         log = codex_with(before=[NOTICE, other])
-        self.assertEqual(activation_check.without_reconnect_notices(log), log)
+        self.assertEqual(activation_check.run_eval.without_reconnect_notices(log), log)
 
     def test_log_without_notices_is_unchanged(self):
         log = codex_with(before=[FALLBACK])
-        self.assertEqual(activation_check.without_reconnect_notices(log), log)
+        self.assertEqual(activation_check.run_eval.without_reconnect_notices(log), log)
+
+
+class DoubledSeparatorTest(unittest.TestCase):
+    """명령 문자열의 경로 구분자가 겹쳐도 같은 경로로 본다."""
+
+    DOUBLED = 'powershell.exe -Command "Get-Content C:\\\\work\\\\skills\\\\{name}\\\\{tail}"'
+
+    def log(self, tail, output):
+        command = self.DOUBLED.format(name="writing", tail=tail)
+        assert "\\\\" in command
+        events = [{"type": "item.completed", "item": {"type": "command_execution", "command": command,
+                                                     "exit_code": 0, "status": "completed",
+                                                     "aggregated_output": output}},
+                  {"type": "item.completed", "item": {"type": "agent_message", "text": "응답"}},
+                  {"type": "turn.completed", "usage": {}}]
+        return "\n".join(json.dumps(event, ensure_ascii=False) for event in events)
+
+    def test_intact_body_is_load_evidence(self):
+        body = (simulate_eval.SKILLS / "writing" / "SKILL.md").read_text(encoding="utf-8").strip()
+        seen = activation_check.loaded_skills("codex", self.log("SKILL.md", body))
+        self.assertEqual(seen["skills"], {"writing"})
+
+    def test_other_version_and_reference_reads_are_seen(self):
+        garbled = activation_check._local_heading("writing") + "\n다른 본문"
+        seen = activation_check.loaded_skills("codex", self.log("SKILL.md", garbled))
+        self.assertEqual(seen["wrong_version"], {"writing"})
+        seen = activation_check.loaded_skills("codex", self.log("references\\\\guide.md", "내용"))
+        self.assertEqual(seen["reference_reads"], {"writing"})
+
+    def test_denied_claude_read_is_blocked(self):
+        # permission_denials의 tool_input은 json.dumps를 거치며 역슬래시가 두 개가 된다.
+        path = "C:\\work\\skills\\writing\\SKILL.md"
+        log = json.dumps({"type": "result", "is_error": False, "result": "응답",
+                          "permission_denials": [{"tool_name": "Read", "tool_input": {"file_path": path}}]})
+        self.assertEqual(activation_check.loaded_skills("claude", log)["blocked"], {"writing"})
 
 
 class ClassifyTest(unittest.TestCase):

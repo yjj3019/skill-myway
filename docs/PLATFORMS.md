@@ -10,8 +10,8 @@
 - Codex: codex-cli 0.172.0에서 긍정 12/12, 부정 6/6(같은 문서 7절, 2026-11-25, 1회). **이 결과는 지금의 Codex에 옮기지 않는다.**
   - [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills?surface=cli)에 따르면 0.176.0부터 초기 스킬 목록에는 기본으로 이름과 위치만 들어가고 설명이 빠진다. `[features]`의 `omit_skill_descriptions = false`로 되돌릴 수 있다. 0.179.0에서 로그인 없는 임시 `CODEX_HOME`의 `config.toml`에 이 설정을 넣으면 시험용 스킬의 설명이 입력에 실리고, 빼면 실리지 않았다(`codex debug prompt-input`, 모델 호출 없음, 2026-12-31).
   - 이 환경의 codex-cli 0.179.0에서 `codex features list`가 `omit_skill_descriptions stable true`를 냈다. 이 상태에서 22건을 1회 실행했고 판정기가 센 기동은 0건이다. 긍정 기동 미달로 확정했다(Codex 0.179.0 기본 설정, 이 PC, 1회, [자동 기동 시험](SKILL-ACTIVATION-TEST.md) 13절).
-  - 설명을 켠 상태(`--disable omit_skill_descriptions`)에서 같은 22건을 1회 실행하니 긍정 13건의 `SKILL.md`를 연 건수가 2건에서 13건이 됐다. 판정기 기준 기동은 여전히 0건이고 합격선은 판정하지 않았다(같은 문서 14절, 2026-12-30).
-  - 여기에 작업 폴더의 `AGENTS.md` 한 줄(파일을 `-Encoding UTF8`로 읽으라는 지시)을 더해 22건을 1회 실행하니 긍정 13/13, 부정 6/6, `UNVERIFIED` 0건이었고 읽은 `SKILL.md`의 한글이 모두 온전했다(2026-12-31, [발동 점검](SKILL-ACTIVATION-TEST.md) 16절). Codex 0.179.0, PC 1대, 1회의 결과다.
+  - 설명을 켠 상태(`--disable omit_skill_descriptions`)에서 같은 22건을 1회 실행하니 긍정 13건의 `SKILL.md`를 연 건수가 2건에서 13건이 됐다. 판정기 기준 기동은 여전히 0건이며 이 실행에서는 합격선을 판정하지 않았다(같은 문서 14절, 2026-12-30). 합격선은 아래 `AGENTS.md` 한 줄을 더한 실행에서 판정했다.
+  - 여기에 작업 폴더의 `AGENTS.md` 한 줄(파일을 `-Encoding UTF8`로 읽으라는 지시)을 더해 22건을 1회 실행하니 합격선(긍정 11/13 이상, 부정 6/6, `UNVERIFIED` 2건 이하)을 충족했다. 긍정 13/13, 부정 6/6, `UNVERIFIED` 0건이었고 읽은 `SKILL.md`의 한글이 모두 온전했다(2026-12-31, [발동 점검](SKILL-ACTIVATION-TEST.md) 16절). Codex 0.179.0, PC 1대, 1회의 결과다.
   - 같은 실행의 2건에서, 이 PC(`pwsh`가 PATH에 없는 한글 Windows)의 Codex가 `SKILL.md`를 `-Encoding` 없이 `Get-Content`로 읽어 한글이 깨졌다. 로컬에서 재현했다. 설명을 켠 실행에서는 `SKILL.md`를 연 15건 모두 깨졌다. 작업 폴더의 `AGENTS.md`에 `-Encoding UTF8`을 지시하는 한 줄을 둔 3건은 모두 온전히 읽었다(같은 문서 15절, 2026-12-31, 각 1회). 다른 환경은 확인하지 않았다.
 - Grok Build: 자동 선택은 미검증이다. [xAI 문서](https://docs.grok.com/build/features/skills-plugins-marketplaces)는 `model`·`effort`·`license`·`compatibility`를 받기만 하고 적용하지 않으며 `allowed-tools`가 도구를 허용하거나 제한하지 않는다고 적는다. 실행해 확인하지 않았다.
 - 1.34.0 뒤에 추가한 `restaurant-review`·`proactive-check`는 위 두 실행에 들어 있지 않다.

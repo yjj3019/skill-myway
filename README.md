@@ -51,6 +51,14 @@ omit_skill_descriptions = false
 
 측정 범위는 codex-cli 0.179.0, 한글 Windows PC 1대, 조건마다 1회입니다. 긍정 요청 13건에서 해당 스킬의 `SKILL.md`를 연 건수가 설명을 뺀 상태 2건, 켠 상태 13건이었습니다. 측정은 실행 옵션 `--disable omit_skill_descriptions`로 했고, `config.toml` 방법은 같은 버전에서 설명이 목록에 실리는 것까지 확인했습니다. 연 것이 본문이 온전히 전달됐거나 답이 좋아졌다는 뜻은 아닙니다. 이 PC의 Windows PowerShell 5.1에서는 읽은 한글이 깨졌습니다. 긴 설명은 켜도 뒷부분이 잘립니다.
 
+**한글 Windows에서 PowerShell 7 없이 쓰는 경우.** Windows PowerShell 5.1로 한글 파일을 깨뜨려 읽는 것을 피하려면 `~/.codex/AGENTS.md`에 아래 한 줄을 그대로 넣고 Codex를 다시 시작합니다. 파일이 이미 있으면 덮어쓰지 말고 끝에 더합니다. 내용이 있는 `~/.codex/AGENTS.override.md`가 있으면 Codex는 `AGENTS.md` 대신 그 파일을 읽으므로 거기에 더합니다.
+
+```text
+On Windows PowerShell 5.1, always add -Encoding UTF8 to Get-Content when reading any text file.
+```
+
+설명을 켜고 이 줄을 넣은 1회 측정(codex-cli 0.179.0, PC 1대)에서 긍정 요청 13건은 모두 해당 스킬이 기동했고(13/13), 부정 요청 6건은 어떤 스킬도 기동하지 않았습니다(6/6). 읽은 `SKILL.md`의 한글은 모두 온전했습니다. 모델을 실행해 확인한 위치는 작업 폴더의 `AGENTS.md`이고, 사용자 수준 파일은 모델 입력에 실리는 것까지만 확인했습니다. 응답 품질은 판정하지 않았습니다.
+
 ### Grok Build
 
 Grok Build는 Claude Code의 마켓플레이스·플러그인·스킬 형식을 그대로 읽습니다. Claude Code에 플러그인을 설치했다면 추가 작업이 없습니다.

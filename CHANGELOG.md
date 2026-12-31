@@ -8,6 +8,7 @@ Codex 발동 점검에서 스킬과 무관한 마켓플레이스 갱신 실패 �
 
 - `scripts/run_eval.py`: 복구된 재접속 알림을 뺄 때 "Codex could not update marketplace"로 시작하는 항목 경고는 막는 오류로 보지 않는다. 그 경고 뒤에 `turn.completed`가 있고 `turn.failed`와 다른 error가 없을 때만이다. 저장한 47행을 다시 판정해 1행(`AGENTS.md` 시험의 `act-office-docs`)이 `UNVERIFIED`에서 `ACTIVATED`로 바뀌었다.
 - 문서: `office-docs`가 파일 안의 UTF-8 안내를 따라 다시 읽지 않은 관찰(1건)을 적었다.
+- 문서: README에 PowerShell 7 없는 한글 Windows에서 `~/.codex/AGENTS.md`에 넣을 한 줄과, 그 줄을 작업 폴더에 둔 22건 1회 측정의 결과(긍정 13/13, 부정 6/6)를 적었다.
 
 ## 1.57.2 (2026-12-31)
 

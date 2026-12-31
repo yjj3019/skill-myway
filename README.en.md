@@ -51,6 +51,14 @@ omit_skill_descriptions = false
 
 Measurement scope: codex-cli 0.179.0, one Korean Windows PC, one run per condition. Across 13 positive requests, the expected skill's `SKILL.md` was opened 2 times with descriptions omitted and 13 times with them included. The measurement used the run option `--disable omit_skill_descriptions`; for the `config.toml` route, only the appearance of descriptions in the list was checked, on the same version. Opening a file does not mean its content arrived intact or that answers improved. On this PC, Korean text read through Windows PowerShell 5.1 was garbled. Long descriptions are still cut short.
 
+**On Korean Windows without PowerShell 7.** To avoid Windows PowerShell 5.1 garbling Korean text files as it reads them, put the line below, exactly as written, in `~/.codex/AGENTS.md` and restart Codex. If the file already exists, append the line instead of overwriting it. If a non-empty `~/.codex/AGENTS.override.md` exists, Codex reads that file in place of `AGENTS.md`, so add the line there.
+
+```text
+On Windows PowerShell 5.1, always add -Encoding UTF8 to Get-Content when reading any text file.
+```
+
+In a single run with descriptions on and this line in place (codex-cli 0.179.0, one PC), the expected skill activated for all 13 positive requests (13/13) and no skill activated for any of the 6 negative requests (6/6). Every `SKILL.md` that was read arrived with its Korean text intact. The model runs used an `AGENTS.md` in the working folder; for the user-level file, only the line's presence in the model input was checked. Answer quality was not judged.
+
 ### Grok Build
 
 Grok Build reads the Claude Code marketplace, plugin, and skill format as-is. If you installed the plugin in Claude Code, no extra step is needed.

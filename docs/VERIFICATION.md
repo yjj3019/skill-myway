@@ -1322,3 +1322,8 @@ NOT VERIFIED:
 - 조건과 합격선을 `ecb1a16`에 담아 push하고 CI 12개 작업의 성공을 확인한 뒤 22건을 각 1회 실행했다. 모델 호출 22회, 재실행 없음.
 - 사전 기록한 `check.py`·`tally.py`를 해시가 같은 상태로 적용했다: 긍정 13/13, 부정 6/6, `UNVERIFIED` 0건, `SKILL.md` 읽기 15건 모두 온전.
 - **NOT VERIFIED**: 응답 품질, 반복 편차, 다른 PC·버전·모델·셸, 저장소 밖 작업 폴더가 아닌 실제 프로젝트의 `AGENTS.md`와 함께 쓰는 경우, 사용자 수준 `AGENTS.md`에 줄을 둔 모델 실행.
+
+## README의 사용자 수준 `AGENTS.md` 안내 (2026-12-31)
+
+- 로그인 없는 임시 `CODEX_HOME`에서 `codex debug prompt-input`(codex-cli 0.179.0, 모델 호출 없음): `AGENTS.md`만 있으면 그 줄이 실린다. 내용이 있는 `AGENTS.override.md`가 함께 있으면 override의 줄만 실리고, override가 빈 파일이면 `AGENTS.md`의 줄이 실린다.
+- **NOT VERIFIED**: 사용자 수준 파일에 줄을 둔 모델 실행, 다른 지침과 함께 있을 때 모델이 이 줄을 따르는 정도, 다른 OS·버전.

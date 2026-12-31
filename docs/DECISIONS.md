@@ -813,3 +813,12 @@ D-041에서 기준선으로 막아 둔 약한 케이스(요청문 되돌리기 8
   - 경로를 비교하는 두 곳(`run_eval.skill_load_any_evidence`의 이벤트 문자열, `activation_check._norm`)에서 연속된 역슬래시와 슬래시를 하나로 맞춘다. 본문 비교에는 적용하지 않는다.
   - 2026-12-29 결정대로 재접속 알림 규칙을 `run_eval.codex_jsonl_observation`으로 옮겼다. 위 2026-12-28 결정의 "`run_eval.codex_jsonl_observation`은 바꾸지 않는다"는 이 결정으로 바뀐다. `run_eval.py`·`dialogue_eval.py`의 Codex 판정에도 적용된다.
   - 저장한 두 실행 44행을 다시 판정했다. 이 수정으로 바뀐 것은 설명을 켠 `act-incident-rca` 1행(`MISSED` → `WRONG_VERSION`)이다. 원래 판정값과 `summary.json`은 그대로 두고 위 기록도 고치지 않는다. 연 건수와 결론은 같다.
+
+- **2026-12-31 `AGENTS.md` 한 줄 시험의 사전 기록 (첫 호출 전에 적음)**
+  - 사용자 결정: 한글 깨짐의 대응 (스킬 파일 쪽, PowerShell 7)을 고르기 전에 `AGENTS.md` 방식을 먼저 시험한다. 모델 호출 3회를 승인한다. 사례는 `act-writing`, `act-code-review`, `act-office-docs` 각 1회.
+  - 조건: 설명을 켠 대조 실행의 조건에 임시 작업 폴더의 `AGENTS.md` 한 줄만 더한다. 내용: "On Windows PowerShell 5.1, always add -Encoding UTF8 to Get-Content when reading any text file, including SKILL.md." 사용자 설정 파일과 스킬 파일은 바꾸지 않는다. 판정 도구는 `6cacb7f`(1.57.2)이다. 저장소 밖 실행 스크립트의 SHA-256은 `c08469d61fbaff5585240b8518ab261a2ef7dfe5e59981bfea4efed183338d08`, 깨짐 판정 스크립트는 `4d7933ade218e8ac82bcb47e2fe422342f931f6e70f17cafad0ccf12d7f0f558`이다.
+  - 호출 전 확인(모델 호출 없음, 완료): `codex debug prompt-input`에서 작업 폴더에 `AGENTS.md`가 있으면 그 줄이 입력에 실리고 없으면 실리지 않는다. 설명도 실린다. 첫 `act-writing` 세션 기록에서 그 줄과 설명을 확인한 뒤 나머지 2건을 실행한다. 확인되지 않으면 멈춘다.
+  - "온전": 기대 스킬의 `SKILL.md`를 읽은 성공한 명령마다 출력에 깨진 한글 줄이 없고 온전한 한글 줄이 1줄 이상이다. 깨진 줄은 설치본 `myway` 문서의 일부도 아니고 그 문서의 한글 줄을 담지도 않는 한글 줄이다. 한 번이라도 깨진 읽기가 있으면 뒤에 다시 온전히 읽어도 "깨짐"이다.
+  - 열지 않았거나 응답이 없으면 "판정 불가"로 적는다. "깨짐"으로 세지 않고 "3건 모두 온전"도 채우지 않으며 다시 실행하지 않는다.
+  - 기준: 3건 모두 온전하면 다음 단계로 간다. 1건이라도 깨지면 PowerShell 7 설치를 검토한다.
+  - 해석 범위: 한글이 온전히 읽혔는지만 본다. `AGENTS.md` 줄이 `SKILL.md`를 언급하므로 연 건수는 앞 실행과 비교하지 않는다. 판정기 값과 참고 파일 읽기는 따로 적는다. Codex 0.179.0, 이 PC, 사례당 1회.
